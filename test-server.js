@@ -3983,9 +3983,17 @@ const server = http.createServer(async (req, res) => {
     if (file.startsWith(PUBLIC) && fs.existsSync(file) && fs.statSync(file).isFile()) {
       const ext = path.extname(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' }[ext] || 'application/octet-stream';
       // Tezlik: (1) o'zgarmagan fayl qayta yuborilmaydi (304); (2) versiyali kabinet sahifasi (/a/k/...html?v=N) brauzerda saqlanadi — har kirganda 3 MB qayta yuklanmaydi
-      const lm = new Date(Math.floor(fs.statSync(file).mtimeMs / 1000) * 1000).toUTCString(), ver = ext === '.html' && p.startsWith('/a/k/') && url.searchParams.has('v');
+      // UMUMIY DARS FAYLI (29.11.2026): har dars sahifasi oxiriga /darslar/umumiy.css va umumiy.js ulanadi — rang, yozuv o'lchami,
+      // ko'rsatkich kabi umumiy narsalar bitta joyda turadi, dars fayllarining o'zi o'zgarmaydi. Fayl yo'q bo'lsa hech narsa ulanmaydi.
+      // Sana ikkalasining kattasi: umumiy fayl paydo bo'lganda brauzerdagi eski (ulanmagan) nusxa ishlatilmaydi.
+      const umF = path.join(PUBLIC, 'darslar', 'umumiy.js'), um = /^\/darslar\/[0-9][0-9A-Za-z]{1,11}\.html$/i.test(path.posix.normalize(p)) && fs.existsSync(umF);
+      const lm = new Date(Math.floor(Math.max(fs.statSync(file).mtimeMs, um ? fs.statSync(umF).mtimeMs : 0) / 1000) * 1000).toUTCString(), ver = ext === '.html' && p.startsWith('/a/k/') && url.searchParams.has('v');
       const hd = { 'Content-Type': type, 'Last-Modified': lm, 'Cache-Control': ver ? 'private, max-age=2592000, immutable' : p.startsWith('/darslar/') ? 'private, no-cache' : ext === '.html' ? 'no-cache' : p.startsWith('/a/') ? 'public, max-age=2592000' : 'max-age=86400', ...SEC, ...(p.startsWith('/darslar/') || p.startsWith('/a/k/') ? { 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': CSP_FRAME } : {}) };
       if (req.headers['if-modified-since'] === lm) { res.writeHead(304, hd); return res.end(); }
+      if (um) {
+        res.writeHead(200, hd); const rs = fs.createReadStream(file); rs.on('error', () => res.end());
+        rs.on('end', () => res.end('\n<link rel="stylesheet" href="umumiy.css"><script src="umumiy.js"></script>')); return rs.pipe(res, { end: false });
+      }
       res.writeHead(200, hd); return fs.createReadStream(file).pipe(res);
     }
     if (url.pathname.startsWith('/t/')) { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache', ...SEC }); return fs.createReadStream(path.join(PUBLIC, 'index.html')).pipe(res); }
