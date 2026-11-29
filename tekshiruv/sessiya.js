@@ -21,7 +21,7 @@ let P = null;
     ok((await post('state', {}, { Cookie: r.yx })).s === 200, 'belgi bilan kabinet ochiladi');
     ok((await post('state', {}, { Cookie: 'yx=h$' + crypto.createHash('sha256').update(raw).digest('hex') })).s === 401, 'bazadagi xeshni cookie qilib yuborsa — kira olmaydi');
     // migratsiya: server to'xtagan paytda xeshsiz yozuv qo'yilsa, ishga tushganda xeshlanadi
-    P.kill(); await wait(500); const eski2 = crypto.randomBytes(32).toString('hex');
+    { const e = new Promise(r => P.once('exit', r)); P.kill(); await Promise.race([e, wait(10000)]); } const eski2 = crypto.randomBytes(32).toString('hex');
     { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); const u = d.prepare("SELECT user_id FROM sessions").get().user_id; d.prepare("DELETE FROM migrations WHERE id='2026-11-30-01-sessiya-xesh'").run(); d.prepare('INSERT INTO sessions(token,user_id,expires,seen) VALUES(?,?,?,?)').run(eski2, u, new Date(Date.now() + 864e5).toISOString(), new Date().toISOString()); d.close(); }
     await start(); { const d = db(); const t = d.prepare('SELECT token FROM sessions').all().map(x => x.token); d.close(); ok(t.length >= 2 && t.every(x => x.startsWith('h$')), 'ishga tushishda hamma eski yozuvlar xeshlandi'); }
     ok((await post('state', {}, { Cookie: 'yx=' + eski2 })).s === 200, 'migratsiyadan keyin ham odam kirgan holda qoladi');

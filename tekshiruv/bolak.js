@@ -21,8 +21,9 @@ const tartib = a => JSON.stringify([...a].sort((x, y) => x.id - y.id));
   try {
     fs.mkdirSync(path.join(DIR, 'public'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js')); fs.writeFileSync(path.join(DIR, 'public', 'index.html'), '<title>x</title>');
     const env = { ...process.env, DATA_DIR: path.join(DIR, 'data'), PORT: String(PORT), NO_BOT: '1' };
-    const start = async () => { P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env }); let l = ''; P.stdout.on('data', d => l += d); P.stderr.on('data', d => l += d); for (let i = 0; i < 80 && !/http:\/\/127/.test(l); i++) await wait(250); };
-    await start(); P.kill(); await wait(500);
+    const start = async () => { P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env }); let l = ''; P.stdout.on('data', d => l += d); P.stderr.on('data', d => l += d); let dead = null; P.on('exit', c => dead = c); for (let i = 0; i < 120 && dead === null && !/http:\/\/127/.test(l); i++) await wait(250); if (!/http:\/\/127/.test(l)) throw new Error('server ishga tushmadi: ' + l.slice(-800)); };
+    const stop = async () => { if (!P || P.exitCode !== null) return; const e = new Promise(r => P.once('exit', r)); P.kill(); await Promise.race([e, wait(10000)]); };
+    await start(); await stop();
     { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); d.exec('PRAGMA foreign_keys=OFF; BEGIN');
       const now = new Date().toISOString(); let sid = 0;
       for (let m = 1; m <= 6; m++) { d.prepare('INSERT INTO schools(id,num,name) VALUES(?,?,?)').run(m, 100 + m, 'Maktab ' + m);
