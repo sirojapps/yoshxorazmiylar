@@ -119,6 +119,12 @@ async function holat(nom, par, ish) {
     R.push(await holat('sinf rahbari: kabinet (ustoz.get)', PAR, () => pick(rahbarlar).f('ustoz.get')));
     R.push(await holat('direktor: kabinet (dir.get)', 20, () => pick(direktorlar).f('dir.get')));
     R.push(await holat('CEO: state', 3, () => ceo.f('state')));
+    const bolak = async (kesh) => { const t = JSON.parse(await (await fetch(B + '/api/state', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: ceo.ck, 'Accept-Encoding': 'gzip' }, body: '{"bolak":1}' })).text()); let n = 0;
+      const ish = []; for (const tur of ['st', 'res']) for (const k in t.bolak[tur]) if (kesh[tur + k] !== t.bolak[tur][k]) ish.push([tur, k]);
+      let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < ish.length) { const [tur, k] = ish[i++]; n += await ceo.f(tur === 'st' ? 'bolak.st' : 'bolak.res', tur === 'st' ? { school_id: +k } : { test_id: +k }); kesh[tur + k] = t.bolak[tur][k]; } })); return n; };
+    R.push(await holat('CEO: bo‘laklab, birinchi ochilish', 3, () => bolak({})));
+    const KESH = {}; await bolak(KESH);
+    R.push(await holat('CEO: bo‘laklab, keyingi yangilanish', 3, () => bolak(KESH)));
     R.push(await holat('CEO: ceo.dash', 3, () => ceo.f('ceo.dash')));
     R.push(await holat('CEO: obuna.list', 3, () => ceo.f('obuna.list')));
     R.push(await holat('aralash (80% ota, 15% ustoz, 5% kirish)', PAR, () => { const x = Math.random(); return x < .8 ? pick(otalar).f('state') : x < .95 ? pick(rahbarlar).f('state') : kir(pick(L.ota)).then(() => 1); }));

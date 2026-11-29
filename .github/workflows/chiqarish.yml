@@ -39,6 +39,8 @@ jobs:
         run: node --no-warnings tekshiruv/origin.js
       - name: Yuklama — 30 000 o'quvchi, xato yo'q, javob vaqti chegarada (tekshiruv/yuk.js)
         run: CHEGARA=1 node --no-warnings tekshiruv/yuk.js 100 12 25 30 4
+      - name: CEO ma'lumoti bo'laklab — eski bilan aynan bir xil (tekshiruv/bolak.js)
+        run: node --no-warnings tekshiruv/bolak.js
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)
         run: node --no-warnings tekshiruv/kuzatuv.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)

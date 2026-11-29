@@ -138,7 +138,8 @@ const now = () => new Date().toISOString();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 let WRITES = 0; // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
-const run = (sql, ...a) => { WRITES++; return db.prepare(sql).run(...a); };
+let BK_ST_N = 0, BK_RES_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
+const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; return db.prepare(sql).run(...a); };
 // Har so'rovdagi xizmat yozuvlari (sessiya "oxirgi harakat", "oxirgi kirish", kunlik tashrif): ular sahifa ma'lumotini o'zgartirmaydi,
 // shuning uchun "ma'lumot o'zgardimi" hisobiga (stateVer) kirmaydi. 100 000 odam onlayn bo'lsa ham bo'sh yangilanish arzon bo'lsin.
 let HK = 0;
@@ -373,7 +374,32 @@ const announced = (testId, schoolId) => !!one('SELECT 1 FROM announcements WHERE
 const finished = testId => announced(testId, 0);
 
 // ---------------------------------------------------------------- state (what each role may see)
-function state(u) {
+// ---------------- BO'LAKLAB YUKLASH (30.11.2026, miqyos). CEO va jamoa sahifasi avval hamma o'quvchi va natijani bitta javobda olardi
+// (100 000 o'quvchida 50 MB, 5 soniya, shu paytda butun sayt kutib turardi). Endi: state faqat har bo'lakning versiyasini beradi —
+// o'quvchilar maktab-maktab (bolak.st), natijalar imtihon-imtihon (bolak.res). Sahifa faqat o'zgargan bo'lakni so'raydi, qolgani xotirada.
+// Versiya = qatorlar soni + har qator mazmuni xeshlarining yig'indisi (bitta harf o'zgarsa ham versiya o'zgaradi).
+db.function('yxh', { deterministic: true, varargs: true }, (...a) => { let h = 2166136261; const t = a.map(x => x == null ? '' : String(x)).join('\u0001'); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; });
+const BK_ST_COLS = "s.id,s.class_id,s.name,s.phone,CASE WHEN substr(s.avatar,1,5)='data:' THEN 'ph:'||length(s.avatar) ELSE '' END avatar,s.patronymic,s.flag";
+const BK_RES_COLS = 'id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq';
+let bkKesh = { sn: -1, rn: -1, sa: 0, ra: 0, st: {}, res: {} };
+function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hisoblanmaydi (100 000 o'quvchida hisob ~0,3–0,7 s)
+  const t = Date.now(), k = bkKesh; // tashqaridan (masalan, zaxiradan tiklash) o'zgarsa ham 30 daqiqada yangilanadi
+  if (k.sn !== BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = BK_ST_N; k.sa = t;
+    for (const r of all(`SELECT c.school_id k, count(*) n, total(yxh(${BK_ST_COLS.replace(/ avatar,/, ',')})) h FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 GROUP BY c.school_id`)) st[r.k] = r.n + '.' + r.h;
+    k.st = st; }
+  if (k.rn !== BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = BK_RES_N; k.ra = t;
+    for (const r of all(`SELECT test_id k, count(*) n, total(yxh(${BK_RES_COLS})) h FROM results GROUP BY test_id`)) res[r.k] = r.n + '.' + r.h;
+    k.res = res; }
+  return k;
+}
+const bkBelgi = u => { const P = perms(u); return (P.ceo || P.kalit ? 'k' : 'y') + demoIds().school; }; // kalitni ko'rish huquqi va namuna maktab ham versiyaga kiradi
+function bolakVer(u) {
+  const k = bkVer(), b = bkBelgi(u), dm = demoIds().school, st = {}, res = {};
+  for (const id in k.st) if (+id !== dm) st[id] = k.st[id] + b;
+  for (const id in k.res) res[id] = k.res[id] + b;
+  return { st, res };
+}
+function state(u, sb) {
   if (u.role === 'tekshiruvchi') return { me: { id: u.id, role: u.role, name: u.name, perms: {}, consent: true, avatar: '', phone: u.phone || '', school_id: null, class_id: null }, tests: [], perms: [] }; // tekshiruvchi: hech qanday maktab ma'lumoti yo'q
   const P = perms(u);
   const tests = all('SELECT * FROM tests ORDER BY id DESC');
@@ -384,10 +410,13 @@ function state(u) {
     out.classes = all('SELECT * FROM classes ORDER BY school_id,grade,name').filter(x => x.school_id !== DM.school);
     const okC = new Set(out.classes.map(c => c.id));
     // tezlik (29.11, AUDIT Y2): bola surati (base64, har biri o'nlab KB) bazadan o'qilmaydi — faqat belgisi (kidPh bilan bir xil: 'ph:'+uzunlik)
-    out.students = all("SELECT id,class_id,name,phone,CASE WHEN substr(avatar,1,5)='data:' THEN 'ph:'||length(avatar) ELSE '' END avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name").filter(x => okC.has(x.class_id));
-    const okS = new Set(out.students.map(x => x.id));
-    out.results = all('SELECT id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq FROM results').filter(r => okS.has(r.student_id) || !one('SELECT 1 FROM students s JOIN classes c ON c.id=s.class_id WHERE s.id=? AND c.school_id=?', r.student_id, DM.school));
-    if (!P.ceo && !P.kalit) for (const r of out.results) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers; // javoblar + belgilar = kalit; kalit huquqi yo'qlarga berilmaydi
+    if (sb && sb.bolak) out.bolak = bolakVer(u); // 30.11.2026 (miqyos): o'quvchilar va natijalar alohida bo'laklarda (bolak.st / bolak.res), sahifa o'zgarmagan bo'lakni qayta so'ramaydi
+    else {
+      out.students = all("SELECT id,class_id,name,phone,CASE WHEN substr(avatar,1,5)='data:' THEN 'ph:'||length(avatar) ELSE '' END avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name").filter(x => okC.has(x.class_id));
+      const okS = new Set(out.students.map(x => x.id));
+      out.results = all('SELECT id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq FROM results').filter(r => okS.has(r.student_id) || !one('SELECT 1 FROM students s JOIN classes c ON c.id=s.class_id WHERE s.id=? AND c.school_id=?', r.student_id, DM.school));
+      if (!P.ceo && !P.kalit) for (const r of out.results) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers; // javoblar + belgilar = kalit; kalit huquqi yo'qlarga berilmaydi
+    }
     out.vinfo = Object.fromEntries(tests.map(t => [t.id, varInfo(t.id)]));
     out.bank = bankList();
     out.keys = {};
@@ -3422,6 +3451,18 @@ const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar S
 setInterval(() => { try { run('DELETE FROM javoblar WHERE student_id<0 AND ochgan<?', new Date(Date.now() - 31 * 864e5).toISOString()); } catch (e) { } }, 6 * 36e5).unref();
 const JV_JS = "// JAVOBLAR DAFTARI (29.11.2026): dars ichidagi har javob serverga yoziladi. Dars fayli o'zgarmaydi — server shu faylni dars oxiriga ulaydi.\n// Internet uzilsa javoblar qurilmada navbatda turadi va ulanib yuboriladi. Darsning ko'rinishi va ishlashiga ta'sir qilmaydi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KOD=m[1],NK='yx-jv',TK='yx-jv-toxta',SE=Math.random().toString(36).slice(2,10)+Date.now().toString(36),n=0,band=false,tm=0;\ntry{if(sessionStorage.getItem(TK))return}catch(e){}\nvar sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar qis=function(el,mx){return el?String(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,mx):''};\nvar oqi=function(){try{var a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};\nvar yoz=function(a){try{localStorage.setItem(NK,JSON.stringify(a.slice(-400)))}catch(e){}};\nvar hol=null,savolT=Date.now(),xatoN=0,savolK='';\nvar tur=function(b){var qz=b.closest('#qz');if(qz){if(!b.closest('.qo')||b.dataset.i==null)return null;var rj=document.body.dataset.rj;return rj==='m'?'m':rj==='t'?'t':'s'}return b.closest('.opts')?'d':null};\n// 1-qadam (dars kodidan OLDIN): tugmaning bosilishdan oldingi holati\ndocument.addEventListener('click',function(e){hol=null;var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;var r=tur(b);if(!r)return;\n if(b.disabled||b.classList.contains('ok')||b.classList.contains('no'))return;\n var k,sv;if(r==='d'){var all=[].slice.call(document.querySelectorAll('.opts')),o=b.closest('.opts');k='d'+all.indexOf(o);sv='Dars savoli '+(all.indexOf(o)+1)}\n else{var qv=document.querySelector('#qz .qv');sv=qis(qv,300);k=r+'|'+sv}\n if(k!==savolK){savolK=k;xatoN=0}\n var lv=document.querySelector('#qz .lv b');hol={b:b,r:r,sv:sv,lv:r==='m'&&lv?parseInt(lv.textContent,10)||0:0}},true);\n// 2-qadam (dars kodidan KEYIN): dars tugmani to'g'ri ('ok') yoki xato ('no') deb belgiladimi\ndocument.addEventListener('click',function(){var h=hol;hol=null;if(!h)return;var ok=h.b.classList.contains('ok'),no=h.b.classList.contains('no');if(!ok&&!no)return;\n var t=Date.now(),row={c:SE+'-'+(++n),d:KOD,r:h.r,q:h.sv,a:qis(h.b,120),ok:ok?1:0,u:xatoN+1,lv:h.lv,ms:Math.max(0,Math.min(3600000,t-savolT)),se:SE,t:t,s:sid};\n if(ok)xatoN=0;else xatoN++;var a=oqi();a.push(row);yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)},false);\n// savol almashganda vaqt hisobi yangidan\ntry{var qz=document.getElementById('qz');if(qz)new MutationObserver(function(){savolT=Date.now()}).observe(qz,{childList:true})}catch(e){}\nfunction yubor(){if(band)return;var a=oqi();if(!a.length)return;band=true;var S=a[0].s||0,qism=a.filter(function(x){return(x.s||0)===S}).slice(0,50); // har bolaning javobi o'z nomiga\n fetch('/api/jv.yoz',{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify({student_id:S,rows:qism})}).then(function(r){\n  if(r.ok||r.status===400){var s={};qism.forEach(function(x){s[x.c]=1});yoz(oqi().filter(function(x){return!s[x.c]}))} // 400 — yaroqsiz yozuv: qayta yuborilmaydi\n  else if(r.status===401||r.status===403){try{sessionStorage.setItem(TK,'1')}catch(e){}yoz([])} // bola kabineti emas (ustoz, CEO) — yozilmaydi\n  band=false;if(r.ok&&oqi().length)setTimeout(yubor,300)}).catch(function(){band=false;setTimeout(yubor,20000)})}\naddEventListener('online',yubor);\naddEventListener('pagehide',function(){var a=oqi();if(!a.length)return;try{var S=a[0].s||0;navigator.sendBeacon('/api/jv.yoz',new Blob([JSON.stringify({student_id:S,rows:a.filter(function(x){return(x.s||0)===S}).slice(0,50)})],{type:'application/json'}))}catch(e){}});\nsetTimeout(yubor,2500);\n}catch(e){}\n})();\n";
 const JV_TAG = crypto.createHash('sha256').update(JV_JS).digest('hex').slice(0, 16);
+// Bo'laklab yuklash amallari (versiya hisobi state() yonida, bkVer)
+A['bolak.st'] = (u, b) => { // bitta maktabning o'quvchilari (faqat CEO va jamoa)
+  need(isTeam(u)); const sid = +b.school_id; if (!sid || sid === demoIds().school) bad('Maktab topilmadi');
+  const rows = all(`SELECT ${BK_ST_COLS} FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 AND c.school_id=? ORDER BY s.name`, sid);
+  return { v: (bkVer().st[sid] || '0') + bkBelgi(u), rows };
+};
+A['bolak.res'] = (u, b) => { // bitta imtihonning natijalari (faqat CEO va jamoa); namuna maktab o'quvchilariniki kirmaydi
+  need(isTeam(u)); const tid = +b.test_id; if (!tid) bad('Imtihon topilmadi'); const P = perms(u), dm = demoIds().school;
+  const rows = all(`SELECT ${BK_RES_COLS} FROM results WHERE test_id=? AND student_id NOT IN (SELECT s.id FROM students s JOIN classes c ON c.id=s.class_id WHERE c.school_id=?)`, tid, dm);
+  if (!P.ceo && !P.kalit) for (const r of rows) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers;
+  return { v: (bkVer().res[tid] || '0') + bkBelgi(u), rows };
+};
 // ---------------- Yangi ota-ona kabineti (/a/k/ota.html): har farzandning o'quv yo'lidagi holati va sinf rahbari olgan testlardagi natijasi. Faqat o'qish.
 // Boshqa bolalarning ismi va natijasi berilmaydi: faqat sinf o'rtachasi (nechta to'g'ri javob).
 A['ota.get'] = u => {
@@ -4149,7 +4190,7 @@ const server = http.createServer(async (req, res) => {
         let sb = {}; try { sb = JSON.parse(await readBody(req) || '{}') || {}; } catch { }
         const v = stateVer(u);
         if (sb && sb.v === v) return send(res, 200, { same: 1, _v: v }); // o'zgarmagan — sahifa avvalgisini ishlatadi
-        const st = state(u); if (u._demo) st.me.demo = DEMO_ROLES[Object.keys(demoIds().users).find(k => demoIds().users[k] === u.id)] || 'Namuna';
+        const st = state(u, sb); if (u._demo) st.me.demo = DEMO_ROLES[Object.keys(demoIds().users).find(k => demoIds().users[k] === u.id)] || 'Namuna';
         st._v = v; return send(res, 200, st);
       }
       if (url.pathname === '/api/parol' && req.method === 'POST') { // CEO parolini o'rnatish / almashtirish

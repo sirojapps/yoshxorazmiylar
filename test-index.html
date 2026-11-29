@@ -1087,8 +1087,20 @@ async function verCheck(){try{const r=await fetch('/api/ver',{cache:'no-store'})
     d.style.cssText='position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--navy,#1f3564);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.2);font-weight:600;max-width:calc(100% - 32px);white-space:nowrap';
     d.innerHTML='<span>Sayt yangilandi</span><button data-act="pageReload" style="background:#fff;color:var(--navy,#1f3564);border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;cursor:pointer">Yangilash</button>';document.body.appendChild(d)}}catch(e){}}
 verCheck();setInterval(verCheck,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
+// Bo'laklab yuklash (30.11.2026): CEO/jamoa uchun o'quvchilar maktab-maktab, natijalar imtihon-imtihon keladi.
+// Faqat versiyasi o'zgargan bo'lak qayta so'raladi, qolgani shu xotiradan olinadi; keyin S.students va S.results avvalgidek yig'iladi.
+const BOLAK={st:{},res:{}};
+async function bolakYig(n,bg){
+  const ish=[];
+  for(const t of ['st','res']){const ver=n.bolak[t]||{};for(const k of Object.keys(BOLAK[t]))if(!(k in ver))delete BOLAK[t][k];for(const k in ver)if(!BOLAK[t][k]||BOLAK[t][k].v!==ver[k])ish.push([t,k])}
+  let i=0;const bir=async()=>{while(i<ish.length){const [t,k]=ish[i++];const r=await api(t==='st'?'bolak.st':'bolak.res',t==='st'?{school_id:+k}:{test_id:+k},bg);BOLAK[t][k]={v:r.v,rows:r.rows||[]}}};
+  await Promise.all([bir(),bir(),bir(),bir()]);
+  const st=[],rs=[];for(const k in BOLAK.st)for(const x of BOLAK.st[k].rows)st.push(x);for(const k in BOLAK.res)for(const x of BOLAK.res[k].rows)rs.push(x);
+  st.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:a.id-b.id);
+  n.students=st;n.results=rs;
+}
 async function load(auto,bg){
-  try{const n=await api('state',auto&&S&&S._v&&!netTry?{v:S._v}:null,bg);if(n&&n.same&&S)return;if(n&&!S){try{localStorage.setItem('yx_act',String(Date.now()))}catch(e){}}const j=JSON.stringify(n);if(auto&&S&&!netTry&&j===SJ)return;SJ=j;S=n;if(netTry){netTry=0;pinErr='';if(S)toast('Aloqa tiklandi')}}
+  try{const n=await api('state',{bolak:1,...(auto&&S&&S._v&&!netTry?{v:S._v}:{})},bg);if(n&&n.same&&S)return;if(n&&!S){try{localStorage.setItem('yx_act',String(Date.now()))}catch(e){}}const j=JSON.stringify(n);if(auto&&S&&!netTry&&j===SJ)return;if(n&&n.bolak)await bolakYig(n,bg);SJ=j;S=n;if(netTry){netTry=0;pinErr='';if(S)toast('Aloqa tiklandi')}}
   catch(e){
     if(!e.net){S=null;if(netTry){netTry=0;pinErr=''}}
     else{ // aloqa uzilsa — tizimdan chiqarmaymiz, o'zi qayta urinadi

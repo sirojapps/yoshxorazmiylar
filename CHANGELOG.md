@@ -1,5 +1,12 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — CEO ma'lumotini bo'laklab yuklash (miqyos, AUDIT Y2 / 4.6 birinchi qismi)
+- O'lchov (102 000 o'quvchi, 204 000 natija): CEO state 50 MB, 5 s, shu paytda BUTUN sayt 4 s kutardi; qolgan hamma kabinet p95 < 0,15 s.
+- Endi `state {bolak:1}` CEO/jamoaga o'quvchi va natija o'rniga versiyalarni beradi; `bolak.st {school_id}` va `bolak.res {test_id}` — bo'laklar. index.html `bolakYig` faqat versiyasi o'zgargan bo'lakni so'raydi va `S.students`/`S.results` ni avvalgidek yig'adi (tartib ham bir xil) — sahifalar o'zgarmadi.
+- Versiya: qatorlar soni + har qator xeshi yig'indisi (`yxh` SQL funksiyasi); faqat students/classes yoki results ga yozilganda qayta hisoblanadi (`BK_ST_N`, `BK_RES_N` — `run()` ichida), aks holda 30 daqiqada.
+- Natija: boshqalar kutishi 4,1 s → 0,3 s; CEO keyingi yangilanishi 5 s → 0,1 s; birinchi ochilish ~4,5 s (bo'laklarda).
+- Sinov: `tekshiruv/bolak.js` (11), CI; yuk.js da ikki yangi holat; eski/yangi CEO sahifalari matni brauzerda solishtirildi — 6 sahifa aynan bir xil.
+
 ## 30.11.2026 — 2.5 Begona saytdan so'rov, 2.7 CI sinovlari (AUDIT.md)
 - server.js `begonaSayt(req)`: /api/ ga POST faqat o'sha saytning o'z sahifasidan (Origin = Host; Origin yo'q bo'lsa Sec-Fetch-Site cross-site/same-site emas). Sinov sayti ham asosiy saytga so'rov yubora olmaydi. Sarlavhasiz dasturlar (bot) avvalgidek. Kelajakda Click/Payme kabi tashqi xabar beruvchi qo'shilsa — uning manzilini shu tekshiruvdan oldin alohida qo'ying.
 - CI: `origin.js` (9 holat), `yuk.js` CHEGARA=1 (30 000 o'quvchi; xato yo'q, p95 oddiy < 1 s, CEO < 8 s), `xss.js` (maktab/sinf/ustoz/o'quvchi ismi va xabarga HTML yozib, CEO, direktor, rahbar, ota-ona sahifalarini brauzerda ochadi).
