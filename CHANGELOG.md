@@ -1,5 +1,12 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — 2.8 Kuzatuv (AUDIT.md O9)
+- Sayt o'zi (`kuzatTek`, har 30 daqiqa): disk 85% dan oshsa yoki kunlik zaxira (`backups/yx-*.db`) 26 soatdan eski bo'lsa — CEO'ga Telegram xabari (20 soatda bir marta).
+- Serverdagi qorovul `yx-kuzat` (install.sh, root cron har 2 daqiqa): sayt to'g'ridan-to'g'ri yoki nginx orqali 3 marta ketma-ket ochilmasa — `systemctl restart yx nginx`, CEO'ga xabar; yordam bermasa — "dasturchiga yuboring"; tiklansa — "yana ishlayapti". Yangilanish paytida tegmaydi.
+- Butun server o'chib qolsa, serverdagi hech narsa xabar bera olmaydi — buning uchun tashqi kuzatuvchi kerak (keyin, Siroj qarori bilan).
+- **Serverda bir marta qo'lda:** install.sh buyrug'i (qorovul install.sh ichida).
+- Sinov: `tekshiruv/kuzatuv.js` (12 holat), CI (sqlite3 bilan).
+
 ## 29.11.2026 — CEO sahifasi tezligi (AUDIT.md Y2, birinchi qadam)
 - CEO/jamoa `state`: bola suratlari (base64) bazadan o'qilmaydi, faqat belgisi SQL'da hisoblanadi (natija avvalgidek, tekshirildi). 30 000 o'quvchi, 5 000 tasi suratli bazada: ~0,9 s → ~0,5 s.
 - To'liq yechim (CEO ma'lumotini bo'lib-bo'lib yuklash, 4.6) — katta ish, o'quvchilar ~25 000 ga yaqinlashganda.

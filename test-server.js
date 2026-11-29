@@ -2671,6 +2671,23 @@ function yangilanishXato() {
   try { fs.unlinkSync(YX_XATO); } catch { }
 }
 setInterval(() => { try { yangilanishXato(); } catch (e) { console.error('yangilanish xatosi', e.message); } }, 60e3).unref();
+// KUZATUV (29.11.2026, AUDIT O9 / 2.8): disk to'lib qolsa yoki kunlik zaxira olinmasa — CEO'ga Telegram xabari (bir xil xabar 20 soatda bir marta).
+// "Sayt to'xtadi" xabarini sayt o'zi yubora olmaydi — uni serverdagi alohida qorovul (yx-kuzat, install.sh) yuboradi.
+const KZ_DISK = +process.env.YX_DISK_FOIZ || 85;
+function kuzatXabar(kalit, matn) {
+  const k = 'kuzat_' + kalit, e = getSet(k); if (e && Date.now() - Date.parse(e) < 20 * 3600e3) return false;
+  const c = ceoRow(); if (!c) return false; setSet(k, now()); notifyUsers([c.id], matn); return true;
+}
+function kuzatTek() {
+  if (process.env.YX_TEST === '1' || process.env.NO_BOT === '1') return;
+  try { const st = fs.statfsSync(DATA), ish = st.blocks - st.bfree, foiz = Math.round(ish / Math.max(1, ish + st.bavail) * 100), bosh = st.bavail * st.bsize / 1073741824;
+    if (foiz >= KZ_DISK) kuzatXabar('disk', `Diqqat: server diski ${foiz}% to'ldi (bo'sh joy ${bosh.toFixed(1)} GB). To'lib qolsa sayt ishlamay qoladi. Bu xabarni dasturchiga (Claude'ga) yuboring.`); } catch { }
+  try { const f = fs.readdirSync(BACKUPS).filter(x => /^yx-\d{4}-\d{2}-\d{2}\.db$/.test(x)).map(x => fs.statSync(path.join(BACKUPS, x)).mtimeMs);
+    if (f.length) { const soat = (Date.now() - Math.max(...f)) / 3600e3;
+      if (soat > 26) kuzatXabar('zaxira', `Diqqat: serverdagi kunlik zaxira nusxa ${Math.floor(soat)} soatdan beri olinmagan (odatda har kecha 02:30 da). Bu xabarni dasturchiga (Claude'ga) yuboring.`); } } catch { }
+}
+setTimeout(() => { try { kuzatTek(); } catch { } }, +process.env.YX_KUZAT_MS || 5 * 60e3).unref(); // ishga tushgandan 5 daqiqa keyin, so'ng har 30 daqiqada
+setInterval(() => { try { kuzatTek(); } catch (e) { console.error('kuzatuv', e.message); } }, 30 * 60e3).unref();
 A['backup.tashqi'] = async (u, b) => {
   need(u.role === 'ceo', 'Zaxira nusxani faqat CEO boshqaradi');
   if (process.env.YX_TEST === '1') bad('Sinov saytida tashqi zaxira ishlamaydi');

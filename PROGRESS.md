@@ -36,7 +36,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.5 | Origin tekshiruvi, so'rov chegarasi | Bajarilmagan |
 | 2.6 | Sinov bazasi niqobini to'ldirish | Bajarilmagan |
 | 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Bajarilmagan |
-| 2.8 | Oddiy kuzatuv (Telegram ogohlantirish) | Bajarilmagan |
+| 2.8 | Oddiy kuzatuv (Telegram ogohlantirish) | Testdan o'tgan (`tekshiruv/kuzatuv.js`); qorovul uchun Siroj install.sh ni yana bir marta ishga tushiradi |
 
 ## 5-bosqich — Natijalarni serverda hisoblash
 

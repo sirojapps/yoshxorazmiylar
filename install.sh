@@ -526,6 +526,42 @@ chmod 755 /usr/local/bin/yx-update.new
 mv -f /usr/local/bin/yx-update.new /usr/local/bin/yx-update
 echo "*/5 * * * * root /usr/local/bin/yx-update" > /etc/cron.d/yx-update
 chmod 644 /etc/cron.d/yx-update
+# QOROVUL (29.11.2026, AUDIT O9 / 2.8): har 2 daqiqada sayt ochilishini tekshiradi (to'g'ridan-to'g'ri va nginx orqali).
+# 3 marta ketma-ket (6 daqiqa) ochilmasa — saytni qayta ishga tushiradi va CEO'ga Telegram xabari yuboradi; tiklansa — yana xabar.
+# Yangilanish ketayotgan paytda tegmaydi. Telegram tokeni va CEO chat raqami saytning o'z bazasidan o'qiladi (faqat o'qish), jurnalga yozilmaydi.
+cat > /usr/local/bin/yx-kuzat.new <<'KZT'
+#!/bin/bash
+APP=/opt/yx; DOMAIN=yoshxorazmiylar.uz; ST=/var/lib/yx-kuzat; LOG=/var/log/yx-update.log
+exec 8>/run/yx-kuzat.lock; flock -n 8 || exit 0
+flock -n /run/yx-update.lock true 2>/dev/null || exit 0 # yangilanish ketyapti — kutamiz
+xato=""
+curl -fsS -m 15 -o /dev/null http://127.0.0.1:3000/api/ver 2>/dev/null || xato="sayt dasturi javob bermayapti"
+[ -z "$xato" ] && { curl -fsS -m 15 -o /dev/null --resolve $DOMAIN:443:127.0.0.1 https://$DOMAIN/api/ver 2>/dev/null || xato="veb-server (nginx yoki https) orqali ochilmayapti"; }
+n=$(cut -d' ' -f1 "$ST" 2>/dev/null); a=$(cut -d' ' -f2 "$ST" 2>/dev/null); n=${n:-0}; a=${a:-0}
+yubor(){ local tok ph; tok=$(sqlite3 -readonly -cmd '.timeout 5000' "$APP/data/yx.db" "SELECT value FROM settings WHERE key='bot_token'" 2>/dev/null)
+  ph=$(sqlite3 -readonly -cmd '.timeout 5000' "$APP/data/yx.db" "SELECT value FROM settings WHERE key='ceo_phone'" 2>/dev/null | tr -cd 0-9 | tail -c 9)
+  [ -z "$ph" ] && ph=$(sqlite3 -readonly -cmd '.timeout 5000' "$APP/data/yx.db" "SELECT phone FROM users WHERE role='ceo' ORDER BY id LIMIT 1" 2>/dev/null | tr -cd 0-9 | tail -c 9)
+  [ -n "$tok" ] && [ -n "$ph" ] || return 0
+  for c in $(sqlite3 -readonly -cmd '.timeout 5000' "$APP/data/yx.db" "SELECT chat_id FROM tg_users WHERE phone='$ph'" 2>/dev/null | tr -cd '0-9\n-'); do
+    curl -fsS -m 20 -o /dev/null "${YX_TG_API:-https://api.telegram.org}/bot$tok/sendMessage" --data-urlencode "chat_id=$c" --data-urlencode "text=$1" 2>/dev/null || true; done; }
+if [ -n "$xato" ]; then
+  n=$((n+1))
+  if [ $n -ge 3 ] && [ "$a" = 0 ]; then
+    echo "=== $(date '+%F %T') QOROVUL: $xato — qayta ishga tushirilmoqda" >> "$LOG"
+    systemctl restart yx nginx 2>/dev/null; sleep 20
+    if curl -fsS -m 15 -o /dev/null --resolve $DOMAIN:443:127.0.0.1 https://$DOMAIN/api/ver 2>/dev/null; then
+      yubor "Diqqat: sayt $((n*2)) daqiqa ochilmadi ($xato). Server o'zi qayta ishga tushirdi — hozir sayt ishlayapti."; n=0; a=0
+    else yubor "DIQQAT: sayt ochilmayapti ($xato). Qayta ishga tushirish yordam bermadi. Bu xabarni dasturchiga (Claude'ga) yuboring."; a=1; fi
+  fi
+else
+  [ "$a" = 1 ] && { yubor "Sayt yana ishlayapti."; echo "=== $(date '+%F %T') QOROVUL: sayt tiklandi" >> "$LOG"; }
+  n=0; a=0
+fi
+echo "$n $a" > "$ST"
+KZT
+chmod 755 /usr/local/bin/yx-kuzat.new; mv -f /usr/local/bin/yx-kuzat.new /usr/local/bin/yx-kuzat
+echo "*/2 * * * * root /usr/local/bin/yx-kuzat" > /etc/cron.d/yx-kuzat; chmod 644 /etc/cron.d/yx-kuzat
+echo "Qorovul yoqildi: sayt ochilmasa CEO'ga Telegram xabari."
 rm -f "$APP/.install.sh" # eski tartibda yuklangan install.sh nusxasi endi kerak emas
 rm -f /tmp/yx-rasm.tgz /tmp/yx-check.js /tmp/yx-ts.js /tmp/yx-ti.html /tmp/yx-darslar.tgz /tmp/yx-darslar.txt; rm -rf /tmp/yx-dq # eski tartibning vaqtinchalik fayllari
 echo "Avtomatik yangilanish yoqildi (asosiy sayt: chiqarish, sinov sayti: main)."
