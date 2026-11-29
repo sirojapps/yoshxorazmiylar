@@ -38,6 +38,8 @@ async function stop() { if (!srv) return; if (srv.exitCode != null || srv.signal
 const rss = () => { try { return Math.round(+fs.readFileSync(`/proc/${srv.pid}/status`, 'utf8').match(/VmRSS:\s+(\d+)/)[1] / 1024); } catch { return 0; } };
 
 function seed() {
+  // CEO'ning tasodifiy PIN'i soxta PIN'lardan biriga teng chiqib qolmasin (UNIQUE pin)
+  const CP = +fs.readFileSync(path.join(DATA, 'ceo-pin.txt'), 'utf8').trim(), PQ = n => n === CP ? n + 500000 : n;
   const db = new DatabaseSync(path.join(DATA, 'yx.db')); db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=OFF');
   const now = new Date().toISOString();
   db.exec('BEGIN');
@@ -52,13 +54,13 @@ function seed() {
   let tel = 0; const ph = () => String(930000000 + (++tel));
   for (let s = 1; s <= MAK; s++) {
     const dp = ph(), sid = iS.run(1000 + s, 'Maktab ' + s, 'Direktor ' + s, dp, now).lastInsertRowid;
-    iU.run('direktor', 'Direktor ' + s, dp, pinH(100000 + s), now, sid, null, now, now); L.direktor.push([dp, String(100000 + s)]);
+    iU.run('direktor', 'Direktor ' + s, dp, pinH(PQ(100000 + s)), now, sid, null, now, now); L.direktor.push([dp, String(PQ(100000 + s))]);
     for (let c = 0; c < SNF; c++) {
       const tp = ph(), grade = 2 + (c % 3), cid = iC.run(sid, grade + '-' + 'ABCDEFGHIJKLMNOP'[Math.floor(c / 3)], grade, 'Ustoz ' + s + '-' + c, tp).lastInsertRowid;
-      iU.run('rahbar', 'Ustoz ' + s + '-' + c, tp, pinH(200000 + Number(cid)), now, sid, cid, now, now); L.rahbar.push([tp, String(200000 + Number(cid))]);
+      iU.run('rahbar', 'Ustoz ' + s + '-' + c, tp, pinH(PQ(200000 + Number(cid))), now, sid, cid, now, now); L.rahbar.push([tp, String(PQ(200000 + Number(cid)))]);
       for (let k = 0; k < BOLA; k++) {
         const op = ph(), kid = iK.run(cid, 'Bola ' + s + '-' + c + '-' + k, op, now).lastInsertRowid;
-        iU.run('ota', 'Ota-ona ' + kid, op, pinH(300000 + Number(kid)), now, sid, cid, now, now); L.ota.push([op, String(300000 + Number(kid))]);
+        iU.run('ota', 'Ota-ona ' + kid, op, pinH(PQ(300000 + Number(kid))), now, sid, cid, now, now); L.ota.push([op, String(PQ(300000 + Number(kid)))]);
         iR.run(t1, kid, kid % 21, now); iR.run(t2, kid, (kid * 7) % 21, now);
       }
     }
