@@ -85,7 +85,10 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
       d.close();
       const q = ((await otaA('ota.get', {})).j.kids || []).find(k => k.id === kA2).qiyin;
       ok(q.length === 1 && q[0].dars === '2A1' && q[0].n === 20 && q[0].ok === 7 && q[0].kun === 2 && q[0].nom === 'Mavzu 1', 'faqat 20 ta misol, 2 xil kun, yarmidan kami to‘g‘ri bo‘lgan mavzu chiqdi: ' + JSON.stringify(q));
-      ok((((await otaA('ota.get', {})).j.kids || []).find(k => k.id === kA).qiyin || []).length === 0, 'kam javobi bor bolada hech narsa chiqmaydi'); }
+      ok((((await otaA('ota.get', {})).j.kids || []).find(k => k.id === kA).qiyin || []).length === 0, 'kam javobi bor bolada hech narsa chiqmaydi');
+      { const ug = (await rahA('ustoz.get', {})).j, uk = (ug.kids || []).find(k => k.id === kA2);
+        ok(uk && uk.qiyin.length === 1 && uk.qiyin[0].dars === '2A1' && (ug.kids.find(k => k.id === kA).qiyin || []).length === 0, 'sinf rahbari ham shu mavzuni ko‘radi (ustoz kabineti)');
+        ok(!JSON.stringify((await rahA2('ustoz.get', {})).j).includes('Mavzu 1'), 'boshqa sinf rahbari ko‘rmaydi'); } }
 
     console.log('4) O‘chirish va tiklash');
     { await ceo('student.delete', { id: kA }); ok((await ceo('jv.xulosa', { student_id: kA })).s === 403, 'o‘chirilgan bolaning javoblari ko‘rinmaydi');
