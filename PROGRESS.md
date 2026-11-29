@@ -34,7 +34,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.3 | PIN urinish hisobi bazada | Testdan o'tgan (`tekshiruv/pin-blok.js`) |
 | 2.4 | CEO 2FA | Testdan o'tgan (`tekshiruv/ceo-kod.js`); zaxira tiklashda parolni qayta so'rash — hali yo'q |
 | 2.5 | Origin tekshiruvi, so'rov chegarasi | Bajarilmagan |
-| 2.6 | Sinov bazasi niqobini to'ldirish | Bajarilmagan |
+| 2.6 | Sinov bazasi niqobini to'ldirish | Testdan o'tgan (`tekshiruv/niqob.js`); serverda install.sh bir marta (NIQOB_V=4, sinov PIN'lari yangilanadi) |
 | 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Bajarilmagan |
 | 2.8 | Oddiy kuzatuv (Telegram ogohlantirish) | Testdan o'tgan (`tekshiruv/kuzatuv.js`); qorovul uchun Siroj install.sh ni yana bir marta ishga tushiradi |
 

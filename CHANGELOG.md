@@ -1,5 +1,12 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — 2.6 Sinov sayti niqobi to'ldirildi (AUDIT.md)
+- install.sh `niqob.js` 4-versiya: yozishma mavzulari (`threads.topic`), tekshiruvchi izohlari (`tk_izoh`), maxsus sertifikat matni, `kj_xato.note`, o'quvchining tashqi ID'si (`ext_id`) almashtiriladi; `kirill_eski` (asl kirill ismlar), `ishonchli`, `pin_urinish` o'chiriladi; `imzo`, `muhr`, `varaq_sir`, `vapid_*`, `zaxira_tashqi` sozlamalari sinov saytiga o'tmaydi.
+- Bazadagi HAR jadval `JADVAL` ro'yxatida bo'lishi shart (niqob / o'chir / xavfsiz). Ro'yxatda yo'q jadval bo'lsa niqoblash to'xtaydi, nusxa o'chadi va sinov sayti ishga tushmaydi.
+- Yangi jadval qo'shsangiz — install.sh dagi `JADVAL` ga ham yozing (`tekshiruv/niqob.js` CI'da tekshiradi).
+- Sinov: `tekshiruv/niqob.js` (baza faylida haqiqiy ma'lumot qolmaganini baytma-bayt tekshiradi), CI.
+- **Serverda bir marta qo'lda:** install.sh buyrug'i. Sinov saytidagi PIN'lar yangilanadi (`cat /root/yx-sinov-pinlar.txt`).
+
 ## 30.11.2026 — 2.8 Kuzatuv (AUDIT.md O9)
 - Sayt o'zi (`kuzatTek`, har 30 daqiqa): disk 85% dan oshsa yoki kunlik zaxira (`backups/yx-*.db`) 26 soatdan eski bo'lsa — CEO'ga Telegram xabari (20 soatda bir marta).
 - Serverdagi qorovul `yx-kuzat` (install.sh, root cron har 2 daqiqa): sayt to'g'ridan-to'g'ri yoki nginx orqali 3 marta ketma-ket ochilmasa — `systemctl restart yx nginx`, CEO'ga xabar; yordam bermasa — "dasturchiga yuboring"; tiklansa — "yana ishlayapti". Yangilanish paytida tegmaydi.

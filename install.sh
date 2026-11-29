@@ -261,7 +261,9 @@ fi
 # Sinov sayti buzib kirilsa ham undan asosiy saytning birorta PIN'ini topib bo'lmaydi. Obuna jadvallari ham niqoblanadi.
 # 3-versiya: CEO paroli ham sinov bazasiga o'tmaydi (asosiy saytdagi parol sinov saytida ishlamaydi) — CEO sinov saytiga sinov PIN'i bilan kiradi.
 # Tartib o'zgarsa NIQOB_V oshiriladi: mavjud sinov bazasi keyingi yangilanishda qayta niqoblanadi.
-NIQOB_V=3
+# 4-versiya (29.11.2026): bazadagi HAR jadval ro'yxatda bo'lishi shart (yangi, ro'yxatda yo'q jadval bo'lsa niqoblash to'xtaydi va sinov sayti
+# ishga tushmaydi); suhbat mavzulari, tekshiruvchi izohlari, eski kirill ismlar, imzo/muhr rasmlari, tashqi ID, maxfiy kalitlar ham tozalanadi.
+NIQOB_V=4
 SINOV_PINLAR="/root/yx-sinov-pinlar.txt"
 niqobla(){ # $1 = sinov bazasi fayli (faqat $APPT ichida)
   case "$1" in "$APPT"/*) ;; *) echo "niqobla: faqat sinov bazasi uchun"; return 1;; esac
@@ -285,6 +287,16 @@ const fem = f => f.endsWith('yev') || f.endsWith('ov') || f.endsWith('ev') ? f +
 let nN = 0, qiz = 0; // qiz: oxirgi tuzilgan ism qiz bolanikimi (otasining ismi shunga mos bo'ladi)
 const ism = jins => { const i = nN++, f = FAM[(i * 7 + 3) % FAM.length]; qiz = jins === 'a' ? 1 : jins === 'e' ? 0 : i % 2; return qiz ? fem(f) + ' ' + GIRL[(i * 11 + 5) % GIRL.length] : f + ' ' + BOY[(i * 13 + 1) % BOY.length]; };
 const pat = () => BOY[(nN * 3) % BOY.length] + (qiz ? ' qizi' : ' o‘g‘li');
+// Bazadagi HAR jadval shu ro'yxatda bo'lishi shart. Yangi jadval qo'shilsa — unda shaxsiy ma'lumot bormi, o'ylab, shu yerga yoziladi
+// (tekshiruv/niqob.js buni avtomatik tekshiradi). Ro'yxatda yo'q jadval bo'lsa niqoblash to'xtaydi: haqiqiy ma'lumot sinov saytida ochiq qolmaydi.
+const JADVAL = {
+  niqob: 'users schools classes students student_phones phone_hints royxat messages notes rnotes mcerts cert_log kj_xato obunalar obuna_sorov threads tk_izoh settings',
+  ochir: 'sessions tg_users push_subs tg_requests audit trash kirill_eski ishonchli pin_urinish',
+  xavfsiz: 'probs_arxiv tests keys results approvals announcements reads exercises ex_answers certificates itests iresults visits msg_hidden migrations vkeys tbank tlinks wts media probs tk_ok cert_purged yol_prog kj_prog javoblar utests uholat'
+};
+const MAVJUD = new Set(Object.values(JADVAL).join(' ').split(' '));
+const begona = all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map(r => r.name).filter(t => !MAVJUD.has(t));
+if (begona.length) { console.error('niqob: ro‘yxatda yo‘q jadval: ' + begona.join(', ') + ' — install.sh dagi JADVAL ga qo‘shing'); process.exit(4); }
 db.exec('BEGIN');
 try {
   // jamoa (CEO va loyiha jamoasi) va namuna kabinet hisoblari o'zgarmaydi: ular sinov saytiga o'z raqami bilan kiradi
@@ -349,9 +361,17 @@ try {
   if (has('obunalar')) { const sn = new Map(all('SELECT id,name FROM students').map(r => [r.id, r.name]));
     for (const r of all('SELECT id,student_id,phone FROM obunalar')) run("UPDATE obunalar SET phone=?,ism=?,izoh='' WHERE id=?", ph(r.phone), sn.get(r.student_id) || ism(), r.id); }
   if (has('obuna_sorov')) for (const r of all('SELECT id,phone FROM obuna_sorov')) run('UPDATE obuna_sorov SET phone=? WHERE id=?', ph(r.phone), r.id);
-  // haqiqiy odamlarga xabar yuborish vositalari, kirish tokenlari, tarix va savat — butunlay olib tashlanadi
-  for (const t of ['sessions', 'tg_users', 'push_subs', 'tg_requests', 'audit', 'trash']) if (has(t)) run(`DELETE FROM ${t}`);
-  run("DELETE FROM settings WHERE key IN ('bot_token','bot_username','bot_error')");
+  // 4-versiya: yozishma mavzulari, tekshiruvchi izohlari, maxsus sertifikat matnlari, tashqi ID (masalan, eMaktab raqami)
+  if (has('threads')) run("UPDATE threads SET topic='Sinov mavzusi' WHERE topic<>''");
+  if (has('tk_izoh')) { run("UPDATE tk_izoh SET matn='Sinov izohi'"); run("UPDATE tk_izoh SET javob='Sinov javobi' WHERE javob<>''"); }
+  if (has('mcerts')) { const mc = cols('mcerts'); for (const c of ['body', 'wish']) if (mc.has(c)) run(`UPDATE mcerts SET ${c}='' WHERE ${c}<>''`); }
+  if (has('kj_xato')) run("UPDATE kj_xato SET note='' WHERE note<>''");
+  if (sc.has('ext_id')) run("UPDATE students SET ext_id='sinov-'||id WHERE ext_id<>''");
+  // haqiqiy odamlarga xabar yuborish vositalari, kirish tokenlari, tarix, savat, eski (kirill) ismlar, ishonchli qurilmalar — butunlay olib tashlanadi
+  for (const t of ['sessions', 'tg_users', 'push_subs', 'tg_requests', 'audit', 'trash', 'kirill_eski', 'ishonchli', 'pin_urinish']) if (has(t)) run(`DELETE FROM ${t}`);
+  // Telegram bot, rahbar imzosi va muhri rasmi, asosiy saytning maxfiy kalitlari (varaqa kodi, telefon bildirishnomasi) sinov saytiga o'tmaydi —
+  // kerak bo'lsa sinov sayti o'zinikini yangidan yaratadi
+  run("DELETE FROM settings WHERE key IN ('bot_token','bot_username','bot_error','imzo','muhr','varaq_sir','vapid_pub','vapid_prv','zaxira_tashqi')");
   run("INSERT INTO settings(key,value) VALUES('niqob',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(V));
   // kalit va PIN'lar ro'yxati bazaga yozilishidan OLDIN saqlanadi (bittasi yozilmasa — hech narsa o'zgarmaydi)
   fs.writeFileSync(path.join(root, 'data', 'pin-kalit'), KEY.toString('hex') + '\n', { mode: 0o600 });

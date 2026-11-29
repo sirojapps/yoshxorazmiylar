@@ -33,6 +33,8 @@ jobs:
         run: node --no-warnings tekshiruv/huquq.js
       - name: PIN urinishlari bloki qayta ishga tushganda saqlanadi (tekshiruv/pin-blok.js)
         run: node --no-warnings tekshiruv/pin-blok.js
+      - name: Sinov sayti niqobi — har jadval ro'yxatda, haqiqiy ma'lumot qolmaydi (tekshiruv/niqob.js)
+        run: node --no-warnings tekshiruv/niqob.js
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)
         run: node --no-warnings tekshiruv/kuzatuv.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)
