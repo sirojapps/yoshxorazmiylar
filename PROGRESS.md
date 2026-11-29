@@ -62,3 +62,4 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 - **29.11.2026** — 1-bosqich. Kod `1642a9d` o'rganildi; `huquq.js` va `yuk.js` ishga tushirildi; `AUDIT.md`, `MASTER_PLAN.md`, `PROGRESS.md`, `tekshiruv/funksiyalar.*` yozildi. Sayt kodi va baza o'zgarmadi.
 - **29.11.2026 (2)** — 2.1 tashqi zaxira: `server.js` (`tashqiZaxira`, `backup.tashqi`), `k/ceo.html` v154, `tekshiruv/zaxira.js`, CI ga `funksiyalar.js` + `zaxira.js` + 7-Zip. Tafsilot `CHANGELOG.md`.
 - **29.11.2026 (3)** — 5.1 javoblar daftari: `server.js` (`javoblar` jadvali, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`), `tekshiruv/javoblar.js`, CI. Dars fayllari va kabinetlar o'zgarmadi.
+- **29.11.2026 (4)** — 7.1 "Yordamingiz kerak" javoblar daftaridan (`jvQiyin`, `k/ota.html` v14). Keyingi takliflar: mavzuga xos maslahat matnlari; sinf rahbari kabinetida shu ko'rinish; 5.2 ball serverda.

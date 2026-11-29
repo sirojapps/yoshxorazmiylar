@@ -67,6 +67,26 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
     { let s = 200, n = 0; for (let i = 0; i < 70 && s === 200; i++) { const r = await otaB('jv.yoz', { student_id: kB, rows: Array.from({ length: 50 }, (_, j) => qator('kop' + String(i).padStart(3, '0') + '-' + j)) }); s = r.s; if (s === 200) n += r.j.n; }
       ok(s === 400 && n === 3000, 'bir kunda 3 000 tadan ortiq yozilmaydi (yozildi: ' + n + ')'); }
 
+    console.log('3b) "Yordamingiz kerak": qiynalayotgan mavzu faqat yetarli ma’lumot bilan chiqadi');
+    { const tl = ['2A1', '2A2', '2A3', '2A4', '2A5', '2A7'].map((id, i) => [id, 'Mavzu ' + (i + 1), '2A', 1, 1, 0, 0]);
+      await otaA('yol.yoz', { student_id: kA2, prog: { v: 1, st: {}, days: {}, sum: { v: 1, total: 6, done: 0, days: {}, tl, groups: { '2A': 'Sonlar' } } } });
+      const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); d.exec('PRAGMA busy_timeout=5000'); let c = 0;
+      const ins = d.prepare("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,cid,at) VALUES(?,?,'m','s','j',?,?,?,?)");
+      // qat: eng eskisidan eng yangisiga; kun: necha kun oldin
+      const yoz = (dars, qat, kunlar, u = 1) => qat.forEach((okv, i) => ins.run(kA2, dars, okv, u, 'qiyin-' + (++c), new Date(Date.now() - kunlar[i % kunlar.length] * 86400e3 - (qat.length - i) * 1000).toISOString()));
+      const Q = (n1, n0) => [...Array(n1).fill(1), ...Array(n0).fill(0)];
+      yoz('2A1', Q(7, 13), [3, 1]);            // 20 ta, 2 kun, 7 ta to'g'ri → CHIQADI
+      yoz('2A2', Q(5, 15), [1]);               // 20 ta, lekin bitta kunda → chiqmaydi
+      yoz('2A3', Q(4, 15), [3, 1]);            // 19 ta → chiqmaydi
+      yoz('2A4', [...Q(1, 9), ...Q(8, 2)], [3, 1]); // 20 tadan 9 ta, lekin oxirgi 10 tadan 8 tasi to'g'ri (o'rganib oldi) → chiqmaydi
+      yoz('2A5', Q(12, 8), [3, 1]);            // yarmidan ko'pi to'g'ri → chiqmaydi
+      yoz('2B9', Q(2, 18), [3, 1]);            // o'quv yo'lida yo'q mavzu → chiqmaydi
+      yoz('2A7', Q(0, 40), [3, 1], 2);         // faqat qayta urinishlar → hisobga olinmaydi
+      d.close();
+      const q = ((await otaA('ota.get', {})).j.kids || []).find(k => k.id === kA2).qiyin;
+      ok(q.length === 1 && q[0].dars === '2A1' && q[0].n === 20 && q[0].ok === 7 && q[0].kun === 2 && q[0].nom === 'Mavzu 1', 'faqat 20 ta misol, 2 xil kun, yarmidan kami to‘g‘ri bo‘lgan mavzu chiqdi: ' + JSON.stringify(q));
+      ok((((await otaA('ota.get', {})).j.kids || []).find(k => k.id === kA).qiyin || []).length === 0, 'kam javobi bor bolada hech narsa chiqmaydi'); }
+
     console.log('4) O‘chirish va tiklash');
     { await ceo('student.delete', { id: kA }); ok((await ceo('jv.xulosa', { student_id: kA })).s === 403, 'o‘chirilgan bolaning javoblari ko‘rinmaydi');
       const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const yash = d.prepare('SELECT count(*) n FROM javoblar WHERE student_id=?').get(kA).n; d.close(); ok(yash === 8, 'lekin bazada saqlanadi (8 ta)');

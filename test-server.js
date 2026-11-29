@@ -3372,17 +3372,21 @@ A['jv.xulosa'] = (u, b) => {
   return { student_id: sid, jami: darslar.reduce((s, r) => s + r.n, 0), darslar };
 };
 // O'chirilgan bolaning javoblari savatdagi 30 kun davomida saqlanadi (student_id manfiy qilib yashiriladi), tiklansa qaytadi.
-// QIYNALAYOTGAN MAVZULAR (ota-ona kabineti, "Yordamingiz kerak"): oxirgi 30 kunda har mavzudan oxirgi 10 ta misol (mashq, test, "O'zimni sinayman";
-// har misolning faqat BIRINCHI urinishi hisoblanadi). Kamida 8 ta misol yechilgan va ularning yarmidan ko'pi xato bo'lsa — mavzu ro'yxatga tushadi.
-// Kam ma'lumot bilan xulosa chiqarilmaydi. Eng ko'pi 3 ta mavzu, eng qiyini birinchi. Mavzu nomi bolaning o'quv yo'lidan olinadi.
-const JV_QN = 10, JV_QMIN = 8;
+// QIYNALAYOTGAN MAVZULAR (ota-ona kabineti, "Yordamingiz kerak"). Siroj 29.11: xulosa ANIQ bo'lsin, 5–10 misol bilan chiqarilmaydi.
+// Oxirgi 30 kunda har mavzudan oxirgi 20 ta misol (mashq, test, "O'zimni sinayman"; har misolning faqat BIRINCHI urinishi).
+// Mavzu ro'yxatga tushishi uchun UCHALA shart: 1) 20 ta misol to'lgan; 2) ular kamida 2 xil kunda yechilgan (bir kunlik charchoq emas);
+// 3) yarmidan kami to'g'ri VA eng oxirgi 10 tasida ham 7 tadan kam to'g'ri (bola allaqachon o'rganib olgan bo'lsa chiqmaydi).
+// Eng ko'pi 3 ta mavzu, eng qiyini birinchi. Mavzu nomi bolaning o'quv yo'lidan olinadi.
+const JV_QN = 20, JV_QKUN = 2;
 function jvQiyin(sid, sm) {
   const nom = {}; for (const r of (sm && Array.isArray(sm.tl) ? sm.tl : [])) if (Array.isArray(r) && r[0] && r[1]) nom[String(r[0])] = String(r[1]).slice(0, 90);
   const g = {};
-  for (const r of all("SELECT dars,togri FROM javoblar WHERE student_id=? AND urinish=1 AND rejim IN ('m','t','s') AND at>=? ORDER BY id DESC LIMIT 3000", sid, new Date(Date.now() - 30 * 86400e3).toISOString())) {
-    const x = g[r.dars] || (g[r.dars] = { n: 0, ok: 0 }); if (x.n < JV_QN) { x.n++; x.ok += r.togri ? 1 : 0; }
+  for (const r of all("SELECT dars,togri,at FROM javoblar WHERE student_id=? AND urinish=1 AND rejim IN ('m','t','s') AND at>=? ORDER BY id DESC LIMIT 4000", sid, new Date(Date.now() - 30 * 86400e3).toISOString())) {
+    const x = g[r.dars] || (g[r.dars] = { n: 0, ok: 0, ok10: 0, kun: new Set() }); if (x.n >= JV_QN) continue;
+    x.n++; if (r.togri) { x.ok++; if (x.n <= 10) x.ok10++; } x.kun.add(new Date(Date.parse(r.at) + 5 * 3600e3).toISOString().slice(0, 10)); // Toshkent kuni
   }
-  return Object.entries(g).filter(([d, x]) => nom[d] && x.n >= JV_QMIN && x.ok * 2 < x.n).map(([d, x]) => ({ dars: d, nom: nom[d], n: x.n, ok: x.ok })).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 3);
+  return Object.entries(g).filter(([d, x]) => nom[d] && x.n >= JV_QN && x.kun.size >= JV_QKUN && x.ok * 2 < x.n && x.ok10 < 7)
+    .map(([d, x]) => ({ dars: d, nom: nom[d], n: x.n, ok: x.ok, kun: x.kun.size })).sort((a, b) => a.ok - b.ok).slice(0, 3);
 }
 const jvYashir = ids => { if (ids.length) run(`UPDATE javoblar SET student_id=-student_id, ochgan=? WHERE student_id IN (${inList(ids)})`, now(), ...ids); };
 const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar SET student_id=?, ochgan=NULL WHERE student_id=?', id, -id); };

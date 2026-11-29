@@ -1,5 +1,11 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — 7.1 "Yordamingiz kerak" haqiqiy javoblardan (ota-ona kabineti)
+- Ota-ona kabinetidagi "Yordamingiz kerak" qutisi (oldin haqiqiy saytda doim bo'sh edi) endi javoblar daftaridan to'ladi: `ota.get` → `kids[].qiyin` (`jvQiyin`), `k/ota.html` v14.
+- **Qoida (Siroj 29.11: "5–10 misol bilan hal bo'lmaydi"):** oxirgi 30 kun, mavzudan oxirgi 20 ta misol (faqat birinchi urinish); 20 ta to'lgan, kamida 2 xil kunda yechilgan, yarmidan kami to'g'ri va eng oxirgi 10 tasida 7 tadan kam to'g'ri. Eng ko'pi 3 mavzu.
+- Maslahat matni hozircha hamma mavzuga bir xil. Mavzuga xos maslahat — keyingi ish.
+- Sinov: `tekshiruv/javoblar.js` 3b bo'limi (7 holat). Baza o'zgarmadi.
+
 ## 29.11.2026 — 5.1 Javoblar daftari (AUDIT.md Y1, birinchi bo'lak)
 - **Yangi:** bola darsda bosgan har javob (dars ichidagi savol, "O'zimni sinayman", mashq, test) serverda `javoblar` jadvaliga yoziladi: dars, rejim, savol matni, tanlangan javob, to'g'ri/xato, nechanchi urinish, pog'ona, o'ylash vaqti, qurilma seansi.
 - Dars fayllari O'ZGARMADI: server har darsga `/darslar/jv.js` ni ulaydi (`umumiy.js` kabi). Internet uzilsa javoblar qurilmada navbatda turadi (400 tagacha) va ulanib yuboriladi; takror yuborilgani ikki marta yozilmaydi.
