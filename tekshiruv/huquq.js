@@ -25,6 +25,7 @@ function boot() {
   fs.mkdirSync(path.join(DIR, 'public', 'darslar'), { recursive: true });
   for (const k of ['2A1', '2A2', '3A1']) fs.writeFileSync(path.join(DIR, 'public', 'darslar', k + '.html'), '<!doctype html><title>dars</title>DARS-MAZMUNI');
   fs.writeFileSync(path.join(DIR, 'public', 'darslar', 'index.html'), '<!doctype html><title>darslar</title>');
+  fs.mkdirSync(path.join(DIR, 'public', 'darslar', 'x'), { recursive: true }); fs.writeFileSync(path.join(DIR, 'public', 'darslar', 'x', '0123456789abcdef0123.mp3'), Buffer.from('0123456789'));
   const p = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
   let log = ''; p.stdout.on('data', d => log += d); p.stderr.on('data', d => log += d);
   return { p, log: () => log };
@@ -157,6 +158,14 @@ class Kim {
     { const r = await fetch(B + '/darslar/3A1.html', { headers: { Cookie: otaA.ck } }); const t = await r.text();
       if (r.status !== 403 || !t.includes('boshqa sinf')) xato('boshqa sinf darsi: noto‘g‘ri javob (' + r.status + ')'); }
     await ceo.f('obuna.sozlama', { majburiy: false });
+    // dars ovozi/rasmi (/darslar/x/): kirmagan — yo'q; kirgan — bor, bo'lib (Range) ham beriladi
+    { const X = B + '/darslar/x/0123456789abcdef0123.mp3';
+      if ((await fetch(X)).status !== 401) xato('dars ovozi kirmagan odamga berildi');
+      const r1 = await fetch(X, { headers: { Cookie: otaA.ck } }); if (r1.status !== 200 || (await r1.text()) !== '0123456789' || r1.headers.get('content-type') !== 'audio/mpeg') xato('dars ovozi kirgan odamga to‘g‘ri berilmadi');
+      const r2 = await fetch(X, { headers: { Cookie: otaA.ck, Range: 'bytes=2-4' } }); if (r2.status !== 206 || (await r2.text()) !== '234' || r2.headers.get('content-range') !== 'bytes 2-4/10') xato('dars ovozi bo‘lib (Range) berilmadi');
+      const r3 = await fetch(X, { headers: { Cookie: otaA.ck, Range: 'bytes=-3' } }); if (r3.status !== 206 || (await r3.text()) !== '789') xato('dars ovozi oxiri (Range) noto‘g‘ri');
+      if ((await fetch(X, { headers: { Cookie: otaA.ck, Range: 'bytes=20-' } })).status !== 416) xato('dars ovozi: chegaradan tashqari bo‘lak');
+      if ((await fetch(B + '/darslar/x/../2A2.html', { headers: { Cookie: otaA.ck } })).status === 200) xato('x/../ orqali yopiq dars ochildi'); }
     // ---------------- 5) PIN (2- va 3-band): bazada ochiq PIN yo'q; telefonsiz PIN berilmaydi; PIN faqat o'z raqami bilan ochiladi
     const ochiq = q('SELECT id FROM users WHERE pin GLOB ?', '[0-9][0-9][0-9][0-9][0-9][0-9]');
     if (ochiq.length) xato(`bazada ${ochiq.length} ta ochiq PIN bor`);

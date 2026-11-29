@@ -3979,20 +3979,33 @@ const server = http.createServer(async (req, res) => {
     // Tugallanmagan kabinet sahifalari (/a/k/) faqat sinov saytida beriladi. Asosiy saytda bu yo'l yopiq: fayl diskda bo'lsa ham berilmaydi.
     if (process.env.YX_TEST !== '1' && /^\/a\/k\/bola\.html$/i.test(path.posix.normalize(p))) { res.writeHead(404, SEC); return res.end(); } // eski namuna sahifa asosiy saytda ko'rsatilmaydi
     if (/^\/a\/k\/tk\//i.test(path.posix.normalize(p))) { const uu = userOf(req); if (!uu || !(uu.role === 'ceo' || uu.role === 'tekshiruvchi')) { res.writeHead(uu ? 403 : 401, SEC); return res.end(); } } // tekshiruv uchun misollar qoralamasi: faqat CEO va tekshiruvchi
+    // DARS OVOZI VA RASMLARI (29.11.2026): dars yengil ochilsin deb ovoz va rasm dars ichida emas, alohida faylda (/darslar/x/<xesh>.mp3|webp).
+    // Nomi mazmunining xeshi — fayl o'zgarmaydi, brauzerda bir marta saqlanadi. Faqat saytga kirgan odamga; ovoz bo'lib-bo'lib (Range) beriladi.
+    const xm = /^\/darslar\/x\/[0-9a-f]{20}\.(mp3|webp|png|jpg|svg|gif)$/.test(path.posix.normalize(p));
+    if (xm && !userOf(req)) { res.writeHead(401, { 'Cache-Control': 'no-store', ...SEC }); return res.end(); }
     const file = path.join(PUBLIC, path.normalize(p).replace(/^(\.\.[/\\])+/, ''));
     if (file.startsWith(PUBLIC) && fs.existsSync(file) && fs.statSync(file).isFile()) {
-      const ext = path.extname(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' }[ext] || 'application/octet-stream';
+      const ext = path.extname(file); const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' }[ext] || 'application/octet-stream';
       // Tezlik: (1) o'zgarmagan fayl qayta yuborilmaydi (304); (2) versiyali kabinet sahifasi (/a/k/...html?v=N) brauzerda saqlanadi — har kirganda 3 MB qayta yuklanmaydi
       // UMUMIY DARS FAYLI (29.11.2026): har dars sahifasi oxiriga /darslar/umumiy.css va umumiy.js ulanadi — rang, yozuv o'lchami,
       // ko'rsatkich kabi umumiy narsalar bitta joyda turadi, dars fayllarining o'zi o'zgarmaydi. Fayl yo'q bo'lsa hech narsa ulanmaydi.
       // Sana ikkalasining kattasi: umumiy fayl paydo bo'lganda brauzerdagi eski (ulanmagan) nusxa ishlatilmaydi.
       const umF = path.join(PUBLIC, 'darslar', 'umumiy.js'), um = /^\/darslar\/[0-9][0-9A-Za-z]{1,11}\.html$/i.test(path.posix.normalize(p)) && fs.existsSync(umF);
       const lm = new Date(Math.floor(Math.max(fs.statSync(file).mtimeMs, um ? fs.statSync(umF).mtimeMs : 0) / 1000) * 1000).toUTCString(), ver = ext === '.html' && p.startsWith('/a/k/') && url.searchParams.has('v');
-      const hd = { 'Content-Type': type, 'Last-Modified': lm, 'Cache-Control': ver ? 'private, max-age=2592000, immutable' : p.startsWith('/darslar/') ? 'private, no-cache' : ext === '.html' ? 'no-cache' : p.startsWith('/a/') ? 'public, max-age=2592000' : 'max-age=86400', ...SEC, ...(p.startsWith('/darslar/') || p.startsWith('/a/k/') ? { 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': CSP_FRAME } : {}) };
+      const hd = { 'Content-Type': type, 'Last-Modified': lm, 'Cache-Control': xm ? 'private, max-age=31536000, immutable' : ver ? 'private, max-age=2592000, immutable' : p.startsWith('/darslar/') ? 'private, no-cache' : ext === '.html' ? 'no-cache' : p.startsWith('/a/') ? 'public, max-age=2592000' : 'max-age=86400', ...SEC, ...(p.startsWith('/darslar/') || p.startsWith('/a/k/') ? { 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': CSP_FRAME } : {}) };
       if (req.headers['if-modified-since'] === lm) { res.writeHead(304, hd); return res.end(); }
       if (um) {
         res.writeHead(200, hd); const rs = fs.createReadStream(file); rs.on('error', () => res.end());
         rs.on('end', () => res.end('\n<link rel="stylesheet" href="umumiy.css"><script src="umumiy.js"></script>')); return rs.pipe(res, { end: false });
+      }
+      if (xm) { // ovozni oldinga/orqaga o'tkazish va iPhone uchun: so'ralgan bo'lakni berish (206)
+        const sz = fs.statSync(file).size, rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); hd['Accept-Ranges'] = 'bytes';
+        if (rg && (rg[1] || rg[2])) {
+          const a = rg[1] ? +rg[1] : Math.max(0, sz - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], sz - 1) : sz - 1;
+          if (a > b || a >= sz) { res.writeHead(416, { ...hd, 'Content-Range': 'bytes */' + sz }); return res.end(); }
+          res.writeHead(206, { ...hd, 'Content-Range': `bytes ${a}-${b}/${sz}`, 'Content-Length': b - a + 1 }); return fs.createReadStream(file, { start: a, end: b }).pipe(res);
+        }
+        hd['Content-Length'] = sz;
       }
       res.writeHead(200, hd); return fs.createReadStream(file).pipe(res);
     }
