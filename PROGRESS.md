@@ -32,7 +32,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.1 | Tashqi shifrlangan zaxira (Telegramga, har kecha) | Testdan o'tgan (mahalliy: `tekshiruv/zaxira.js` 29 tekshiruv, `huquq.js` 7 350). Haqiqiy saytda tasdiqlandi: 29.11 22:02 Siroj Telegramiga 12 MB nusxa keldi (56 maktab, 12 147 o'quvchi) |
 | 2.2 | Yangilanish: commit solishtirish, qayta urinish, xabar | Testdan o'tgan (`tekshiruv/yangilanish.js`); serverda Siroj install.sh ni bir marta qo'lda ishga tushiradi |
 | 2.3 | PIN urinish hisobi bazada | Testdan o'tgan (`tekshiruv/pin-blok.js`) |
-| 2.4 | CEO 2FA | Bajarilmagan |
+| 2.4 | CEO 2FA | Testdan o'tgan (`tekshiruv/ceo-kod.js`); zaxira tiklashda parolni qayta so'rash — hali yo'q |
 | 2.5 | Origin tekshiruvi, so'rov chegarasi | Bajarilmagan |
 | 2.6 | Sinov bazasi niqobini to'ldirish | Bajarilmagan |
 | 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Bajarilmagan |

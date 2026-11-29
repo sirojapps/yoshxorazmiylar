@@ -3660,6 +3660,16 @@ A['ex.answer'] = (u, b) => {
 };
 
 // ---------------------------------------------------------------- http
+// CEO KIRISHIDA IKKINCHI HIMOYA (29.11.2026, AUDIT Y4): PIN yoki parol to'g'ri bo'lsa ham, YANGI qurilmadan kirishda CEO'ning Telegramiga
+// 6 xonali kod yuboriladi (5 daqiqa, 5 urinish). Kod bilan kirilgan qurilma 30 kun "ishonchli" (cookie yxq, bazada faqat xeshi).
+// Kod faqat CEO Telegram botga ulangan bo'lsa so'raladi — aks holda (bot yo'q, sinov sayti) avvalgidek kiradi, CEO qulflanib qolmaydi.
+// Favqulodda: serverda `touch /opt/yx/data/ceo-kodsiz` — kod so'ralmaydi (fayl o'chirilsa qayta yoqiladi).
+db.exec('CREATE TABLE IF NOT EXISTS ishonchli(h TEXT PRIMARY KEY, user_id INTEGER NOT NULL, exp TEXT NOT NULL, at TEXT)');
+const TFA = new Map(); // vaqtinchalik belgi → {uid, kodH, exp, n}
+const tfaH = x => crypto.createHash('sha256').update('yx-2fa:' + x).digest('hex');
+const tfaKerak = (u, req) => u.role === 'ceo' && !u._demo && process.env.YX_TEST !== '1' && process.env.NO_BOT !== '1' && !fs.existsSync(path.join(DATA, 'ceo-kodsiz'))
+  && !!getSet('bot_token') && tzChats().length > 0 && !one('SELECT 1 FROM ishonchli WHERE h=? AND user_id=? AND exp>?', tfaH(cookie(req, 'yxq') || '-'), u.id, now());
+setInterval(() => { const t = Date.now(); for (const [k, o] of TFA) if (o.exp < t) TFA.delete(k); runHk('DELETE FROM ishonchli WHERE exp<?', now()); }, 10 * 60e3).unref();
 const fails = new Map(); // ip / tel:raqam -> {n, first, until}
 const FAIL_WIN = 15 * 60e3;
 // PIN/parol urinishlari BAZADA ham saqlanadi (29.11.2026, AUDIT Y3): ilgari faqat xotirada edi — server qayta ishga tushsa
@@ -3678,6 +3688,15 @@ const failBlocked = k => { const o = failGet(k); return !!(o && o.until > Date.n
 setInterval(() => { const t = Date.now(); for (const [k, o] of fails) if (t - o.first > FAIL_WIN && o.until < t) fails.delete(k); runHk('DELETE FROM pin_urinish WHERE first<? AND until<?', t - FAIL_WIN, t); }, 10 * 60e3).unref();
 function readBody(req, limit = 8e6) {
   return new Promise((res, rej) => { const parts = []; let n = 0; req.on('data', c => { n += c.length; if (n > limit) { rej(new HttpErr(413, 'Juda katta')); req.destroy(); return; } parts.push(c); }); req.on('end', () => res(Buffer.concat(parts).toString('utf8'))); req.on('error', rej); });
+}
+function sessiyaBer(req, res, u, qoshimcha) {
+  const token = crypto.randomBytes(32).toString('hex');
+  run('INSERT INTO sessions(token,user_id,expires,seen) VALUES(?,?,?,?)', token, u.id, new Date(Date.now() + 30 * 864e5).toISOString(), now());
+  run('UPDATE users SET last_login=? WHERE id=?', now(), u.id); run('INSERT OR IGNORE INTO visits(day,user_id) VALUES(?,?)', today(), u.id);
+  // Secure: cookie faqat https orqali yuboriladi. Proksi sarlavhasiga bog'liq emas — faqat shu kompyuterning o'zida (localhost) sinashda qo'yilmaydi
+  const secure = isHttps(req) || !isLocal(req) ? '; Secure' : '';
+  const ck = [`yx=${token}; HttpOnly; SameSite=Lax; Path=/${secure}`]; if (qoshimcha) ck.push(qoshimcha + secure);
+  return send(res, 200, { ok: true }, { 'Set-Cookie': ck.length > 1 ? ck : ck[0] });
 }
 function send(res, code, obj, headers = {}) {
   let body = typeof obj === 'string' || Buffer.isBuffer(obj) ? obj : JSON.stringify(obj);
@@ -4030,6 +4049,18 @@ const server = http.createServer(async (req, res) => {
       let lb = {}; try { lb = JSON.parse(await readBody(req) || '{}') || {}; } catch { } const { pin, phone } = typeof lb === 'object' ? lb : {};
       const p9 = phone9(phone);
       if (!p9) return send(res, 400, { error: 'Telefon raqamingizni kiriting.' });
+      if (lb.t != null) { // ikkinchi qadam: Telegram'ga kelgan kod
+        const o = TFA.get(String(lb.t).slice(0, 80));
+        if (!o || o.exp < Date.now()) return send(res, 401, { error: 'Kodning muddati tugadi. Qaytadan kiring.', kodTugadi: 1 });
+        if (tfaH(String(lb.kod || '').replace(/\D/g, '')) !== o.kodH) {
+          failBump(ip, 20); if (++o.n >= 5) { TFA.delete(String(lb.t)); return send(res, 401, { error: 'Kod 5 marta noto‘g‘ri kiritildi. Qaytadan kiring.', kodTugadi: 1 }); }
+          return send(res, 401, { error: 'Kod noto‘g‘ri. Telegram’dagi oxirgi kodni kiriting.' });
+        }
+        TFA.delete(String(lb.t)); const u2 = one('SELECT * FROM users WHERE id=? AND active=1', o.uid); if (!u2) return send(res, 401, { error: 'Qaytadan kiring.', kodTugadi: 1 });
+        const q = crypto.randomBytes(32).toString('hex'); run('INSERT INTO ishonchli(h,user_id,exp,at) VALUES(?,?,?,?)', tfaH(q), u2.id, new Date(Date.now() + 30 * 864e5).toISOString(), now());
+        log(u2.id, 'kirish.kod', {});
+        return sessiyaBer(req, res, u2, `yxq=${q}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${30 * 86400}`);
+      }
       // bitta raqamga ham ko'p qurilmadan urinishni to'xtatish
       const pk = 'tel:' + p9; if (failBlocked(pk)) return send(res, 429, { error: 'Bu raqam bilan ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring.' });
       let u = null;
@@ -4056,12 +4087,13 @@ const server = http.createServer(async (req, res) => {
         const n = Math.max(failBump(ip, 20), failBump(pk, 5)); // bitta raqamga 5 ta, bitta qurilmadan jami 20 ta urinish
         return send(res, 401, { error: failBlocked(pk) || failBlocked(ip) ? 'Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring.' : (lb.password != null ? 'Telefon raqami yoki parol noto‘g‘ri. Qaytadan kiriting.' : 'Telefon raqami yoki PIN noto‘g‘ri. Qaytadan kiriting.') });
       }
-      const token = crypto.randomBytes(32).toString('hex');
-      run('INSERT INTO sessions(token,user_id,expires,seen) VALUES(?,?,?,?)', token, u.id, new Date(Date.now() + 30 * 864e5).toISOString(), now());
-      run('UPDATE users SET last_login=? WHERE id=?', now(), u.id); run('INSERT OR IGNORE INTO visits(day,user_id) VALUES(?,?)', today(), u.id);
-      // Secure: cookie faqat https orqali yuboriladi. Proksi sarlavhasiga bog'liq emas — faqat shu kompyuterning o'zida (localhost) sinashda qo'yilmaydi
-      const secure = isHttps(req) || !isLocal(req) ? '; Secure' : '';
-      return send(res, 200, { ok: true }, { 'Set-Cookie': `yx=${token}; HttpOnly; SameSite=Lax; Path=/${secure}` });
+      if (tfaKerak(u, req)) { // yangi qurilmadan CEO: avval Telegram'ga kod
+        const t = crypto.randomBytes(24).toString('hex'), kod = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+        TFA.set(t, { uid: u.id, kodH: tfaH(kod), exp: Date.now() + 5 * 60e3, n: 0 });
+        for (const c of tzChats()) tgSend(c, `Yosh Xorazmiylar — CEO kabinetiga kirish kodi: ${kod}\n\nKod 5 daqiqa amal qiladi. Agar hozir siz kirmayotgan bo'lsangiz, kodni hech kimga bermang va PIN/parolingizni almashtiring.`);
+        return send(res, 200, { kod: 1, t });
+      }
+      return sessiyaBer(req, res, u);
     }
     if (url.pathname === '/api/login-kind' && req.method === 'POST') { // raqam bo'yicha: PIN yoki parol so'ralsinmi
       if (failBlocked('lk:' + ip)) return send(res, 429, { error: 'Juda ko‘p so‘rov. Keyinroq urinib ko‘ring.' }); failBump('lk:' + ip, 60);

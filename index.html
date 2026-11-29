@@ -3933,8 +3933,18 @@ document.addEventListener('input',e=>{const t=e.target;if(t&&t.tagName==='INPUT'
 const lpShow=p=>p?`+998 ${p.slice(0,2)} ${p.slice(2,5)} ** ${p.slice(7)}`:'';
 let lpKind=null,lpKindFor='';
 function lpKindLoad(lp){lpKindFor=lp;lpKind='?';fetch('/api/login-kind',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:lp})}).then(r=>r.json()).then(d=>{lpKind=d.kind==='parol'?'parol':'pin'}).catch(()=>{lpKind='pin'}).then(()=>{if(!S)render()})}
+let tfaT=''; // CEO: Telegram kodi kutilmoqda (ikkinchi himoya)
 function renderLogin(){
   const lp=lpGet();
+  if(tfaT){
+    $('#app').innerHTML=`<div class="login gut">${LOGO}<div><h2>YOSH XORAZMIYLAR</h2><p class="note" style="margin-top:6px">${lpShow(lp)}</p><p class="note" style="margin-top:4px">Telegram’ga kirish kodi yuborildi. Shu kodni kiriting.</p></div>
+    <label style="display:flex;align-items:center;gap:8px;width:100%;max-width:320px;border:1px solid var(--line,#ccd);border-radius:14px;padding:12px 14px;background:var(--card,#fff)">✉️
+     <input id="tfaIn" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 xonali kod" style="flex:1;border:0;outline:0;font:inherit;font-size:22px;letter-spacing:4px;background:transparent;min-width:0"></label>
+    <p class="err" role="alert">${esc(pinErr)}</p>
+    <button class="btn pri" data-act="tfaGo" style="width:100%;max-width:320px">Kirish</button>
+    <p class="note" style="max-width:320px">Kod 5 daqiqa amal qiladi. Bu qurilma 30 kun eslab qolinadi — keyingi safar kod so’ralmaydi. <button class="lnk" data-act="tfaBack">Kod kelmadimi? Qaytadan kirish</button></p></div>`;
+    const i=$('#tfaIn');if(i){i.focus();i.oninput=()=>{i.value=i.value.replace(/\D/g,'').slice(0,6)};i.onkeydown=e=>{if(e.key==='Enter')document.querySelector('[data-act=tfaGo]')?.click()}}
+    return}
   if(lp&&!lpEdit&&lpKindFor!==lp)lpKindLoad(lp);
   if(lp&&!lpEdit&&lpKind==='?'){$('#app').innerHTML=`<div class="login gut">${LOGO}<div><h2>YOSH XORAZMIYLAR</h2><p class="note" style="margin-top:6px">${lpShow(lp)}</p></div></div>`;return}
   if(lp&&!lpEdit&&lpKind==='parol'){
@@ -4048,7 +4058,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='hQ'){
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button,[data-go]'); if(!b)return; const d=b.dataset;
   try{
-  if(d.d!=null){if(pin.length<6){pin+=d.d;pinErr=''}render();if(pin.length===6){const p=pin;pin='';try{await api('login',{pin:p,phone:lpGet()});kimSet2();await load();tab=null;stack=[]}catch(err){pinErr=err.message;render()}}return}
+  if(d.d!=null){if(pin.length<6){pin+=d.d;pinErr=''}render();if(pin.length===6){const p=pin;pin='';try{const r=await api('login',{pin:p,phone:lpGet()});if(r&&r.kod){tfaT=r.t;pinErr='';render();return}kimSet2();await load();tab=null;stack=[]}catch(err){pinErr=err.message;render()}}return}
   if(NP_OPEN&&(d.tab||d.go||d.side))NP_FROM=true;
   if(NP_OPEN&&(d.tab||d.go||d.side)){NP_OPEN=false;document.body.classList.remove('np-open')}
   if(d.side){navPush();stack=[];go(d.side,1);return}
@@ -4078,7 +4088,10 @@ document.addEventListener('click',async e=>{
    case 'lpChange':lpEdit=true;pin='';pinErr='';render();break;
    case 'pwEye':{const i=$('#pwIn');if(i){const sh=i.type==='password';i.type=sh?'text':'password';b.innerHTML=sh?PWE.on:PWE.off;b.setAttribute('aria-label',sh?'Parolni yashirish':'Parolni ko’rsatish');i.focus()}break}
    case 'pwGo':{const i=$('#pwIn');const v=i?i.value:'';if(!v){pinErr='Parolni yozing';render();break}
-     try{await api('login',{phone:lpGet(),password:v});kimSet2();pinErr='';await load();tab=null;stack=[]}catch(err){pinErr=err.message;render()}break}
+     try{const r=await api('login',{phone:lpGet(),password:v});if(r&&r.kod){tfaT=r.t;pinErr='';render();break}kimSet2();pinErr='';await load();tab=null;stack=[]}catch(err){pinErr=err.message;render()}break}
+   case 'tfaGo':{const v=String($('#tfaIn')?.value||'').replace(/\D/g,'');if(v.length!==6){pinErr='Telegram’ga kelgan 6 xonali kodni yozing';render();break}
+     try{await api('login',{phone:lpGet(),t:tfaT,kod:v});tfaT='';kimSet2();pinErr='';await load();tab=null;stack=[]}catch(err){pinErr=err.message;if(/Qaytadan kiring/.test(err.message))tfaT='';render()}break}
+   case 'tfaBack':tfaT='';pinErr='';pin='';render();break;
    case 'parolSet':openParol();break;
    case 'pwEyeF':{const i=$('#'+d.f);if(i){const sh=i.type==='password';i.type=sh?'text':'password';b.innerHTML=pweS(sh?'on':'off')+'<span>'+(sh?'Yashirish':'Ko’rsatish')+'</span>';i.focus()}break}
    case 'parolSave':{const o=$('#pwOld')?.value||'',n=$('#pwNew')?.value||'',n2=$('#pwNew2')?.value||'';const er=$('#pwErr');

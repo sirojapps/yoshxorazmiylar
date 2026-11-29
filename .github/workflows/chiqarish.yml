@@ -39,6 +39,8 @@ jobs:
         run: node --no-warnings tekshiruv/zaxira.js
       - name: Javoblar daftari — faqat o'z farzandiga, takrorsiz, savatdan qaytadi (tekshiruv/javoblar.js)
         run: node --no-warnings tekshiruv/javoblar.js
+      - name: CEO kirishida Telegram kodi (tekshiruv/ceo-kod.js)
+        run: node --no-warnings tekshiruv/ceo-kod.js
       - run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)
         run: node tekshiruv/google.js

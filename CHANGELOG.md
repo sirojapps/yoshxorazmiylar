@@ -1,5 +1,11 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — 2.4 CEO kirishida Telegram kodi (AUDIT.md Y4)
+- CEO yangi qurilmadan kirsa (PIN yoki parol to'g'ri bo'lsa ham) Telegram'iga 6 xonali kod keladi; kod 5 daqiqa, 5 urinish. Kod bilan kirilgan qurilma 30 kun eslanadi (cookie `yxq`, bazada `ishonchli` jadvalida faqat xeshi).
+- Kod faqat CEO botga ulangan bo'lsa so'raladi (bot yo'q / sinov sayti — avvalgidek). Favqulodda: serverda `touch /opt/yx/data/ceo-kodsiz` — kod o'chadi.
+- Boshqa rollar o'zgarmadi. `index.html`: kod oynasi (`tfaT`, `tfaGo`, `tfaBack`).
+- Sinov: `tekshiruv/ceo-kod.js` (18 holat, sahifa bilan), CI.
+
 ## 29.11.2026 — 2.3 PIN urinishlari bazada (AUDIT.md Y3, birinchi qism)
 - Xato PIN/parol hisobi va 15 daqiqalik blok endi `pin_urinish` jadvalida ham saqlanadi: server qayta ishga tushsa (har yangilanishda) nolga tushmaydi. Kalit xesh ko'rinishida — bazada telefon va IP yo'q. Qoida o'zgarmadi: raqamga 5, qurilmaga 20 urinish.
 - Sinov: `tekshiruv/pin-blok.js`, CI ga qo'shildi.
