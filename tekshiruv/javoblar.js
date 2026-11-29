@@ -103,6 +103,8 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
 
     console.log('5) Brauzerda haqiqiy dars');
     let chromium = null; try { chromium = require('playwright').chromium; } catch { }
+    // page.waitForFunction ishlatilmaydi: Playwright 1.48 uni sahifa ichida eval bilan bajaradi, saytning CSP'si esa eval'ni taqiqlaydi (CI'da yiqilgan)
+    const kut = async (pg, fn, arg, ms = 20000) => { const t0 = Date.now(); for (; ;) { if (await pg.evaluate(fn, arg).catch(e => { if (/context was destroyed|navigat/i.test(e.message)) return false; throw e; })) return; if (Date.now() - t0 > ms) throw new Error('kutish tugadi (' + ms + ' ms)'); await wait(100); } };
     if (!chromium || !fs.existsSync(path.join(DIR, 'public', 'darslar', '2A1.html'))) { console.log('  (playwright yoki dars fayli yo‘q — brauzer sinovi o‘tkazib yuborildi)'); if (process.env.CI) { xato++; console.log('  XATO: CI da brauzer bo‘lishi shart'); } }
     else {
       ok((await (await fetch(B + '/darslar/jv.js')).text()).includes('yx-jv'), '/darslar/jv.js beriladi');
@@ -127,7 +129,7 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
         ok(r.length === 2 && r[0].rejim === 'm' && r[0].urinish === 1 && r[1].urinish === 2 && r[0].daraja === 1 && r[0].savol.length > 0 && r[1].javob.length > 0, 'rejim, urinish raqami, pog‘ona, savol va javob matni bor');
         // internet uzildi: javob navbatda turadi
         await cx.setOffline(true);
-        await pg.waitForFunction(() => { const b = [...document.querySelectorAll('#qz .qo button')]; return b.length && !b.some(x => x.classList.contains('ok') || x.disabled); }, null, { timeout: 30000 });
+        await kut(pg, () => { const b = [...document.querySelectorAll('#qz .qo button')]; return b.length && !b.some(x => x.classList.contains('ok') || x.disabled); }, null, 30000);
         await pg.evaluate(() => [...document.querySelectorAll('#qz .qo button')].find(b => b.dataset.i === '0').click()); await wait(2500);
         ok((await soni()).length === 2 && await pg.evaluate(() => JSON.parse(localStorage.getItem('yx-jv') || '[]').length) === 1, 'internet yo‘q: javob qurilmada navbatda');
         await cx.setOffline(false); await pg.evaluate(() => dispatchEvent(new Event('online'))); await wait(2500);
