@@ -64,3 +64,4 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 - **29.11.2026 (3)** — 5.1 javoblar daftari: `server.js` (`javoblar` jadvali, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`), `tekshiruv/javoblar.js`, CI. Dars fayllari va kabinetlar o'zgarmadi.
 - **29.11.2026 (4)** — 7.1 "Yordamingiz kerak" javoblar daftaridan (`jvQiyin`, `k/ota.html` v14). Keyingi takliflar: mavzuga xos maslahat matnlari; sinf rahbari kabinetida shu ko'rinish; 5.2 ball serverda.
 - **29.11.2026 (5)** — Siroj 23:49: omborni yopish obuna bilan birga; qolganlari (2.2, 2.3, 2.4, CEO tezligi) tartib bilan. 2.2 yozildi.
+- **30.11.2026** — Y2 birinchi qadam: CEO state'da suratlar o'qilmaydi (~45% tezroq suratli bazada). To'liq yechim 4.6 ga qoldi (o'lchov: 30 000 o'quvchida 15 MB, ~0,5 s bitta so'rov).

@@ -383,7 +383,8 @@ function state(u) {
     out.schools = all('SELECT * FROM schools ORDER BY num').filter(x => x.id !== DM.school);
     out.classes = all('SELECT * FROM classes ORDER BY school_id,grade,name').filter(x => x.school_id !== DM.school);
     const okC = new Set(out.classes.map(c => c.id));
-    out.students = all('SELECT id,class_id,name,phone,avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name').filter(x => okC.has(x.class_id)).map(s => ({ ...s, avatar: kidPh(s.avatar) }));
+    // tezlik (29.11, AUDIT Y2): bola surati (base64, har biri o'nlab KB) bazadan o'qilmaydi — faqat belgisi (kidPh bilan bir xil: 'ph:'+uzunlik)
+    out.students = all("SELECT id,class_id,name,phone,CASE WHEN substr(avatar,1,5)='data:' THEN 'ph:'||length(avatar) ELSE '' END avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name").filter(x => okC.has(x.class_id));
     const okS = new Set(out.students.map(x => x.id));
     out.results = all('SELECT id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq FROM results').filter(r => okS.has(r.student_id) || !one('SELECT 1 FROM students s JOIN classes c ON c.id=s.class_id WHERE s.id=? AND c.school_id=?', r.student_id, DM.school));
     if (!P.ceo && !P.kalit) for (const r of out.results) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers; // javoblar + belgilar = kalit; kalit huquqi yo'qlarga berilmaydi

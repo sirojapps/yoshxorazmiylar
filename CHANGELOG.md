@@ -1,5 +1,9 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — CEO sahifasi tezligi (AUDIT.md Y2, birinchi qadam)
+- CEO/jamoa `state`: bola suratlari (base64) bazadan o'qilmaydi, faqat belgisi SQL'da hisoblanadi (natija avvalgidek, tekshirildi). 30 000 o'quvchi, 5 000 tasi suratli bazada: ~0,9 s → ~0,5 s.
+- To'liq yechim (CEO ma'lumotini bo'lib-bo'lib yuklash, 4.6) — katta ish, o'quvchilar ~25 000 ga yaqinlashganda.
+
 ## 29.11.2026 — 2.4 CEO kirishida Telegram kodi (AUDIT.md Y4)
 - CEO yangi qurilmadan kirsa (PIN yoki parol to'g'ri bo'lsa ham) Telegram'iga 6 xonali kod keladi; kod 5 daqiqa, 5 urinish. Kod bilan kirilgan qurilma 30 kun eslanadi (cookie `yxq`, bazada `ishonchli` jadvalida faqat xeshi).
 - Kod faqat CEO botga ulangan bo'lsa so'raladi (bot yo'q / sinov sayti — avvalgidek). Favqulodda: serverda `touch /opt/yx/data/ceo-kodsiz` — kod o'chadi.
