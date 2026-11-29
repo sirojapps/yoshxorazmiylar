@@ -28,7 +28,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 
 | # | Vazifa | Holat |
 |---|---|---|
-| 2.1 | Tashqi shifrlangan zaxira (Telegramga, har kecha) | Testdan o'tgan (mahalliy: `tekshiruv/zaxira.js` 29 tekshiruv, `huquq.js` 7 350). Haqiqiy saytda: Siroj parol o'rnatib, birinchi nusxa kelganini tasdiqlashi **kutilmoqda** |
+| 2.1 | Tashqi shifrlangan zaxira (Telegramga, har kecha) | Testdan o'tgan (mahalliy: `tekshiruv/zaxira.js` 29 tekshiruv, `huquq.js` 7 350). Haqiqiy saytda tasdiqlandi: 29.11 22:02 Siroj Telegramiga 12 MB nusxa keldi (56 maktab, 12 147 o'quvchi) |
 | 2.2 | Yangilanish: commit solishtirish, qayta urinish, xabar | Bajarilmagan |
 | 2.3 | PIN urinish hisobi bazada | Bajarilmagan |
 | 2.4 | CEO 2FA | Bajarilmagan |
