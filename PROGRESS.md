@@ -6,8 +6,9 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 ## Hozirgi holat (29.11.2026)
 
 - 1-bosqich tugadi. Siroj 29.11 21:30 (Toshkent) tartibni tasdiqladi: **1) tashqi zaxira → 2) har javobni serverda saqlash (5-bosqich) → 3) dars dvigateli (6-bosqich)**; qolgani keyin.
-- **2.1 tashqi zaxira** yozildi va sinovdan o'tdi. Keyingi qadam: Siroj saytda parol o'rnatadi → Telegramga nusxa kelganini tasdiqlaydi.
-- Undan keyin: 2.2 (yangilanish) kichik ish, so'ng 5-bosqich. Har biri alohida "qil".
+- **2.1 tashqi zaxira** tugadi, haqiqiy saytda tasdiqlangan.
+- **5.1 javoblar daftari** (Siroj 29.11 22:10 "ha"): yozildi, sinovdan o'tdi, saytga chiqarildi. Hozir faqat ma'lumot yig'iladi.
+- Keyingi (har biri alohida "qil"): 5.2 ball/medalni shu daftardan serverda hisoblash; ota-ona kabinetida "qaysi mavzuda qiynalyapti" ko'rinishi (7-bosqichning boshi); 2.2 yangilanish.
 
 ## 1-bosqich — Audit
 
@@ -37,7 +38,16 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Bajarilmagan |
 | 2.8 | Oddiy kuzatuv (Telegram ogohlantirish) | Bajarilmagan |
 
-## 3–10-bosqichlar
+## 5-bosqich — Natijalarni serverda hisoblash
+
+| # | Vazifa | Holat |
+|---|---|---|
+| 5.1 | Har javob serverda (`javoblar`, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`) | Testdan o'tgan (`tekshiruv/javoblar.js` 29 tekshiruv; 61 dars brauzerda) |
+| 5.3 | Internet uzilganda navbat | Testdan o'tgan (5.1 ichida) |
+| 5.2 | Ball, medal, dars tugallangani serverda | Bajarilmagan |
+| — | To'g'ri/xatoni server o'zi tekshirishi | Bajarilmagan — 6-bosqichga bog'liq (savollar dars ichida tuziladi) |
+
+## 3–4, 6–10-bosqichlar
 Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval qo'shiladi.
 
 ## Siroj qarori kutilayotgan savollar
@@ -51,3 +61,4 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 
 - **29.11.2026** — 1-bosqich. Kod `1642a9d` o'rganildi; `huquq.js` va `yuk.js` ishga tushirildi; `AUDIT.md`, `MASTER_PLAN.md`, `PROGRESS.md`, `tekshiruv/funksiyalar.*` yozildi. Sayt kodi va baza o'zgarmadi.
 - **29.11.2026 (2)** — 2.1 tashqi zaxira: `server.js` (`tashqiZaxira`, `backup.tashqi`), `k/ceo.html` v154, `tekshiruv/zaxira.js`, CI ga `funksiyalar.js` + `zaxira.js` + 7-Zip. Tafsilot `CHANGELOG.md`.
+- **29.11.2026 (3)** — 5.1 javoblar daftari: `server.js` (`javoblar` jadvali, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`), `tekshiruv/javoblar.js`, CI. Dars fayllari va kabinetlar o'zgarmadi.

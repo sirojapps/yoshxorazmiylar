@@ -1,5 +1,14 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — 5.1 Javoblar daftari (AUDIT.md Y1, birinchi bo'lak)
+- **Yangi:** bola darsda bosgan har javob (dars ichidagi savol, "O'zimni sinayman", mashq, test) serverda `javoblar` jadvaliga yoziladi: dars, rejim, savol matni, tanlangan javob, to'g'ri/xato, nechanchi urinish, pog'ona, o'ylash vaqti, qurilma seansi.
+- Dars fayllari O'ZGARMADI: server har darsga `/darslar/jv.js` ni ulaydi (`umumiy.js` kabi). Internet uzilsa javoblar qurilmada navbatda turadi (400 tagacha) va ulanib yuboriladi; takror yuborilgani ikki marta yozilmaydi.
+- Yangi amallar: `jv.yoz` (faqat ota-ona hisobi, faqat o'z farzandiga; kuniga 3 000 tagacha), `jv.xulosa` (ota-ona, o'z sinf rahbari, o'z direktori, jamoa). Ustoz/CEO darsni ko'rsa javob yozilmaydi.
+- Sinf yoki maktab o'chirilsa javoblar savat muddatida saqlanadi va tiklanganda qaytadi; o'quvchilar birlashtirilsa javoblar qoladigan yozuvga o'tadi.
+- **Hali o'zgarmagani (halol):** ball va medal eskicha hisoblanadi (`yol.yoz`); to'g'ri/xato belgisini hozircha dars (brauzer) aytadi, chunki savollar dars ichida tuziladi. Server o'zi tekshirishi — dars dvigateli bilan (6-bosqich). Hech bir kabinetda yangi ko'rinish yo'q — ma'lumot yig'ilmoqda.
+- **Sinovlar:** `tekshiruv/javoblar.js` (29 tekshiruv, shu jumladan haqiqiy darsni brauzerda ochib); 61 darsning hammasida mashq va "O'zimni sinayman" brauzerda bosib ko'rildi, test va dars ichidagi savol 3 ta darsda. `huquq.js` 151 amal, 7 450 chaqiriq, 0 xato.
+- Baza: yangi `javoblar` jadvali qo'shildi (mavjud jadvallarga tegilmadi). Orqaga qaytarish: commitni qaytarish; jadval qolsa zarar qilmaydi.
+
 ## 29.11.2026 — 2.1 Tashqi zaxira (AUDIT.md C1)
 - **Yangi:** har kecha (Toshkent 02:00–06:00) butun baza + PIN kaliti parolli (AES-256) arxiv bo'lib CEO'ning Telegramiga yuboriladi. Yuborishdan oldin nusxa ochib tekshiriladi. 45 MB dan katta bo'lsa qismlarga bo'linadi. Xato bo'lsa soatiga bir marta qayta urinadi, o'tmasa CEO'ga xabar boradi.
 - Parolni CEO "Zaxira nusxa" sahifasida o'rnatadi; u bazada emas, `data/zaxira-parol` faylida (zaxiralarga va sinov saytiga tushmaydi). Parol o'rnatilmaguncha hech narsa yuborilmaydi.
