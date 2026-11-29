@@ -3372,6 +3372,18 @@ A['jv.xulosa'] = (u, b) => {
   return { student_id: sid, jami: darslar.reduce((s, r) => s + r.n, 0), darslar };
 };
 // O'chirilgan bolaning javoblari savatdagi 30 kun davomida saqlanadi (student_id manfiy qilib yashiriladi), tiklansa qaytadi.
+// QIYNALAYOTGAN MAVZULAR (ota-ona kabineti, "Yordamingiz kerak"): oxirgi 30 kunda har mavzudan oxirgi 10 ta misol (mashq, test, "O'zimni sinayman";
+// har misolning faqat BIRINCHI urinishi hisoblanadi). Kamida 8 ta misol yechilgan va ularning yarmidan ko'pi xato bo'lsa — mavzu ro'yxatga tushadi.
+// Kam ma'lumot bilan xulosa chiqarilmaydi. Eng ko'pi 3 ta mavzu, eng qiyini birinchi. Mavzu nomi bolaning o'quv yo'lidan olinadi.
+const JV_QN = 10, JV_QMIN = 8;
+function jvQiyin(sid, sm) {
+  const nom = {}; for (const r of (sm && Array.isArray(sm.tl) ? sm.tl : [])) if (Array.isArray(r) && r[0] && r[1]) nom[String(r[0])] = String(r[1]).slice(0, 90);
+  const g = {};
+  for (const r of all("SELECT dars,togri FROM javoblar WHERE student_id=? AND urinish=1 AND rejim IN ('m','t','s') AND at>=? ORDER BY id DESC LIMIT 3000", sid, new Date(Date.now() - 30 * 86400e3).toISOString())) {
+    const x = g[r.dars] || (g[r.dars] = { n: 0, ok: 0 }); if (x.n < JV_QN) { x.n++; x.ok += r.togri ? 1 : 0; }
+  }
+  return Object.entries(g).filter(([d, x]) => nom[d] && x.n >= JV_QMIN && x.ok * 2 < x.n).map(([d, x]) => ({ dars: d, nom: nom[d], n: x.n, ok: x.ok })).sort((a, b) => a.ok / a.n - b.ok / b.n).slice(0, 3);
+}
 const jvYashir = ids => { if (ids.length) run(`UPDATE javoblar SET student_id=-student_id, ochgan=? WHERE student_id IN (${inList(ids)})`, now(), ...ids); };
 const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar SET student_id=?, ochgan=NULL WHERE student_id=?', id, -id); };
 setInterval(() => { try { run('DELETE FROM javoblar WHERE student_id<0 AND ochgan<?', new Date(Date.now() - 31 * 864e5).toISOString()); } catch (e) { } }, 6 * 36e5).unref();
@@ -3389,6 +3401,7 @@ A['ota.get'] = u => {
       rep: (Array.isArray(sm.rep) ? sm.rep : []).map(x => String((x && x.name) || '').slice(0, 90)).filter(Boolean).slice(0, 5),
       groups: sm.groups && typeof sm.groups === 'object' ? sm.groups : {}, tl: (Array.isArray(sm.tl) ? sm.tl : []).filter(Array.isArray).map(r => [String(r[1] || '').slice(0, 90), String(r[2] || ''), r[5] || r[6] ? 2 : r[3] || r[4] ? 1 : 0]) } : null;
     const t = one("SELECT name,jins FROM users WHERE role='rahbar' AND class_id=? AND active=1 ORDER BY id LIMIT 1", s.class_id);
+    const qiyin = jvQiyin(s.id, sm);
     const key = String(s.id), tests = [];
     for (const r of all('SELECT id,data FROM utests WHERE class_id=? ORDER BY id DESC LIMIT 200', s.class_id)) {
       let d = null; try { d = JSON.parse(r.data); } catch { } if (!d || !d.yak || !Array.isArray(d.kids) || !Array.isArray(d.qs)) continue;
@@ -3401,7 +3414,7 @@ A['ota.get'] = u => {
         avg: all1.length ? Math.round(all1.reduce((x, y) => x + y, 0) / all1.length) : null });
     }
     return { id: s.id, name: s.name, jins: s.jins === 'a' || s.jins === 'e' ? s.jins : '', pat: s.patronymic || '', cls: s.cls, grade: s.grade, maktab: mkNumQ(s.num),
-      ustoz: { name: (t && t.name) || s.teacher_name || '', jins: t && (t.jins === 'a' || t.jins === 'e') ? t.jins : '' }, yol, tests };
+      ustoz: { name: (t && t.name) || s.teacher_name || '', jins: t && (t.jins === 'a' || t.jins === 'e') ? t.jins : '' }, yol, tests, qiyin };
   }).filter(Boolean);
   return { me: { name: u.name || '', phone: u.phone || '' }, kids };
 };
