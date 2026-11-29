@@ -33,9 +33,9 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.2 | Yangilanish: commit solishtirish, qayta urinish, xabar | Testdan o'tgan (`tekshiruv/yangilanish.js`); serverda Siroj install.sh ni bir marta qo'lda ishga tushiradi |
 | 2.3 | PIN urinish hisobi bazada | Testdan o'tgan (`tekshiruv/pin-blok.js`) |
 | 2.4 | CEO 2FA | Testdan o'tgan (`tekshiruv/ceo-kod.js`); zaxira tiklashda parolni qayta so'rash — hali yo'q |
-| 2.5 | Origin tekshiruvi, so'rov chegarasi | Bajarilmagan |
+| 2.5 | Origin tekshiruvi, so'rov chegarasi | Testdan o'tgan (`tekshiruv/origin.js`). Umumiy so'rov chegarasi qo'shilmadi (kirishda bor; yuklama sinovida server bemalol) |
 | 2.6 | Sinov bazasi niqobini to'ldirish | Testdan o'tgan (`tekshiruv/niqob.js`); serverda install.sh bir marta (NIQOB_V=4, sinov PIN'lari yangilanadi) |
-| 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Bajarilmagan |
+| 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Testdan o'tgan: CI'da `yuk.js` (CHEGARA), `xss.js` (4 rol, 12 bo'lim), `origin.js`, `niqob.js` |
 | 2.8 | Oddiy kuzatuv (Telegram ogohlantirish) | Testdan o'tgan (`tekshiruv/kuzatuv.js`); qorovul uchun Siroj install.sh ni yana bir marta ishga tushiradi |
 
 ## 5-bosqich — Natijalarni serverda hisoblash

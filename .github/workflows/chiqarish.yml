@@ -35,6 +35,10 @@ jobs:
         run: node --no-warnings tekshiruv/pin-blok.js
       - name: Sinov sayti niqobi — har jadval ro'yxatda, haqiqiy ma'lumot qolmaydi (tekshiruv/niqob.js)
         run: node --no-warnings tekshiruv/niqob.js
+      - name: Begona saytdan so'rov to'siladi (tekshiruv/origin.js)
+        run: node --no-warnings tekshiruv/origin.js
+      - name: Yuklama — 30 000 o'quvchi, xato yo'q, javob vaqti chegarada (tekshiruv/yuk.js)
+        run: CHEGARA=1 node --no-warnings tekshiruv/yuk.js 100 12 25 30 4
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)
         run: node --no-warnings tekshiruv/kuzatuv.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)
@@ -48,6 +52,8 @@ jobs:
       - run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)
         run: node tekshiruv/google.js
+      - name: Zararli matn sahifada skript bo'lib ishlamaydi (tekshiruv/xss.js)
+        run: node --no-warnings tekshiruv/xss.js
   chiqar:
     name: chiqarish branchiga yozish
     needs: tekshir

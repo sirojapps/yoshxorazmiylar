@@ -2,6 +2,7 @@
 // Katta soxta baza (minglab maktab/sinf, yuz minglab o'quvchi va ota-ona) bilan serverni vaqtinchalik papkada ishga tushiradi
 // va ko'p odam bir vaqtda kirganda javob vaqtini o'lchaydi. Haqiqiy bazaga va saytga tegmaydi.
 //   node tekshiruv/yuk.js [maktablar=400] [sinf/maktab=12] [bola/sinf=25] [bir vaqtda=50] [soniya=12]
+//   CHEGARA=1 — CI uchun: xato bo'lsa yoki p95 chegaradan (oddiy 1 s, CEO 8 s) oshsa — xato bilan tugaydi
 //   NATIJA=fayl.json — natijani faylga yozish; FAQAT=matn — faqat nomida shu matn bor holatlar; PROF=fayl.js — server profili (vaqtinchalik papkada qoladi)
 // Natija: har holat uchun soniyada nechta so'rov, o'rtacha (p50), 95% (p95) va eng sekin javob; server bandligi
 // (shu vaqtda eng yengil so'rov /api/ver qancha kutdi) va server xotirasi.
@@ -121,6 +122,10 @@ async function holat(nom, par, ish) {
     R.push(await holat('CEO: ceo.dash', 3, () => ceo.f('ceo.dash')));
     R.push(await holat('CEO: obuna.list', 3, () => ceo.f('obuna.list')));
     R.push(await holat('aralash (80% ota, 15% ustoz, 5% kirish)', PAR, () => { const x = Math.random(); return x < .8 ? pick(otalar).f('state') : x < .95 ? pick(rahbarlar).f('state') : kir(pick(L.ota)).then(() => 1); }));
+    if (process.env.CHEGARA) { // CI: xato bo'lmasin va javob vaqti chegaradan oshmasin (CI mashinasi sekinroq — chegara keng)
+      const yomon = R.filter(Boolean).filter(r => r.xato || r.p95_ms > (/^CEO/.test(r.holat) ? 8000 : 1000));
+      if (yomon.length) { console.log('\nCHEGARADAN OSHDI: ' + yomon.map(r => `${r.holat} (p95 ${r.p95_ms} ms, xato ${r.xato})`).join('; ')); process.exitCode = 1; } else console.log('\nNATIJA: hamma holat chegarada, xato yo‘q');
+    }
     if (process.env.KORISH) console.log([...KOR].slice(0, 40).join('\n'));
     if (process.env.NATIJA) { fs.writeFileSync(process.env.NATIJA, JSON.stringify({ MAK, SNF, BOLA, PAR, SEK, R }, null, 1)); console.log('\nNatija fayli: ' + process.env.NATIJA); }
   } catch (e) { console.error('XATO:', e.message); console.error('Server jurnali (oxiri):\n' + LOG.split('\n').slice(-25).join('\n')); process.exitCode = 1; }

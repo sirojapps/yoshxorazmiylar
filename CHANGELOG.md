@@ -1,5 +1,9 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — 2.5 Begona saytdan so'rov, 2.7 CI sinovlari (AUDIT.md)
+- server.js `begonaSayt(req)`: /api/ ga POST faqat o'sha saytning o'z sahifasidan (Origin = Host; Origin yo'q bo'lsa Sec-Fetch-Site cross-site/same-site emas). Sinov sayti ham asosiy saytga so'rov yubora olmaydi. Sarlavhasiz dasturlar (bot) avvalgidek. Kelajakda Click/Payme kabi tashqi xabar beruvchi qo'shilsa — uning manzilini shu tekshiruvdan oldin alohida qo'ying.
+- CI: `origin.js` (9 holat), `yuk.js` CHEGARA=1 (30 000 o'quvchi; xato yo'q, p95 oddiy < 1 s, CEO < 8 s), `xss.js` (maktab/sinf/ustoz/o'quvchi ismi va xabarga HTML yozib, CEO, direktor, rahbar, ota-ona sahifalarini brauzerda ochadi).
+
 ## 30.11.2026 — 2.6 Sinov sayti niqobi to'ldirildi (AUDIT.md)
 - install.sh `niqob.js` 4-versiya: yozishma mavzulari (`threads.topic`), tekshiruvchi izohlari (`tk_izoh`), maxsus sertifikat matni, `kj_xato.note`, o'quvchining tashqi ID'si (`ext_id`) almashtiriladi; `kirill_eski` (asl kirill ismlar), `ishonchli`, `pin_urinish` o'chiriladi; `imzo`, `muhr`, `varaq_sir`, `vapid_*`, `zaxira_tashqi` sozlamalari sinov saytiga o'tmaydi.
 - Bazadagi HAR jadval `JADVAL` ro'yxatida bo'lishi shart (niqob / o'chir / xavfsiz). Ro'yxatda yo'q jadval bo'lsa niqoblash to'xtaydi, nusxa o'chadi va sinov sayti ishga tushmaydi.

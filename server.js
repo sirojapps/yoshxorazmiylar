@@ -4055,6 +4055,11 @@ function darsYopiq(g) {
 <div style="font-size:21px;font-weight:800;margin-bottom:10px">${m[0]}</div><div style="font-size:16px;line-height:1.5;margin-bottom:18px">${m[1]}</div>
 <a href="/" target="_top" style="display:inline-block;padding:12px 22px;border-radius:14px;background:linear-gradient(180deg,#2f7bff,#1d4ed8);color:#fff;font-weight:700;text-decoration:none">Bosh sahifa</a></div></body></html>`;
 }
+function begonaSayt(req) {
+  const o = req.headers.origin, host = String(req.headers.host || '').toLowerCase();
+  if (o) { if (o === 'null') return true; try { return new URL(o).host.toLowerCase() !== host; } catch { return true; } }
+  const sf = req.headers['sec-fetch-site']; return sf === 'cross-site' || sf === 'same-site'; // Origin yo'q (eski brauzer) — Sec-Fetch-Site bo'yicha
+}
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://x');
@@ -4062,6 +4067,9 @@ const server = http.createServer(async (req, res) => {
     res.setHeader('Content-Security-Policy', CSP); // har javobga; kabinet va dars sahifalarida pastda CSP_FRAME bilan almashtiriladi
     if (noIndex(url.pathname)) res.setHeader('X-Robots-Tag', 'noindex'); // Google qidiruviga faqat bosh sahifa chiqadi (GOOGLE QOIDASI — pastda)
     if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000'); // brauzer 180 kun faqat https bilan ochadi
+    // 2.5 (30.11.2026): o'zgartiradigan so'rov (POST) faqat shu saytning o'z sahifasidan qabul qilinadi. Boshqa sayt (sinov sayti ham)
+    // foydalanuvchi brauzeri orqali uning nomidan amal bajara olmaydi. Brauzer Origin / Sec-Fetch-Site sarlavhasini o'zi qo'yadi, sayt soxtalay olmaydi.
+    if (url.pathname.startsWith('/api/') && req.method !== 'GET' && req.method !== 'HEAD' && begonaSayt(req)) return send(res, 403, { error: 'Bu so‘rov boshqa saytdan yuborilgan — bajarilmadi' });
     if (url.pathname === '/api/login' && req.method === 'POST') {
       if (failBlocked(ip)) return send(res, 429, { error: 'Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring.' });
       let lb = {}; try { lb = JSON.parse(await readBody(req) || '{}') || {}; } catch { } const { pin, phone } = typeof lb === 'object' ? lb : {};
