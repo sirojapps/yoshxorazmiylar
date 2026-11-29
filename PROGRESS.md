@@ -3,12 +3,13 @@
 Holatlar: **Bajarilmagan** · **Jarayonda** · **Bajarilgan** · **Testdan o'tgan** · **Kutilmoqda** (tashqi ma'lumot yoki tasdiq).
 Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl yangilanadi.
 
-## Hozirgi holat (29.11.2026)
+## Hozirgi holat (30.11.2026)
 
 - 1-bosqich tugadi. Siroj 29.11 21:30 (Toshkent) tartibni tasdiqladi: **1) tashqi zaxira → 2) har javobni serverda saqlash (5-bosqich) → 3) dars dvigateli (6-bosqich)**; qolgani keyin.
 - **2.1 tashqi zaxira** tugadi, haqiqiy saytda tasdiqlangan.
 - **5.1 javoblar daftari** (Siroj 29.11 22:10 "ha"): yozildi, sinovdan o'tdi, saytga chiqarildi. Hozir faqat ma'lumot yig'iladi.
 - Keyingi (har biri alohida "qil"): 5.2 ball/medalni shu daftardan serverda hisoblash; ota-ona kabinetida "qaysi mavzuda qiynalyapti" ko'rinishi (7-bosqichning boshi); 2.2 yangilanish.
+- **30.11: 6-bosqich boshlandi** (Siroj 29.11 "MUHIM TUZATISH": darslar qayta yozilmaydi, misollar bazasiga ulanadi). 61 darsning hammasi ulandi: mashq (3–5-pog'ona) va test savoli bazadan, javob tekshiruvi va test bahosi serverda, xato varianti daftarga yoziladi. Dars fayllari o'zgarmadi.
 
 ## 1-bosqich — Audit
 
@@ -45,17 +46,30 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 5.1 | Har javob serverda (`javoblar`, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`) | Testdan o'tgan (`tekshiruv/javoblar.js` 29 tekshiruv; 61 dars brauzerda) |
 | 5.3 | Internet uzilganda navbat | Testdan o'tgan (5.1 ichida) |
 | 5.2 | Ball, medal, dars tugallangani serverda | Bajarilmagan |
-| — | To'g'ri/xatoni server o'zi tekshirishi | Bajarilmagan — 6-bosqichga bog'liq (savollar dars ichida tuziladi) |
+| — | To'g'ri/xatoni server o'zi tekshirishi | Testdan o'tgan — bazadan berilgan savollar uchun (`mq.javob`, `mq.natija`; `tekshiruv/mq.js`). Darsning o'z savollari (1–2-pog'ona) hali sahifada tekshiriladi |
 
-## 3–4, 6–10-bosqichlar
+## 6-bosqich — Dars dvigateli: mavjud darslar + misollar bazasi
+
+| # | Vazifa | Holat |
+|---|---|---|
+| 6.1 | 61 dars va 2 440 qolip ro'yxati, dars ↔ qolip xaritasi | Bajarilgan: dars kodi = qoliplar fayli kodi, 61/61 ulangan, bazasiz dars yo'q. Xarita: loyiha fayllari `dars-baza-moslik/xarita.json` |
+| 6.2 | Savol, javob tekshiruvi, test bahosi serverda | Testdan o'tgan (`tekshiruv/mq.js`, CI) |
+| 6.3 | Xato turlari daftarda (bilim diagnostikasi uchun) | Bajarilgan: `javoblar.qolip`, `javoblar.xato` (7 320 xato varianti, hammasi izohli). Ko'rinishi (ota-ona, ustoz) — keyingi ish |
+| 6.4 | "Ustoz yechadi" bazadagi qadamlar bilan | Testdan o'tgan |
+| 6.5 | 61 darsda brauzer sinovi, 2 440 rasm telefonda | Bajarilgan (qo'lda; CI da 2A1, 2A7) |
+| 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | Kutilmoqda — 42 dars daraxtda boshqa kod bilan; taklif ro'yxati tayyor, Siroj tasdig'isiz bog'lanmaydi |
+| 6.7 | Bazadagi savollarga ovoz | Bajarilmagan (dars o'z savollarida ovoz bor; bazadagi savol matn bilan) |
+
+## 3–4, 7–10-bosqichlar
 Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval qo'shiladi.
 
 ## Siroj qarori kutilayotgan savollar
 
-1. Qaysi bosqichdan boshlaymiz (tavsiya: 2-bosqich, avval 2.1 va 2.2).
-2. Tashqi zaxira qayerga saqlansin (2.1 boshlanganda so'raladi).
-3. GitHub ombori yopiq qilinsinmi — darslar va misollar hozir hamma uchun ochiq (Y7).
-4. Katta fayllar (rasm, ovoz, dars) gitdan tashqariga chiqarilsinmi (Y6).
+1. ~~Qaysi bosqichdan boshlaymiz~~ — hal bo'ldi (29.11 21:30: tashqi zaxira → javoblar serverda → dars dvigateli).
+2. ~~Tashqi zaxira qayerga~~ — hal bo'ldi (Telegram, shifrlangan; 2.1).
+3. GitHub ombori yopiq qilinsinmi (Y7) — Siroj 29.11 23:49: obuna bilan birga.
+4. Katta fayllar (rasm, ovoz, dars) gitdan tashqariga chiqarilsinmi (Y6) — ochiq.
+5. 3–4-sinf darslarini mavzular daraxti (PB_TOPICS) kodlariga bog'lash — taklif ro'yxati tayyor (6.6), tasdiq kerak.
 
 ## Ish jurnali
 
@@ -64,4 +78,7 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 - **29.11.2026 (3)** — 5.1 javoblar daftari: `server.js` (`javoblar` jadvali, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`), `tekshiruv/javoblar.js`, CI. Dars fayllari va kabinetlar o'zgarmadi.
 - **29.11.2026 (4)** — 7.1 "Yordamingiz kerak" javoblar daftaridan (`jvQiyin`, `k/ota.html` v14). Keyingi takliflar: mavzuga xos maslahat matnlari; sinf rahbari kabinetida shu ko'rinish; 5.2 ball serverda.
 - **29.11.2026 (5)** — Siroj 23:49: omborni yopish obuna bilan birga; qolganlari (2.2, 2.3, 2.4, CEO tezligi) tartib bilan. 2.2 yozildi.
+- **30.11.2026** — 2.5 begona saytdan POST to'siladi, 2.7 CI (origin, yuklama chegarasi, XSS); 2.6 sinov sayti niqobi (NIQOB_V=4); 2.8 kuzatuv (disk, zaxira, qorovul). Tafsilot `CHANGELOG.md`.
+- **30.11.2026** — Miqyos (Y2/4.6 birinchi qismi): CEO ma'lumoti bo'laklab (`bolak.st`, `bolak.res`); 100 000 o'quvchida boshqalar kutishi 4,1 s → 0,3 s. Kirish belgisi bazada xeshda, umumiy so'rov chegarasi, haftalik zaxiradan tiklash sinovi.
 - **30.11.2026** — Y2 birinchi qadam: CEO state'da suratlar o'qilmaydi (~45% tezroq suratli bazada). To'liq yechim 4.6 ga qoldi (o'lchov: 30 000 o'quvchida 15 MB, ~0,5 s bitta so'rov).
+- **30.11.2026 (2)** — 6-bosqich: darslar misollar bazasiga ulandi (`mq.*` amallari, `/darslar/mq.js`, `/darslar/mq.css`, `javoblar.qolip/xato`), `tekshiruv/mq.js`, CI. Dars fayllari o'zgarmadi. Tafsilot `CHANGELOG.md`.

@@ -1,5 +1,14 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — Darslar misollar bazasiga ulandi: mashq va test savoli, javob tekshiruvi va baho serverda
+- Siroj 29.11 ("MUHIM TUZATISH"): 61 dars qayta yozilmaydi — mavjud darslar misollar bazasi bilan birlashtiriladi. Dars fayllari (tushuntirish, ovoz, rasm, animatsiya, "Sinov", pog'onalar, maqtov va yakun oynalari) O'ZGARMADI.
+- server.js: `mq.savol` — qolipdan savol (matn, rasm, 4 javob); to'g'ri javob, xato izohlari va urug' (sd) AES-256-GCM shifrlangan belgida, kalit `data/mq-kalit`. `mq.javob` — javobni server tekshiradi va `javoblar` ga o'zi yozadi (qolip nomi, tanlangan xato varianti bilan). `mq.yechim` — "Ustoz yechadi" qadamlari (bolaga faqat 2 xatodan keyin). `mq.natija` — test bahosi serverda. Qoliplar `public/k/tk/KOD-qoliplar.html` dan `node:vm` ichida (DOM'siz, 1,5 s chegara) ishlaydi; urug' bilan aynan o'sha savol qayta tuziladi (2 440 qolip tekshirildi).
+- `/darslar/mq.js` (server.js ichida, `MQ_JS`, `?v=MQ_TAG`) faqat qoliplari bor darsga ulanadi; `/darslar/mq.css` — qolip uslubi rasmning o'z shadow DOM qutisida (dars uslubi bilan aralashmaydi).
+- Darsda: mashq 1–2-pog'ona — darsning o'z ovozli savollari; 3–5-pog'onada darsniki va bazadagi misol navbatma-navbat (pog'ona → daraja: 3 → 2–3, 4 → 3–4, 5 → 4–5). Test: 10 savol bazadan (darajalar 2,2,2,3,3,3,4,4,5,5). Bazadagi misolda 1-xato — shu xatoga mos izoh; 2-xato — Ustoz qadamma-qadam yechadi (har qadam o'z rasmi bilan), keyin bola to'g'ri javobni o'zi bosadi. Server javob bermasa dars o'z savollari bilan davom etadi. Favqulodda o'chirish: `MQ_YOPIQ` ga dars kodi.
+- Telefon: rasm joyiga sig'diriladi; 75% dan kichrayib ketadigan baland rasmda butun savol qutisi suriladi, javoblar (yoki Ustoz qutisi) pastda doim ko'rinadi, "Davomi pastda" belgisi chiqadi.
+- Baza: `javoblar` ga ikki bo'sh ustun (`qolip`, `xato`); mavjud yozuvlar o'zgarmaydi.
+- Sinov: `tekshiruv/mq.js` (server qoidalari + haqiqiy 2A1 va 2A7 darsi brauzerda, past ekran ham), CI. Qo'lda: 61 darsning hammasi brauzerda (mashq 1/3/4/5-pog'ona, Ustoz, test, yakun); 2 440 qolip rasmi telefon o'lchamida o'lchandi.
+
 ## 30.11.2026 — Auditdagi qolgan xavfsizlik ishlari
 - Kirish belgisi (cookie `yx`) bazada faqat `h$`+sha256 ko'rinishida (`tokH`, `sesT`). Mavjud yozuvlar migratsiya `2026-11-30-01-sessiya-xesh` bilan xeshlanadi — odamlar chiqib ketmaydi. Bazadagi xeshni cookie qilib yuborsa kira olmaydi.
 - Umumiy so'rov chegarasi: bitta IP dan daqiqasiga `YX_API_CHEGARA` (3000) /api/ so'rovi, oshsa 429. Faqat nginx orqali kelganlar (X-Real-IP) sanaladi.

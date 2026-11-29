@@ -53,6 +53,8 @@ jobs:
         run: node --no-warnings tekshiruv/zaxira.js
       - name: Javoblar daftari — faqat o'z farzandiga, takrorsiz, savatdan qaytadi (tekshiruv/javoblar.js)
         run: node --no-warnings tekshiruv/javoblar.js
+      - name: Mashq va test misollar bazasidan — savol, javob va baho serverda, haqiqiy darsda brauzer sinovi (tekshiruv/mq.js)
+        run: node --no-warnings tekshiruv/mq.js
       - name: CEO kirishida Telegram kodi (tekshiruv/ceo-kod.js)
         run: node --no-warnings tekshiruv/ceo-kod.js
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)

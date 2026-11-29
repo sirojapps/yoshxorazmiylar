@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = +process.env.PORT || 3000;
@@ -161,7 +162,7 @@ const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; 
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'jv.xulosa', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'jv.xulosa', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN
@@ -1105,7 +1106,7 @@ migrate('2026-11-25-01-tekshiruvchi', () => {
   return {};
 });
 const isTk = u => u.role === 'tekshiruvchi';
-const TK_ACTS = new Set(['tk.get', 'tk.mv', 'tk.ok', 'tk.izoh', 'tk.oqildi']);
+const TK_ACTS = new Set(['tk.get', 'tk.mv', 'tk.ok', 'tk.izoh', 'tk.oqildi', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim']); // mq.*: darsdagi mashqni bazadan ko'radi (hech narsa yozilmaydi)
 const tkRef = v => { const r = String(v ?? '').slice(0, 40); if (!/^[qpdm]:[0-9A-Za-z-]{1,30}$/.test(r)) bad('Noto‘g‘ri belgi'); return r; };
 const tkDarslar = () => { try { return fs.readdirSync(path.join(PUBLIC, 'darslar')).map(f => /^([0-9][0-9A-Za-z]{1,11})\.html$/.exec(f)?.[1]).filter(Boolean); } catch { return []; } };
 const tkIzohRow = r => ({ id: r.id, ref: r.ref, nom: r.nom, tur: r.tur, matn: r.matn, at: r.at, javob: r.javob || '', javob_at: r.javob_at || null, javob_seen: !!r.javob_seen });
@@ -3474,6 +3475,156 @@ const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar S
 setInterval(() => { try { run('DELETE FROM javoblar WHERE student_id<0 AND ochgan<?', new Date(Date.now() - 31 * 864e5).toISOString()); } catch (e) { } }, 6 * 36e5).unref();
 const JV_JS = "// JAVOBLAR DAFTARI (29.11.2026): dars ichidagi har javob serverga yoziladi. Dars fayli o'zgarmaydi — server shu faylni dars oxiriga ulaydi.\n// Internet uzilsa javoblar qurilmada navbatda turadi va ulanib yuboriladi. Darsning ko'rinishi va ishlashiga ta'sir qilmaydi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KOD=m[1],NK='yx-jv',TK='yx-jv-toxta',SE=Math.random().toString(36).slice(2,10)+Date.now().toString(36),n=0,band=false,tm=0;\ntry{if(sessionStorage.getItem(TK))return}catch(e){}\nvar sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar qis=function(el,mx){return el?String(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,mx):''};\nvar oqi=function(){try{var a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};\nvar yoz=function(a){try{localStorage.setItem(NK,JSON.stringify(a.slice(-400)))}catch(e){}};\nvar hol=null,savolT=Date.now(),xatoN=0,savolK='';\nvar tur=function(b){var qz=b.closest('#qz');if(qz){if(!b.closest('.qo')||b.dataset.i==null)return null;var rj=document.body.dataset.rj;return rj==='m'?'m':rj==='t'?'t':'s'}return b.closest('.opts')?'d':null};\n// 1-qadam (dars kodidan OLDIN): tugmaning bosilishdan oldingi holati\ndocument.addEventListener('click',function(e){hol=null;var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;var r=tur(b);if(!r)return;\n if(b.disabled||b.classList.contains('ok')||b.classList.contains('no'))return;\n var k,sv;if(r==='d'){var all=[].slice.call(document.querySelectorAll('.opts')),o=b.closest('.opts');k='d'+all.indexOf(o);sv='Dars savoli '+(all.indexOf(o)+1)}\n else{var qv=document.querySelector('#qz .qv');sv=qis(qv,300);k=r+'|'+sv}\n if(k!==savolK){savolK=k;xatoN=0}\n var lv=document.querySelector('#qz .lv b');hol={b:b,r:r,sv:sv,lv:r==='m'&&lv?parseInt(lv.textContent,10)||0:0}},true);\n// 2-qadam (dars kodidan KEYIN): dars tugmani to'g'ri ('ok') yoki xato ('no') deb belgiladimi\ndocument.addEventListener('click',function(){var h=hol;hol=null;if(!h)return;var ok=h.b.classList.contains('ok'),no=h.b.classList.contains('no');if(!ok&&!no)return;\n var t=Date.now(),row={c:SE+'-'+(++n),d:KOD,r:h.r,q:h.sv,a:qis(h.b,120),ok:ok?1:0,u:xatoN+1,lv:h.lv,ms:Math.max(0,Math.min(3600000,t-savolT)),se:SE,t:t,s:sid};\n if(ok)xatoN=0;else xatoN++;var a=oqi();a.push(row);yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)},false);\n// savol almashganda vaqt hisobi yangidan\ntry{var qz=document.getElementById('qz');if(qz)new MutationObserver(function(){savolT=Date.now()}).observe(qz,{childList:true})}catch(e){}\nfunction yubor(){if(band)return;var a=oqi();if(!a.length)return;band=true;var S=a[0].s||0,qism=a.filter(function(x){return(x.s||0)===S}).slice(0,50); // har bolaning javobi o'z nomiga\n fetch('/api/jv.yoz',{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify({student_id:S,rows:qism})}).then(function(r){\n  if(r.ok||r.status===400){var s={};qism.forEach(function(x){s[x.c]=1});yoz(oqi().filter(function(x){return!s[x.c]}))} // 400 — yaroqsiz yozuv: qayta yuborilmaydi\n  else if(r.status===401||r.status===403){try{sessionStorage.setItem(TK,'1')}catch(e){}yoz([])} // bola kabineti emas (ustoz, CEO) — yozilmaydi\n  band=false;if(r.ok&&oqi().length)setTimeout(yubor,300)}).catch(function(){band=false;setTimeout(yubor,20000)})}\naddEventListener('online',yubor);\naddEventListener('pagehide',function(){var a=oqi();if(!a.length)return;try{var S=a[0].s||0;navigator.sendBeacon('/api/jv.yoz',new Blob([JSON.stringify({student_id:S,rows:a.filter(function(x){return(x.s||0)===S}).slice(0,50)})],{type:'application/json'}))}catch(e){}});\nsetTimeout(yubor,2500);\n}catch(e){}\n})();\n";
 const JV_TAG = crypto.createHash('sha256').update(JV_JS).digest('hex').slice(0, 16);
+// ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
+// Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
+// Har dars sahifasiga /darslar/mq.js ulanadi: mashqning 3–5-pog'onasi va testning hamma savoli misollar bazasidagi qoliplardan
+// (public/k/tk/<dars>-qoliplar.html — CEO "Misollar bazasi"dagi aynan o'sha qoliplar; dars kodi = mavzu kodi) shu yerda, serverda tuziladi.
+// Bolaga savol, rasm va javoblar boradi; qaysi javob to'g'riligi, xato izohlari va yechim shifrlangan belgida (tok) turadi — uni faqat server
+// o'qiy oladi. Javobni server tekshiradi va javoblar daftariga (javoblar) o'zi yozadi: qaysi qolip, qaysi xato varianti tanlangani bilan
+// (bilim diagnostikasi uchun). Test bahosini ham server hisoblaydi. Savol uchun bazaga hech narsa yozilmaydi — 100 000 bola mashq qilsa ham
+// baza faqat javoblar bilan o'sadi. Qolip kodi vm ichida, DOM'siz ishlaydi (faqat matn yasaydi); har chaqiriq vaqt bilan cheklangan.
+const MQ_DIR = path.join(PUBLIC, 'k', 'tk'), MQ_KESH = new Map(), MQ_MAX = +process.env.YX_MQ_KESH || 24, MQ_KUN = +process.env.YX_MQ_KUN || 3000, MQ_UMR = 24 * 3600e3;
+const MQ_DARAJA = { 1: [2], 2: [2], 3: [2, 3], 4: [3, 4], 5: [4, 5] }; // mashq pog'onasi (1–5) -> bazadagi qolip darajasi (2 o'rtacha … 5 juda qiyin)
+const MQ_TEST = [2, 2, 2, 3, 3, 3, 4, 4, 5, 5], MQ_TEST_P = [1, 2, 2, 3, 3, 4, 4, 5, 5, 5]; // test: 10 savolning bazadagi darajasi va darsdagi pog'onasi
+const MQ_YOPIQ = new Set([]); // bazadan savol berilmaydigan darslar (masalan, biror darsda muammo chiqsa — shu yerga kodini yozing)
+const mqBor = kod => !MQ_YOPIQ.has(kod) && fs.existsSync(path.join(MQ_DIR, kod + '-qoliplar.html'));
+try { db.exec('ALTER TABLE javoblar ADD COLUMN qolip TEXT'); } catch { } // qaysi qolipdan (nomi) — faqat serverdan berilgan savollarda
+try { db.exec('ALTER TABLE javoblar ADD COLUMN xato INTEGER'); } catch { } // qolipdagi qaysi noto'g'ri variant tanlandi (har biri o'z xato turiga ega)
+const MQ_KALIT = (() => { // belgini shifrlash kaliti: bazada emas, data/mq-kalit faylida (sinov saytining o'z kaliti bo'ladi)
+  const f = path.join(DATA, 'mq-kalit');
+  try { const k = Buffer.from(fs.readFileSync(f, 'utf8').trim(), 'hex'); if (k.length === 32) return k; } catch { }
+  const k = crypto.randomBytes(32); try { fs.writeFileSync(f, k.toString('hex'), { mode: 0o600 }); } catch { } return k;
+})();
+const mqYop = o => { const iv = crypto.randomBytes(12), c = crypto.createCipheriv('aes-256-gcm', MQ_KALIT, iv), d = Buffer.concat([c.update(JSON.stringify(o), 'utf8'), c.final()]); return Buffer.concat([iv, c.getAuthTag(), d]).toString('base64url'); };
+const mqOch = t => { try { const b = Buffer.from(String(t || ''), 'base64url'); if (b.length < 29 || b.length > 60000) return null; const d = crypto.createDecipheriv('aes-256-gcm', MQ_KALIT, b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8')); } catch { return null; } };
+const mqStub = () => {
+  const P = () => new Proxy(function () { }, { get: (t, k) => k === Symbol.toPrimitive ? () => '' : k === 'length' ? 0 : k === Symbol.iterator ? function* () { } : P(), apply: () => P(), construct: () => P(), set: () => true });
+  const D = P();
+  return { NodeFilter: {}, console: { log() { }, error() { }, warn() { } }, document: new Proxy({}, { get: (t, k) => k === 'createTreeWalker' ? () => ({ nextNode: () => null }) : D[k] }),
+    window: P(), location: P(), localStorage: P(), addEventListener() { }, setTimeout() { }, requestAnimationFrame() { }, getComputedStyle: P(), navigator: P(), parent: P(), history: P(),
+    fetch: () => new Promise(() => { }), Image: P(), MutationObserver: P(), ResizeObserver: P(), matchMedia: P() };
+};
+// qolip sahifasining uslubi rasmning o'z "soyali" qutisi (shadow DOM) ichida ishlaydi: darsning uslubi rasmga, rasmniki darsga o'tmaydi
+const mqCss = css => {
+  const out = []; let i = 0; css = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const pref = sel => sel.split(',').map(s => { s = s.trim(); if (!s) return s; if (/^(:root|html|body)$/.test(s)) return ':host'; return s.replace(/^(html|body)\s+/, ''); }).join(',');
+  while (i < css.length) {
+    const o = css.indexOf('{', i); if (o < 0) break; const head = css.slice(i, o).trim();
+    let d = 1, j = o + 1; while (j < css.length && d) { if (css[j] === '{') d++; else if (css[j] === '}') d--; j++; }
+    const body = css.slice(o + 1, j - 1);
+    if (/^@media/.test(head)) out.push(head + '{' + mqCss(body) + '}'); else if (/^@(-webkit-)?keyframes|^@font-face/.test(head)) out.push(head + '{' + body + '}'); else if (!/^@/.test(head) && head) out.push(pref(head) + '{' + body + '}');
+    i = j;
+  }
+  return out.join('\n');
+};
+const mqYukla = kod => {
+  if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(kod)) bad('Dars topilmadi');
+  const f = path.join(MQ_DIR, kod + '-qoliplar.html'); let st; try { st = fs.statSync(f); } catch { throw new HttpErr(404, 'Bu darsga misollar bazasi ulanmagan'); }
+  const k = MQ_KESH.get(kod); if (k && k.mt === st.mtimeMs) { MQ_KESH.delete(kod); MQ_KESH.set(kod, k); return k; }
+  const s = fs.readFileSync(f, 'utf8'), code = [...s.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(x => x.includes('const TPL=[]'));
+  if (!code) throw new HttpErr(404, 'Qoliplar topilmadi');
+  const ctx = vm.createContext(mqStub());
+  vm.runInContext(code.replace(/\n\s*render\(\);\s*$/, '\n') + '\n;globalThis.__T=TPL;', ctx, { timeout: 20000 });
+  const T = ctx.__T; if (!Array.isArray(T) || !T.length) throw new HttpErr(404, 'Qoliplar topilmadi');
+  const css = mqCss([...s.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m => m[1]).join('\n'));
+  const v = { mt: st.mtimeMs, ctx, n: T.length, lv: T.map(t => +t.lv || 0), tn: T.map(t => String(t.tn || '')), css, yomon: new Map() };
+  MQ_KESH.set(kod, v); while (MQ_KESH.size > MQ_MAX) MQ_KESH.delete(MQ_KESH.keys().next().value);
+  return v;
+};
+// Qolip tasodifiy sonlarni Math.random dan oladi. Har savolga o'z "urug'i" (sd) beriladi: shu urug' bilan qolip AYNAN o'sha savolni qayta
+// tuzadi (61 mavzu, 2 440 qolip tekshirilgan). Shuning uchun belgida faqat urug' turadi; "Ustoz yechimi" rasmlari kerak bo'lganda qayta yasaladi.
+const mqTasodif = seed => { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const mqQadam = 'const qd=(Array.isArray(m.sol)?m.sol:[m.sol]).map(x=>Array.isArray(x)?x:[x,null]);';
+const mqTuz = (Q, qi, sd) => { // bitta savol; javoblar serverda aralashtiriladi
+  Q.ctx.__i = qi; Q.ctx.__R = mqTasodif(sd);
+  const x = JSON.parse(vm.runInContext(`(()=>{Math.random=__R;const t=__T[__i];const m=t.make(t.gen());const v=typeof m.v=='function'?m.v():m.v;${mqQadam}
+    return JSON.stringify({q:String(m.q),v:String(v==null?'':v),o:m.o.map(x=>x&&typeof x.p=='function'?String(x.p()):String(x)),r:+m.r,fb:m.fb||{},z:qd.length?String(qd[qd.length-1][0]??''):''})})()`, Q.ctx, { timeout: 1500 }));
+  if (!Array.isArray(x.o) || x.o.length < 2 || x.o.length > 6 || !(x.r >= 0 && x.r < x.o.length)) throw new Error('qolip javoblari noto‘g‘ri');
+  const ord = x.o.map((_, i) => i); for (let i = ord.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  return { ...x, ord };
+};
+const mqYechimTuz = (Q, qi, sd) => { // "Ustoz yechadi": qadamlar matni va har qadamdagi rasm (qolipning o'zi chizadi)
+  Q.ctx.__i = qi; Q.ctx.__R = mqTasodif(sd);
+  return JSON.parse(vm.runInContext(`(()=>{Math.random=__R;const t=__T[__i];const m=t.make(t.gen());${mqQadam}
+    return JSON.stringify(qd.map(x=>({t:String(x[0]??''),v:typeof x[1]=='function'?String(x[1]()??''):''})))})()`, Q.ctx, { timeout: 1500 }));
+};
+const mqBola = (u, sid) => { sid = +sid || 0; return sid && u.role === 'ota' && yolKids(u).some(x => x.id === sid) ? sid : 0; }; // ustoz/CEO ko'rib chiqsa daftarga yozilmaydi
+const MQ_SON = new Map(); let mqKun = ''; // kunlik chegara (bir odamga MQ_KUN savol): faqat xotirada, bazaga yozilmaydi
+const yalang = (h, n) => str(String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), n);
+A['mq.savol'] = (u, b) => {
+  const dars = String(b.dars || ''), rejim = b.rejim === 't' ? 't' : 'm', seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24);
+  if (seans.length < 6) bad('Seans yo‘q');
+  if (MQ_YOPIQ.has(dars)) throw new HttpErr(404, 'Bu darsga misollar bazasi ulanmagan');
+  let lv, xohish; // lv — darsdagi pog'ona (javoblar daftariga), xohish — bazadagi qolip darajalari
+  if (rejim === 't') { const n = Math.floor(+b.n); if (!(n >= 0 && n < MQ_TEST.length)) bad('Savol raqami noto‘g‘ri'); lv = MQ_TEST_P[n]; xohish = [MQ_TEST[n]]; }
+  else { lv = Math.max(1, Math.min(5, Math.floor(+b.daraja || 1))); xohish = MQ_DARAJA[lv]; }
+  const kun = now().slice(0, 10); if (kun !== mqKun) { mqKun = kun; MQ_SON.clear(); }
+  const sn = (MQ_SON.get(u.id) || 0) + 1; MQ_SON.set(u.id, sn); if (sn > MQ_KUN) bad('Bugun juda ko‘p savol olindi');
+  const Q = mqYukla(dars), t0 = Date.now();
+  for (const [i, t] of Q.yomon) if (t0 - t > 600e3) Q.yomon.delete(i); // ishlamay qolgan qolip 10 daqiqa chetda turadi
+  const ishlar = Q.lv.map((l, i) => [l, i]).filter(([, i]) => !Q.yomon.has(i));
+  let mos = ishlar.filter(([l]) => xohish.includes(l)).map(([, i]) => i);
+  if (!mos.length && ishlar.length) { // bu darajada qolip yo'q (masalan, ba'zi mavzuda 2-daraja yo'q) — eng yaqin darajadan
+    const ora = l => Math.min(...xohish.map(x => Math.abs(l - x))), yaqin = Math.min(...ishlar.map(([l]) => ora(l)));
+    mos = ishlar.filter(([l]) => ora(l) === yaqin).map(([, i]) => i);
+  }
+  if (!mos.length) throw new HttpErr(404, 'Bu darsga misol topilmadi');
+  const bor = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x)); // shu seansda chiqqan qoliplar takrorlanmaydi (iloji boricha)
+  let tanlov = mos.filter(i => !bor.has(i)); if (!tanlov.length) tanlov = mos;
+  let s = null, qi = -1, sd = 0;
+  for (let urin = 0; urin < 3 && !s && tanlov.length; urin++) {
+    qi = tanlov[crypto.randomInt(tanlov.length)];
+    sd = crypto.randomInt(2 ** 31); try { s = mqTuz(Q, qi, sd); } catch (e) { Q.yomon.set(qi, Date.now()); console.error('Qolip ishlamadi:', dars, qi, Q.tn[qi], e.message); tanlov = tanlov.filter(i => i !== qi); }
+  }
+  if (!s) throw new HttpErr(503, 'Savol tuzilmadi, qayta urinib ko‘ring');
+  const o = s.ord.map(i => s.o[i]), c = s.ord.indexOf(s.r);
+  const tok = mqYop({ u: u.id, s: mqBola(u, b.student_id), d: dars, r: rejim, l: lv, k: qi, n: Q.tn[qi].slice(0, 120), c, ord: s.ord,
+    f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: crypto.randomBytes(6).toString('hex') });
+  return { tok, k: qi, q: s.q, v: s.v, o };
+};
+A['mq.javob'] = (u, b) => {
+  const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
+  if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  const i = Math.floor(+b.i); if (!(i >= 0 && i < t.o.length)) bad('Javob noto‘g‘ri');
+  const ok = i === t.c;
+  // nechanchi urinish: bola uchun daftardan (server biladi), ko'rib chiqayotgan kattalar uchun sahifa aytadi
+  let ur = Math.max(1, Math.min(9, Math.floor(+b.urinish || 1)));
+  if (t.s) {
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT cid,togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')}) ORDER BY id`, t.s, ...cids);
+    const oldin = rows.find(r => r.togri === 1) || (t.r === 't' && rows.length ? rows[0] : null);
+    if (oldin) return oldin.togri === 1 ? { ok: true, r: t.c } : { ok: false, r: t.c }; // bir savolga ikki marta baho berilmaydi (testda faqat birinchi javob)
+    ur = rows.length + 1;
+    if (ur <= 9) {
+      const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i]);
+      HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
+    }
+  }
+  if (ok) return { ok: true, r: t.c };
+  if (t.r === 't') return { ok: false, r: t.c }; // test yordamsiz: izoh berilmaydi, to'g'ri javob yashil bilan ko'rsatiladi
+  return ur >= 2 ? { ok: false, r: t.c, fb: t.f[i] || '', yechim: 1 } : { ok: false, fb: t.f[i] || '' };
+};
+A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan keyin (yoki to'g'ri topilgach), testda javob berilgach
+  const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
+  if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  if (t.s) { // bola: yechim faqat javobdan keyin ochiladi (server daftarga qarab biladi)
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
+    const mumkin = rows.some(r => r.togri === 1) || (t.r === 't' ? rows.length > 0 : rows.filter(r => r.togri === 0).length >= 2);
+    if (!mumkin) throw new HttpErr(403, 'Avval o‘zingiz yechib ko‘ring');
+  }
+  let Q = null; try { Q = mqYukla(t.d); } catch { }
+  if (Q && Q.mt === t.mt && t.k >= 0 && t.k < Q.n) { try { return { qadam: mqYechimTuz(Q, t.k, t.sd) }; } catch (e) { console.error('Yechim tuzilmadi:', t.d, t.k, e.message); } }
+  return { qadam: [{ t: t.z || '', v: '' }] }; // qoliplar fayli yangilangan bo'lsa — faqat yakuniy javob matni
+};
+A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan berilgan test savollariga birinchi javoblar
+  const sid = mqBola(u, b.student_id), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), dars = String(b.dars || '');
+  if (!sid || seans.length < 6) return { r: null };
+  const r = all("SELECT togri FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid, seans, dars).map(x => x.togri === 1);
+  return { r, togri: r.filter(Boolean).length, jami: r.length };
+};
+const MQ_JS = "// MASHQ VA TEST — MISOLLAR BAZASI BILAN (30.11.2026). Dars fayli o'zgarmaydi: server shu faylni dars oxiriga ulaydi.\n// Darsning tushuntirishi, ovozi, rasmlari, animatsiyasi, \"Sinov\" savollari, pog'onalar tartibi, maqtov ovozlari va yakun oynalari o'z joyida qoladi.\n// Mashq: 1–2-pog'ona — darsning o'z ovozli savollari; 3–5-pog'onada darsning o'z savoli va bazadagi misol navbatma-navbat keladi.\n// Test: 10 savolning hammasi bazadan; javobni ham, bahoni ham SERVER hisoblaydi.\n// Bazadagi misolda xato: 1-marta — shu xatoga mos izoh; 2-marta — \"Ustoz yechadi\" (qadamma-qadam, har qadam o'z rasmi bilan),\n// keyin bola to'g'ri javobni o'zi bosadi. Server yoki internet javob bermasa, dars o'z savollari bilan ishlayveradi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KER=['mnext','mbos','tyakun','mtop','baho','xato','mayt'];for(var n=0;n<KER.length;n++)if(typeof window[KER[n]]!=='function')return;\nif(!document.getElementById('qz')||!Element.prototype.attachShadow||typeof fetch!=='function')return;\nvar KOD=m[1],sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar asl={mnext:mnext,tyakun:tyakun},yoq=0,band=0,ket=0,US=null,CSS=null,CSSP=null;\nvar PAS='<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 9l6 6 6-6\"/></svg>';\nvar IK='<svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21a8 8 0 0 1 16 0\"/></svg>';\nfunction $q(){return document.getElementById('qz')}\nfunction $s(){return document.getElementById('sb')}\nfunction api(a,b){return fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify(b)}).then(function(r){if(!r.ok){var e=new Error('x');e.st=r.status;throw e}return r.json()})}\nfunction matn(h){var t=document.createElement('template');t.innerHTML=h;return (t.content.textContent||'').trim()}\n// darsdagi ko'rinish: javoblar 2×2, \"Ustoz yechadi\" qutisi (CEO bazasidagi bilan bir xil rangda), rasm joyiga sig'adi\nvar UI='.mqbox{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;margin:-10px;padding:10px}'+\n'.mqbox.mqscroll{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}'+\n'.qv.mqx{overflow:hidden;position:relative;z-index:0}'+\n'.mqbox.mqscroll>.qv.mqx{flex:none;justify-content:flex-start}'+\n'.mqalt{flex:none;display:flex;flex-direction:column;gap:10px;position:relative}'+\n'.mqbox.mqscroll>.mqalt{position:sticky;bottom:0;z-index:3;background:var(--card,#fff);margin-top:-6px;padding-top:6px;box-shadow:0 0 0 10px var(--card,#fff),0 16px 0 10px var(--card,#fff)}'+\n'.qv.mqx>.mqv{display:block;width:max-content;max-width:none;flex:none}'+\n'.qo.mqo button{flex:1 1 40%;min-width:0}'+\n'.qo.mqo.mqtx button{font-size:18px;line-height:1.25}'+\n'.qo.mqo button.mqtogri{box-shadow:0 0 0 4px var(--gold,#f5b301);animation:mqpuls 1.3s ease-in-out infinite}'+\n'@keyframes mqpuls{50%{box-shadow:0 0 0 9px rgba(245,179,1,.3)}}'+\n'.qo.mqo.mqfade button:disabled:not(.mqtogri){opacity:.4}'+\n'.mqu{flex:none;display:flex;flex-direction:column;gap:8px;background:#fffbeb;border:2px solid #fde68a;border-radius:18px;padding:10px 14px 12px;max-height:42vh;min-height:0;color:var(--ink,#13294b);text-align:left}'+\n'.mqu h5{flex:none;margin:0;font-size:14px;font-weight:900;color:#92400e;display:flex;align-items:center;gap:6px}'+\n'.mqu .mqt{flex:0 1 auto;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;font-size:16px;line-height:1.4;font-weight:800}'+\n'.mqu .mqn{flex:none;display:block;width:100%;min-height:52px;border-radius:16px;background:var(--blue,#1d4ed8);color:#fff;font-weight:900;font-size:18px;border:0;cursor:pointer}'+\n'.qh.mqh.mqkich{font-size:15px;line-height:1.3;font-weight:800}'+\n'.mqcue{position:absolute;left:0;right:0;bottom:100%;height:0}'+\n'.mqcue i{position:absolute;left:0;right:0;bottom:0;height:30px;background:linear-gradient(rgba(255,255,255,0),var(--card,#fff) 85%);pointer-events:none}'+\n'.mqcue button{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;padding:4px 12px 4px 8px;border-radius:999px;border:0;background:var(--blue,#1d4ed8);color:#fff;font:inherit;font-size:13px;font-weight:900;box-shadow:0 4px 12px rgba(29,78,216,.3);cursor:pointer}'+\n'.mqcue svg{animation:mqpas 1.2s ease-in-out infinite}@keyframes mqpas{50%{transform:translateY(3px)}}'+\n'.mqcue[hidden]{display:none!important}'+\n'.mqu .mqn.g{background:var(--ok,#16a34a)}'+\n'.mqu[hidden],.qo.mqo[hidden]{display:none!important}';\nvar st=document.createElement('style');st.textContent=UI;document.head.appendChild(st);\n// misol rasmining o'z uslubi (CEO \"Misollar bazasi\"dagi aynan o'sha) — rasm \"soyali\" qutida, dars uslubi bilan aralashmaydi\nfunction uslub(){if(!CSSP)CSSP=fetch('/darslar/mq.css?k='+encodeURIComponent(KOD),{credentials:'same-origin'}).then(function(r){return r.ok?r.text():''}).catch(function(){return ''}).then(function(t){CSS=t;return t});return CSSP}\n// bazadagi MONOFIX: \"monospace\" yozuv ichida so'z bo'lsa, o'sha yozuv oddiy shriftga o'tadi (bazadagi ko'rinish bilan bir xil bo'lishi uchun)\nvar MW=/[a-zA-Z‘’ʻ]{3,}/,SANS='Inter,Arial,sans-serif',FR=/(?:font-family|font)\\s*:([^;]*)/g;\nfunction mst(e){for(;e&&e.nodeType==1;e=e.parentElement){var s=e.getAttribute('style')||'';if(/text-transform\\s*:\\s*uppercase/.test(s))return 0;var x=s.match(FR);if(x){var l=x[x.length-1];if(/mono/i.test(l))return 1;if(/sans|serif|Inter|Arial/i.test(l))return 0}var f=e.getAttribute('font-family');if(f)return /mono/i.test(f)?1:0}return 0}\nfunction mono(h){if(typeof h!='string'||!/monospace/.test(h))return h;var T=document.createElement('template');T.innerHTML=h;var W=document.createTreeWalker(T.content,NodeFilter.SHOW_TEXT),L={},k=0,t;\n while((t=W.nextNode())){var s=t.textContent.trim();if(!MW.test(s)||/[=·]|\\s{2,}/.test(s))continue;var e=t.parentElement;if(e&&mst(e)){var o=e;while(o&&!/mono/i.test((o.getAttribute('style')||'')+(o.getAttribute('font-family')||'')))o=o.parentElement;if(o){L[(o.getAttribute('style')||'')+'|'+(o.getAttribute('font-family')||'')]=1;k++}}}\n if(!k)return h;[].forEach.call(T.content.querySelectorAll('[style],[font-family]'),function(e){if(L[(e.getAttribute('style')||'')+'|'+(e.getAttribute('font-family')||'')])e.style.fontFamily=SANS});return T.innerHTML}\nfunction joyla(el,h){if(!el)return;var r=el.shadowRoot||el.attachShadow({mode:'open'});r.innerHTML='<style>'+(CSS||'')+'</style><div class=\"vis\">'+h+'</div>';\n [].forEach.call(r.querySelectorAll('img'),function(im){if(!im.complete)im.addEventListener('load',sigdir)});sigdir();setTimeout(sigdir,80)}\n// rasm joyiga sig'sin: kichik bo'lsa biroz kattalashadi, katta bo'lsa kichrayadi; juda baland bo'lsa kenglikka sig'adi va aylantiriladi\nfunction sigdir(){var q=$q();if(!q)return;var bx=q.querySelector('.mqbox'),v=q.querySelector('.qv.mqx'),r=v&&v.querySelector('.mqv');if(!r||!bx)return;\n var st=bx.scrollTop;bx.classList.remove('mqscroll');r.style.zoom='';var w=r.offsetWidth,h=r.offsetHeight,aw=v.clientWidth-6,ah=v.clientHeight-6;if(!w||!h||aw<=40)return;\n var z=Math.min(aw/w,Math.max(ah,1)/h,1.4);\n if(ah/h<.75&&ah/h<aw/w){bx.classList.add('mqscroll');z=Math.min((v.clientWidth-6)/w,1);bx.scrollTop=st}\n if(Math.abs(z-1)>.02)r.style.zoom=String(Math.round(z*1000)/1000);pastda()}\n// rasm sig'may quti surilsa, javoblar ustida \"Davomi pastda\" belgisi (bosilsa yoki surilsa pastga siljiydi; oxiriga yetganda yo'qoladi)\nfunction pastda(){var q=$q(),bx=q&&q.querySelector('.mqbox'),c=q&&q.querySelector('.mqcue');if(!bx||!c)return;c.hidden=!(bx.classList.contains('mqscroll')&&bx.scrollHeight-bx.scrollTop-bx.clientHeight>12)}\nfunction rasmga(){var q=$q(),bx=q&&q.querySelector('.mqbox'),v=q&&q.querySelector('.qv.mqx');if(!bx||!v||!bx.classList.contains('mqscroll'))return;bx.scrollTop+=v.getBoundingClientRect().top-bx.getBoundingClientRect().top-8;pastda()}\naddEventListener('resize',function(){try{sigdir()}catch(e){}});\n// qaysi savol bazadan: test — hammasi; mashq — 3-pog'onadan boshlab har ikkinchisi (har pog'onada avval darsning o'z savoli)\nfunction serverdan(){if(yoq||typeof ms==='undefined'||!ms||(ms.k!=='m'&&ms.k!=='t'))return false;if(ms.k==='t')return true;if(!(ms.lv>=3))return false;\n if(ms.mql!==ms.lv){ms.mql=ms.lv;ms.mqn=0}return (ms.mqn++)%2===1}\nmnext=function(){\n if(!serverdan())return asl.mnext.apply(this,arguments);\n if(band)return;band=1;\n if(!ms.se){ms.se=Math.random().toString(36).slice(2,10)+Date.now().toString(36);ms.mqb=[]}\n var k=ms.k,i=ms.i,M=ms,b={dars:KOD,rejim:k,seans:ms.se,bor:ms.mqb,student_id:sid};if(k==='t')b.n=i;else b.daraja=ms.lv;\n Promise.all([api('mq.savol',b),uslub()]).then(function(x){var s=x[0];band=0;ket=0;\n  if(ms!==M||ms.k!==k||ms.i!==i)return;\n  ms.mqb.push(s.k);US=null;ms.Q={srv:1,tok:s.tok,tr:0,v:mono(s.v)};ms.lock=0;\n  var uz=s.o.some(function(t){return matn(t).length>9});\n  $q().innerHTML=mtop()+'<div class=\"mqbox\"><div class=\"qh mqh'+(matn(s.q).length>64?' sm':'')+'\"><span>'+s.q+'</span></div><div class=\"qv mqx\"><div class=\"mqv\"></div></div><div class=\"mqalt\"><div class=\"mqcue\" hidden><i></i><button type=\"button\">'+PAS+'Davomi pastda</button></div><div class=\"mqu\" hidden></div><div class=\"qo mqo'+(uz?' mqtx':'')+'\">'+\n   s.o.map(function(t,j){return '<button data-s=\"'+j+'\">'+t+'</button>'}).join('')+'</div></div></div>';\n  var sb=$s();if(sb)sb.textContent='';$q().querySelector('.mqbox').addEventListener('scroll',pastda,{passive:true});joyla($q().querySelector('.mqv'),ms.Q.v);\n }).catch(function(e){band=0;if(e&&(e.st===401||e.st===403||e.st===404))yoq=1;if(++ket>=3)yoq=1;if(ms===M&&ms.k===k&&ms.i===i)asl.mnext()})};\nfunction bos(b){var Q=typeof ms!=='undefined'&&ms&&ms.Q;if(!Q||!Q.srv||ms.lock||b.disabled||b.classList.contains('no')||b.classList.contains('ok'))return;\n ms.lock=1;var j=+b.dataset.s,k=ms.k,M=ms;\n api('mq.javob',{tok:Q.tok,i:j,urinish:Q.tr+1}).then(function(r){if(ms!==M||ms.Q!==Q)return;\n  var bs=[].slice.call($q().querySelectorAll('.mqo button')),sb=$s();\n  if(k==='t'){ms.r[ms.i]=!!r.ok;bs.forEach(function(x){x.disabled=true;if(+x.dataset.s===r.r)x.classList.add('ok');else if(x===b)xato(x)});\n   baho(!!r.ok,function(){if(!ms||ms.k!=='t')return;ms.i++;if(ms.i<10)mnext();else tyakun()});return}\n  if(r.ok){togri(b);return}\n  Q.tr++;xato(b);\n  if(r.yechim&&r.r!=null){Q.r=r.r;if(sb)sb.textContent=MT[10];try{mayt(10)}catch(e){}ustoz(Q,M)} // ikkinchi xato: Ustoz yechadi\n  else{ms.lock=0;if(sb)sb.textContent=r.fb||MT[10]} // birinchi xato: shu xatoga mos izoh\n }).catch(function(){if(ms===M)ms.lock=0})}\n// to'g'ri javob: darsning o'z yo'li (yulduzcha, pog'ona, maqtov ovozi). Darsning toldir() funksiyasi o'z rasmiga moslangan — bu yerda faqat \"won\" belgisi.\nfunction togri(b){var t0=typeof toldir==='function'?toldir:null;if(t0)window.toldir=function(){var v=$q().querySelector('.qv');if(v)v.classList.add('won')};\n ms.lock=0;b.dataset.i='0';try{mbos(b)}finally{delete b.dataset.i;if(t0)window.toldir=t0}}\n// \"Ustoz yechadi\": javob tugmalari o'rnida qadamlar, rasm har qadamda o'zgaradi. Oxirida bola to'g'ri javobni o'zi bosadi.\nfunction ustoz(Q,M){var q=$q(),u=q.querySelector('.mqu'),o=q.querySelector('.mqo'),v=q.querySelector('.mqv'),bx=q.querySelector('.mqbox'),qh=q.querySelector('.qh.mqh');\n function tamom(){if(ms!==M||ms.Q!==Q)return;US=null;u.hidden=true;u.innerHTML='';o.hidden=false;if(qh)qh.classList.remove('mqkich');joyla(v,Q.v);bx.scrollTop=0;pastda();o.classList.add('mqfade');\n  [].forEach.call(o.querySelectorAll('button'),function(x){var t=+x.dataset.s===Q.r;x.disabled=!t;if(t)x.classList.add('mqtogri')});ms.lock=0}\n api('mq.yechim',{tok:Q.tok}).then(function(r){if(ms!==M||ms.Q!==Q)return;var S=(r&&Array.isArray(r.qadam)?r.qadam:[]).filter(function(x){return x&&(x.t||x.v)});if(!S.length)return tamom();\n  var i=0;function ciz(){if(qh)qh.classList.add('mqkich');if(i>0){var sb=$s();if(sb&&sb.textContent===MT[10])sb.textContent=''}\n   u.innerHTML='<h5>'+IK+' Ustoz yechadi · '+S.length+' tadan '+(i+1)+'-qadam</h5><div class=\"mqt\">'+S[i].t+'</div>'+\n    (i<S.length-1?'<button class=\"mqn\">Keyingi qadam</button>':'<button class=\"mqn g\">Tushundim</button>');\n   u.hidden=false;o.hidden=true;if(S[i].v)joyla(v,S[i].v);else sigdir();rasmga()}\n  US=function(){if(i<S.length-1){i++;ciz()}else tamom()};ciz();\n }).catch(tamom)}\ndocument.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;\n var b=t.closest('.mqo button');if(b){e.stopPropagation();bos(b);return}\n if(t.closest('.mqu .mqn')){e.stopPropagation();if(US)US();return}\n if(t.closest('.mqcue button')){e.stopPropagation();var bx=$q().querySelector('.mqbox'),al=$q().querySelector('.mqalt');if(bx)bx.scrollBy({top:Math.max(80,(bx.clientHeight-(al?al.offsetHeight:0))*.8),behavior:'smooth'})}},true);\n// test oxiri: baho serverda hisoblanadi, dars o'z yakun oynasini shu baho bilan ko'rsatadi\ntyakun=function(){\n if(typeof ms==='undefined'||!ms||ms.k!=='t'||!ms.se)return asl.tyakun();\n var M=ms;api('mq.natija',{seans:ms.se,dars:KOD,student_id:sid}).then(function(r){if(ms!==M)return;if(r&&Array.isArray(r.r)&&r.r.length===10)ms.r=r.r.map(Boolean);asl.tyakun()}).catch(function(){if(ms===M)asl.tyakun()})};\n}catch(e){}\n})();\n";
+const MQ_TAG = crypto.createHash('sha256').update(MQ_JS).digest('hex').slice(0, 16);
+const SRV_MT = (() => { try { return Math.min(Date.now(), fs.statSync(__filename).mtimeMs); } catch { return 0; } })(); // dars sahifasiga ulanadigan qismlar server.js bilan birga yangilanadi
 // Bo'laklab yuklash amallari (versiya hisobi state() yonida, bkVer)
 A['bolak.st'] = (u, b) => { // bitta maktabning o'quvchilari (faqat CEO va jamoa)
   need(isTeam(u)); const sid = +b.school_id; if (!sid || sid === demoIds().school) bad('Maktab topilmadi');
@@ -4278,6 +4429,12 @@ const server = http.createServer(async (req, res) => {
       if (WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
       return send(res, 200, out);
     }
+    if (url.pathname === '/darslar/mq.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === MQ_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(MQ_JS); } // mashq va test serverdan (dars sahifasiga ulanadi)
+    if (url.pathname === '/darslar/mq.css') { // misollar rasmining uslubi, faqat .mqx ichida (faqat saytga kirgan odamga)
+      if (!userOf(req)) { res.writeHead(401, { 'Cache-Control': 'no-store', ...SEC }); return res.end(); }
+      let c = ''; try { c = mqYukla(String(url.searchParams.get('k') || '')).css + '\n:host{display:block;background:none!important;margin:0!important;padding:0!important;min-height:0!important;font-family:inherit;font-size:15px;line-height:normal;color:var(--ink)}\n.vis{margin:0}'; } catch { }
+      res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'private, max-age=3600', ...SEC }); return res.end(c);
+    }
     if (url.pathname === '/darslar/jv.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === JV_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(JV_JS); } // javoblar daftari (dars sahifasiga ulanadi)
     if (pwa(url, res)) return;
     if (FONTS[url.pathname]) { res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'public, max-age=2592000', ...SEC }); return res.end(FONTS[url.pathname]); }
@@ -4304,13 +4461,14 @@ const server = http.createServer(async (req, res) => {
       // UMUMIY DARS FAYLI (29.11.2026): har dars sahifasi oxiriga /darslar/umumiy.css va umumiy.js ulanadi — rang, yozuv o'lchami,
       // ko'rsatkich kabi umumiy narsalar bitta joyda turadi, dars fayllarining o'zi o'zgarmaydi. Fayl yo'q bo'lsa hech narsa ulanmaydi.
       // Sana ikkalasining kattasi: umumiy fayl paydo bo'lganda brauzerdagi eski (ulanmagan) nusxa ishlatilmaydi.
-      const umF = path.join(PUBLIC, 'darslar', 'umumiy.js'), um = /^\/darslar\/[0-9][0-9A-Za-z]{1,11}\.html$/i.test(path.posix.normalize(p)) && fs.existsSync(umF);
-      const lm = new Date(Math.floor(Math.max(fs.statSync(file).mtimeMs, um ? fs.statSync(umF).mtimeMs : 0) / 1000) * 1000).toUTCString(), ver = ext === '.html' && p.startsWith('/a/k/') && url.searchParams.has('v');
+      const umF = path.join(PUBLIC, 'darslar', 'umumiy.js'), dk = /^\/darslar\/([0-9][0-9A-Za-z]{1,11})\.html$/i.exec(path.posix.normalize(p)), um = !!dk && fs.existsSync(umF);
+      const mqF = um && mqBor(dk[1]) ? path.join(MQ_DIR, dk[1] + '-qoliplar.html') : ''; // misollar bazasi bor dars: mashq va test bazadan (mq.js)
+      const lm = new Date(Math.floor(Math.max(fs.statSync(file).mtimeMs, um ? fs.statSync(umF).mtimeMs : 0, um ? SRV_MT : 0, mqF ? fs.statSync(mqF).mtimeMs : 0) / 1000) * 1000).toUTCString(), ver = ext === '.html' && p.startsWith('/a/k/') && url.searchParams.has('v');
       const hd = { 'Content-Type': type, 'Last-Modified': lm, 'Cache-Control': xm ? 'private, max-age=31536000, immutable' : ver ? 'private, max-age=2592000, immutable' : p.startsWith('/darslar/') ? 'private, no-cache' : ext === '.html' ? 'no-cache' : p.startsWith('/a/') ? 'public, max-age=2592000' : 'max-age=86400', ...SEC, ...(p.startsWith('/darslar/') || p.startsWith('/a/k/') ? { 'X-Frame-Options': 'SAMEORIGIN', 'Content-Security-Policy': CSP_FRAME } : {}) };
       if (req.headers['if-modified-since'] === lm) { res.writeHead(304, hd); return res.end(); }
       if (um) {
         res.writeHead(200, hd); const rs = fs.createReadStream(file); rs.on('error', () => res.end());
-        rs.on('end', () => res.end('\n<link rel="stylesheet" href="umumiy.css"><script src="umumiy.js"></script><script src="jv.js?v=' + JV_TAG + '"></script>')); return rs.pipe(res, { end: false });
+        rs.on('end', () => res.end('\n<link rel="stylesheet" href="umumiy.css"><script src="umumiy.js"></script><script src="jv.js?v=' + JV_TAG + '"></script>' + (mqF ? '<script src="mq.js?v=' + MQ_TAG + '"></script>' : ''))); return rs.pipe(res, { end: false });
       }
       if (xm) { // ovozni oldinga/orqaga o'tkazish va iPhone uchun: so'ralgan bo'lakni berish (206)
         const sz = fs.statSync(file).size, rg = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || ''); hd['Accept-Ranges'] = 'bytes';
