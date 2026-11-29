@@ -31,6 +31,8 @@ jobs:
         run: sudo apt-get install -y -qq p7zip-full
       - name: Rollar huquqi, PIN va darslar ruxsati (tekshiruv/huquq.js)
         run: node --no-warnings tekshiruv/huquq.js
+      - name: PIN urinishlari bloki qayta ishga tushganda saqlanadi (tekshiruv/pin-blok.js)
+        run: node --no-warnings tekshiruv/pin-blok.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)
         run: node tekshiruv/yangilanish.js
       - name: Tashqi zaxira — arxiv ochiladi va undan sayt tiklanadi (tekshiruv/zaxira.js)

@@ -1,5 +1,9 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — 2.3 PIN urinishlari bazada (AUDIT.md Y3, birinchi qism)
+- Xato PIN/parol hisobi va 15 daqiqalik blok endi `pin_urinish` jadvalida ham saqlanadi: server qayta ishga tushsa (har yangilanishda) nolga tushmaydi. Kalit xesh ko'rinishida — bazada telefon va IP yo'q. Qoida o'zgarmadi: raqamga 5, qurilmaga 20 urinish.
+- Sinov: `tekshiruv/pin-blok.js`, CI ga qo'shildi.
+
 ## 29.11.2026 — 2.2 Avtomatik yangilanish (AUDIT.md Y5)
 - `yx-update` (install.sh): avval GitHub'dan ikki branchning oxirgi commit raqami so'raladi; o'zgarmagan bo'lsa hech narsa yuklanmaydi (ilgari har 5 daqiqada ~120 MB, kuniga ~33 GB). Fayllar commit raqami bilan olinadi (GitHub keshidagi eski nusxa kelmaydi).
 - Har fayl 3 martagacha qayta yuklanadi; birortasi to'liq kelmasa hech narsa o'rnatilmaydi, 5 daqiqadan keyin yana uriniladi. GitHub so'rovi ishlamasa eski usulda ishlaydi.

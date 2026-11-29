@@ -3662,9 +3662,20 @@ A['ex.answer'] = (u, b) => {
 // ---------------------------------------------------------------- http
 const fails = new Map(); // ip / tel:raqam -> {n, first, until}
 const FAIL_WIN = 15 * 60e3;
-function failBump(k, max) { const o = fails.get(k), t = Date.now(); const f = o && t - o.first < FAIL_WIN ? o : { n: 0, first: t, until: 0 }; f.n++; if (f.n >= max) f.until = t + FAIL_WIN; fails.set(k, f); return f.n; }
-const failBlocked = k => { const o = fails.get(k); return !!(o && o.until > Date.now()); };
-setInterval(() => { const t = Date.now(); for (const [k, o] of fails) if (t - o.first > FAIL_WIN && o.until < t) fails.delete(k); }, 10 * 60e3).unref();
+// PIN/parol urinishlari BAZADA ham saqlanadi (29.11.2026, AUDIT Y3): ilgari faqat xotirada edi — server qayta ishga tushsa
+// (yangilanish har kuni bir necha marta) blok va hisob nolga tushardi. Kalit xesh ko'rinishida: bazada telefon raqami va IP yo'q.
+// Faqat kirish bilan bog'liq kalitlar (ip, tel:, pw:) saqlanadi; lk:/vf: (so'rov tezligi chegarasi) xotirada qoladi.
+db.exec('CREATE TABLE IF NOT EXISTS pin_urinish(k TEXT PRIMARY KEY, n INTEGER NOT NULL, first INTEGER NOT NULL, until INTEGER NOT NULL)');
+const failKey = k => crypto.createHash('sha256').update('yx-urinish:' + k).digest('hex').slice(0, 32);
+const failSaqla = k => !/^(lk|vf):/.test(k);
+{ const t = Date.now(); runHk('DELETE FROM pin_urinish WHERE first<? AND until<?', t - FAIL_WIN, t);
+  for (const r of all('SELECT * FROM pin_urinish')) fails.set('#' + r.k, { n: r.n, first: r.first, until: r.until }); } // qayta ishga tushganda tiklanadi
+const failGet = k => fails.get(k) || (failSaqla(k) ? fails.get('#' + failKey(k)) : undefined);
+function failBump(k, max) { const o = failGet(k), t = Date.now(); const f = o && t - o.first < FAIL_WIN ? o : { n: 0, first: t, until: 0 }; f.n++; if (f.n >= max) f.until = t + FAIL_WIN;
+  fails.set(k, f); if (failSaqla(k)) { const h = failKey(k); fails.delete('#' + h); runHk('INSERT INTO pin_urinish(k,n,first,until) VALUES(?,?,?,?) ON CONFLICT(k) DO UPDATE SET n=excluded.n, first=excluded.first, until=excluded.until', h, f.n, f.first, f.until); }
+  return f.n; }
+const failBlocked = k => { const o = failGet(k); return !!(o && o.until > Date.now()); };
+setInterval(() => { const t = Date.now(); for (const [k, o] of fails) if (t - o.first > FAIL_WIN && o.until < t) fails.delete(k); runHk('DELETE FROM pin_urinish WHERE first<? AND until<?', t - FAIL_WIN, t); }, 10 * 60e3).unref();
 function readBody(req, limit = 8e6) {
   return new Promise((res, rej) => { const parts = []; let n = 0; req.on('data', c => { n += c.length; if (n > limit) { rej(new HttpErr(413, 'Juda katta')); req.destroy(); return; } parts.push(c); }); req.on('end', () => res(Buffer.concat(parts).toString('utf8'))); req.on('error', rej); });
 }
