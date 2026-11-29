@@ -2659,6 +2659,17 @@ function tzTek() {
   }).catch(e => console.error('tashqi zaxira', e));
 }
 setInterval(() => { try { tzTek(); } catch (e) { console.error('tashqi zaxira', e.message); } }, 10 * 60e3).unref();
+// YANGILANISH XATOSI (29.11.2026, AUDIT Y5): serverdagi yangilovchi (yx-update, root) o'rnatish xato bo'lsa data/yangilanish-xato fayliga yozadi.
+// Sayt uni o'qib, CEO'ga Telegram orqali bir marta yuboradi va faylni o'chiradi. Ilgari xato faqat jurnalda qolardi — hech kim bilmasdi.
+const YX_XATO = path.join(DATA, 'yangilanish-xato');
+function yangilanishXato() {
+  if (process.env.YX_TEST === '1' || process.env.NO_BOT === '1') return;
+  let t = ''; try { t = fs.readFileSync(YX_XATO, 'utf8').slice(0, 1500).trim(); } catch { return; }
+  const c = ceoRow(); if (!c || !t) return;
+  notifyUsers([c.id], `Diqqat: saytning yangi versiyasi o'rnatilmadi, eski versiya ishlab turibdi (sayt ishlayapti).\n\n${t}\n\nBu xabarni dasturchiga (Claude'ga) yuboring.`);
+  try { fs.unlinkSync(YX_XATO); } catch { }
+}
+setInterval(() => { try { yangilanishXato(); } catch (e) { console.error('yangilanish xatosi', e.message); } }, 60e3).unref();
 A['backup.tashqi'] = async (u, b) => {
   need(u.role === 'ceo', 'Zaxira nusxani faqat CEO boshqaradi');
   if (process.env.YX_TEST === '1') bad('Sinov saytida tashqi zaxira ishlamaydi');

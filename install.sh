@@ -478,13 +478,24 @@ ORN=/usr/local/lib/yx/install.sh
 LOG=/var/log/yx-update.log
 exec 9>/run/yx-update.lock; flock -n 9 || exit 0
 [ -s "$ORN" ] || { echo "=== $(date '+%F %T') DIQQAT: $ORN yo'q. Serverda qo'lda: curl -fsSL $B/chiqarish/install.sh | sudo bash" >> "$LOG"; exit 0; }
+# (29.11.2026, AUDIT Y5) Avval faqat ikki branchning oxirgi commit raqami so'raladi (40 bayt). O'zgarmagan bo'lsa hech narsa yuklanmaydi:
+# ilgari har 5 daqiqada ~120 MB (kuniga ~33 GB) yuklanardi. Fayllar commit raqami bo'yicha olinadi — GitHub keshidagi eski nusxa kelmaydi.
+# Har fayl 3 martagacha qayta yuklanadi; birortasi kelmasa — bu safar hech narsa o'rnatilmaydi, keyingi safar yana urinadi.
+SHA=/var/lib/yx-update-sha
+sha(){ curl -fsS --retry 2 --max-time 20 -H 'Accept: application/vnd.github.sha' "https://api.github.com/repos/sirojapps/yoshxorazmiylar/commits/$1" 2>/dev/null | grep -Eo '^[0-9a-f]{40}$'; }
+SP=$(sha chiqarish); ST=$(sha main)
+if [ -n "$SP" ] && [ -n "$ST" ]; then
+  [ "$(cat "$SHA" 2>/dev/null)" = "$SP $ST" ] && [ ! -f /opt/yx-test/.yangila ] && exit 0
+  RP=$SP; RT=$ST
+else RP=chiqarish; RT=main; fi # GitHub so'rovi o'tmasa — eski usul (branch nomi bilan)
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT; mkdir "$T/p" "$T/t" "$T/i"
-TS=$(date +%s)
-g(){ curl -fsSL "$B/$1/$2?$TS" -o "$T/$3/$2" 2>/dev/null || rm -f "$T/$3/$2"; } # $1 branch, $2 fayl, $3 p|t|i
-g chiqarish server.js p; g chiqarish index.html p
+TS=$(date +%s); YOQ=0
+g(){ curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 600 "$B/$1/$2?$TS" -o "$T/$3/$2" 2>/dev/null || { rm -f "$T/$3/$2"; YOQ=1; }; } # $1 commit yoki branch, $2 fayl, $3 p|t|i
+g $RP server.js p; g $RP index.html p
 [ -s "$T/p/server.js" ] && [ -s "$T/p/index.html" ] || exit 0
-g chiqarish darslar.tar.gz p; g chiqarish rasmlar.tar.gz p; g chiqarish install.sh i
-g main test-server.js t; g main test-index.html t; g main darslar.tar.gz t; g main rasmlar.tar.gz t
+g $RP darslar.tar.gz p; g $RP rasmlar.tar.gz p; g $RP install.sh i
+g $RT test-server.js t; g $RT test-index.html t; g $RT darslar.tar.gz t; g $RT rasmlar.tar.gz t
+if [ $YOQ = 1 ]; then echo "=== $(date '+%F %T') GitHub'dan fayl to'liq kelmadi — 5 daqiqadan keyin yana urinadi" >> "$LOG"; exit 0; fi
 if [ -s "$T/i/install.sh" ] && ! cmp -s "$T/i/install.sh" "$ORN"; then
   H=$(sha256sum < "$T/i/install.sh" | cut -c1-16)
   [ "$(cat /var/lib/yx-install-eslatma 2>/dev/null)" = "$H" ] || { echo "=== $(date '+%F %T') ESLATMA: GitHub'dagi install.sh o'zgargan. Yangilash uchun serverda qo'lda: curl -fsSL $B/chiqarish/install.sh | sudo bash" >> "$LOG"; echo "$H" > /var/lib/yx-install-eslatma; }
@@ -499,13 +510,17 @@ cmp -s "$T/p/index.html" /opt/yx/public/index.html || ch=1
 [ -s "$T/t/darslar.tar.gz" ] && [ -f /opt/yx-test/server.js ] && ! cmp -s "$T/t/darslar.tar.gz" /opt/yx-test/.darslar.tgz && ch=1
 [ -s "$T/t/rasmlar.tar.gz" ] && [ -f /opt/yx-test/server.js ] && ! cmp -s "$T/t/rasmlar.tar.gz" /opt/yx-test/.rasmlar.tgz && ch=1
 [ -f /opt/yx-test/.yangila ] && ch=1
-[ $ch = 0 ] && exit 0
+saqla(){ [ -n "$SP" ] && [ -n "$ST" ] && echo "$SP $ST" > "$SHA"; }
+[ $ch = 0 ] && { saqla; exit 0; }
 H=$(cat "$T"/p/* "$T"/t/* | sha256sum | cut -c1-16)
-[ "$(cat /opt/yx/.last-try 2>/dev/null)" = "$H" ] && [ ! -f /opt/yx-test/.yangila ] && exit 0
-echo "=== $(date '+%F %T') yangilanish boshlandi" >> "$LOG"
+[ "$(cat /opt/yx/.last-try 2>/dev/null)" = "$H" ] && [ ! -f /opt/yx-test/.yangila ] && { saqla; exit 0; }
+echo "=== $(date '+%F %T') yangilanish boshlandi${SP:+ (${SP:0:7})}" >> "$LOG"
+# Xato bo'lsa sayt server fayliga xabar yoziladi; ishlab turgan sayt uni o'qib CEO'ga Telegram orqali yuboradi (tokenni bu skript bilmaydi)
+X=/opt/yx/data/yangilanish-xato
 YX_P="$T/p" YX_T="$T/t" bash "$ORN" update >> "$LOG" 2>&1 \
-&& { rm -f /opt/yx/.last-try; echo "=== $(date '+%F %T') muvaffaqiyatli" >> "$LOG"; } \
-|| { echo "$H" > /opt/yx/.last-try; echo "=== $(date '+%F %T') XATO, eski versiya ishlab turibdi" >> "$LOG"; }
+&& { rm -f /opt/yx/.last-try; saqla; echo "=== $(date '+%F %T') muvaffaqiyatli" >> "$LOG"; } \
+|| { echo "$H" > /opt/yx/.last-try; saqla; echo "=== $(date '+%F %T') XATO, eski versiya ishlab turibdi" >> "$LOG";
+     { echo "$(date '+%F %T')${SP:+ · ${SP:0:7}}"; tail -n 6 "$LOG" | grep -v '^===' | cut -c1-200; } > "$X.new" 2>/dev/null && chmod 644 "$X.new" && mv -f "$X.new" "$X"; }
 UPD
 chmod 755 /usr/local/bin/yx-update.new
 mv -f /usr/local/bin/yx-update.new /usr/local/bin/yx-update

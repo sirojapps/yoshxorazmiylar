@@ -1,5 +1,12 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 29.11.2026 — 2.2 Avtomatik yangilanish (AUDIT.md Y5)
+- `yx-update` (install.sh): avval GitHub'dan ikki branchning oxirgi commit raqami so'raladi; o'zgarmagan bo'lsa hech narsa yuklanmaydi (ilgari har 5 daqiqada ~120 MB, kuniga ~33 GB). Fayllar commit raqami bilan olinadi (GitHub keshidagi eski nusxa kelmaydi).
+- Har fayl 3 martagacha qayta yuklanadi; birortasi to'liq kelmasa hech narsa o'rnatilmaydi, 5 daqiqadan keyin yana uriniladi. GitHub so'rovi ishlamasa eski usulda ishlaydi.
+- O'rnatish xato bo'lsa `data/yangilanish-xato` yoziladi; sayt (`yangilanishXato`, har daqiqa) uni CEO'ga Telegram orqali yuboradi.
+- **Serverda bir marta qo'lda:** `curl -fsSL https://raw.githubusercontent.com/sirojapps/yoshxorazmiylar/chiqarish/install.sh | sudo bash` (yangilovchi install.sh ichida).
+- Sinov: `tekshiruv/yangilanish.js` (11 holat), CI ga qo'shildi.
+
 ## 29.11.2026 — 7.2 Ustoz kabinetida qiynalayotgan mavzular
 - `ustoz.get` → `kids[].qiyin` (o'sha `jvQiyin` qoidasi). `k/ustoz.html` v99: "O'quvchilar" sahifasida "Sinfda qiyin mavzular" (mavzu → bolalar, nafar), "Kimga e'tibor kerak"da sabab, bola kartasida "Qiynalayotgan mavzulari".
 - Chiqarish ikki qadamda (kesh): avval arxiv, keyin `index.html` ?v=99. Sinov: `javoblar.js` (sinf rahbari ko'radi, boshqa sinfniki ko'rmaydi).
