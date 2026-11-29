@@ -170,7 +170,11 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
           return { sc: bx.classList.contains('mqscroll'), cue: !c.hidden, jav: bs.every(r => r.top >= 0 && r.bottom <= innerHeight + 1), z: +(document.querySelector('#qz .mqv').style.zoom || 1) }; });
         ok(kh.jav && (kh.sc ? kh.cue && kh.z >= .6 : kh.z >= .75), 'past ekran: javoblar ekranda; rasm sig‘masa quti suriladi va "Davomi pastda" belgisi chiqadi (' + JSON.stringify(kh) + ')');
         if (kh.sc) { await pg.evaluate(() => { const bx = document.querySelector('#qz .mqbox'); bx.scrollTop = bx.scrollHeight; }); await wait(250);
-          ok(await pg.evaluate(() => document.querySelector('#qz .mqcue').hidden), 'rasm oxirigacha surilganda "Davomi pastda" belgisi yo‘qoladi'); }
+          ok(await pg.evaluate(() => document.querySelector('#qz .mqcue').hidden), 'rasm oxirigacha surilganda "Davomi pastda" belgisi yo‘qoladi');
+          ok(await pg.evaluate(() => { const bx = document.querySelector('#qz .mqbox'), i = bx.querySelector('.mqust i'), r = i.getBoundingClientRect(), br = bx.getBoundingClientRect();
+            return bx.classList.contains('mqtepa') && getComputedStyle(i).opacity !== '0' && Math.abs(r.top - br.top) < 2; }), 'surilganda savol qutisining tepasi mayin soya bilan yopiladi');
+          await pg.evaluate(() => { document.querySelector('#qz .mqbox').scrollTop = 0; }); await wait(250);
+          ok(await pg.evaluate(() => !document.querySelector('#qz .mqbox').classList.contains('mqtepa') && !document.querySelector('#qz .mqcue').hidden), 'yuqoriga qaytganda soya yo‘qoladi, "Davomi pastda" yana chiqadi'); }
         await pg.setViewportSize({ width: 390, height: 800 }); await wait(400);
         ok(await pg.evaluate(() => !document.querySelector('#qz .mqbox').classList.contains('mqscroll') || document.querySelector('#qz .mqv').getBoundingClientRect().height > 300), 'ekran kattalashganda rasm yana sig‘diriladi');
         const t = och(sv.tok), xs = [0, 1, 2, 3].filter(i => i !== t.c);
