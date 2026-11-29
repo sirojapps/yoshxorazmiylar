@@ -103,7 +103,7 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
 
     console.log('5) Brauzerda haqiqiy dars');
     let chromium = null; try { chromium = require('playwright').chromium; } catch { }
-    if (!chromium || !fs.existsSync(path.join(DIR, 'public', 'darslar', '2A1.html'))) console.log('  (playwright yoki dars fayli yo‘q — brauzer sinovi o‘tkazib yuborildi)');
+    if (!chromium || !fs.existsSync(path.join(DIR, 'public', 'darslar', '2A1.html'))) { console.log('  (playwright yoki dars fayli yo‘q — brauzer sinovi o‘tkazib yuborildi)'); if (process.env.CI) { xato++; console.log('  XATO: CI da brauzer bo‘lishi shart'); } }
     else {
       ok((await (await fetch(B + '/darslar/jv.js')).text()).includes('yx-jv'), '/darslar/jv.js beriladi');
       await ceo('dm.set', { id: '2A1', och: 1 }); 

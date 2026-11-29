@@ -26,6 +26,12 @@ const tayyorDB = f => { const d = new DatabaseSync(f); d.exec('PRAGMA busy_timeo
     ok(MSG.some(m => /kunlik zaxira nusxa 30 soatdan beri/.test(m)), 'zaxira 30 soat eski — xabar keldi');
     const n0 = MSG.length; P.kill(); await wait(500); await start(); await wait(3500); P.kill(); P = null;
     ok(MSG.length === n0, 'qayta ishga tushganda xabar takrorlanmadi');
+    ok(MSG.some(m => /haftalik tekshiruvda oxirgi zaxira nusxa .* ochilmadi/.test(m)), 'haftalik tiklash sinovi: buzuq nusxa — xabar keldi');
+    { // yaroqli nusxa: sinov o'tadi, xabar yo'q
+      const d = new DatabaseSync(path.join(S, 'data', 'yx.db')); d.exec(`VACUUM INTO '${path.join(S, 'backups', 'yx-2026-11-02.db')}'`); d.prepare("DELETE FROM settings WHERE key IN ('zaxira_sinov','kuzat_zaxira_buzuq')").run(); d.close();
+      const n1 = MSG.length; await start(); await wait(4500); P.kill(); P = null; await wait(400);
+      const e = new DatabaseSync(path.join(S, 'data', 'yx.db')); let h = {}; try { h = JSON.parse(e.prepare("SELECT value FROM settings WHERE key='zaxira_sinov'").get()?.value || '{}'); } catch { } e.close();
+      ok(h.ok === true && h.ic === 'ok' && h.fayl === 'yx-2026-11-02.db' && !MSG.slice(n1).some(m => /haftalik/.test(m)), 'haftalik tiklash sinovi: yaroqli nusxa ochildi, butun, xabar yo‘q'); }
 
     console.log('B) Qorovul (yx-kuzat)');
     const ins = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8'); const m = /cat > \/usr\/local\/bin\/yx-kuzat\.new <<'KZT'\n([\s\S]*?)\nKZT\n/.exec(ins);

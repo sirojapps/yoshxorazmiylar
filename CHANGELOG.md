@@ -1,5 +1,12 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — Auditdagi qolgan xavfsizlik ishlari
+- Kirish belgisi (cookie `yx`) bazada faqat `h$`+sha256 ko'rinishida (`tokH`, `sesT`). Mavjud yozuvlar migratsiya `2026-11-30-01-sessiya-xesh` bilan xeshlanadi — odamlar chiqib ketmaydi. Bazadagi xeshni cookie qilib yuborsa kira olmaydi.
+- Umumiy so'rov chegarasi: bitta IP dan daqiqasiga `YX_API_CHEGARA` (3000) /api/ so'rovi, oshsa 429. Faqat nginx orqali kelganlar (X-Real-IP) sanaladi.
+- Haftalik tiklash sinovi `zaxiraSinov()`: oxirgi kunlik nusxa alohida jarayonda ochiladi (integrity_check, jadvallar, o'quvchi/natija soni jonli bilan). Buzuq/keskin kam bo'lsa — CEO'ga Telegram. Natija `settings.zaxira_sinov`.
+- CI: Playwright endi brauzer sinovlaridan OLDIN o'rnatiladi; CI'da brauzer bo'lmasa javoblar.js, ceo-kod.js, xss.js xato beradi (avval jim o'tkazib yuborardi). Yangi: `tekshiruv/sessiya.js` (9).
+- Qilinmadi (sababi bilan): mahalliy zaxiralarni shifrlash — kalit o'sha serverda turadi, foyda bermaydi; serverdan tashqariga ketadigan nusxa shifrlangan. CEO 2FA Telegram ulanmagan bo'lsa so'ralmaydi — ataylab, CEO qulflanib qolmasligi uchun.
+
 ## 30.11.2026 — CEO ma'lumotini bo'laklab yuklash (miqyos, AUDIT Y2 / 4.6 birinchi qismi)
 - O'lchov (102 000 o'quvchi, 204 000 natija): CEO state 50 MB, 5 s, shu paytda BUTUN sayt 4 s kutardi; qolgan hamma kabinet p95 < 0,15 s.
 - Endi `state {bolak:1}` CEO/jamoaga o'quvchi va natija o'rniga versiyalarni beradi; `bolak.st {school_id}` va `bolak.res {test_id}` — bo'laklar. index.html `bolakYig` faqat versiyasi o'zgargan bo'lakni so'raydi va `S.students`/`S.results` ni avvalgidek yig'adi (tartib ham bir xil) — sahifalar o'zgarmadi.

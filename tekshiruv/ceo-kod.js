@@ -45,7 +45,7 @@ let P = null;
     r = await post('login', { phone: '901234567', pin: otaPin }); ok(r.s === 200 && r.yx && !r.j.kod, 'ota-ona kod so‘ralmasdan kiradi');
     fs.writeFileSync(path.join(DIR, 'data', 'ceo-kodsiz'), ''); r = await post('login', { phone: '909999999', pin: PIN }); ok(r.s === 200 && r.yx && !r.j.kod, 'favqulodda fayl bo‘lsa kod so‘ralmaydi'); fs.unlinkSync(path.join(DIR, 'data', 'ceo-kodsiz'));
     let chromium = null; try { chromium = require('playwright').chromium; } catch { }
-    if (!chromium) console.log('  (playwright yo‘q — sahifa sinovi o‘tkazib yuborildi)');
+    if (!chromium) { console.log('  (playwright yo‘q — sahifa sinovi o‘tkazib yuborildi)'); if (process.env.CI) { xato++; console.log('  XATO: CI da brauzer bo‘lishi shart'); } }
     else {
       const br = await chromium.launch(); const pg = await (await br.newContext({ viewport: { width: 390, height: 800 } })).newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
       await pg.goto(B + '/'); await wait(1500);

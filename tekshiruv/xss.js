@@ -13,7 +13,7 @@ const post = async (a, b, ck = '') => { const r = await fetch(B + '/api/' + a, {
 let P = null;
 (async () => {
   let chromium = null; try { chromium = require('playwright').chromium; } catch { }
-  if (!chromium) { console.log('playwright yo‘q — sinov o‘tkazib yuborildi'); process.exit(0); }
+  if (!chromium) { console.log('playwright yo‘q — sinov o‘tkazib yuborildi'); process.exit(process.env.CI ? 1 : 0); }
   try {
     fs.mkdirSync(path.join(DIR, 'public', 'a'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js')); fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(DIR, 'public', 'index.html'));
     execFileSync('tar', ['-xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(DIR, 'public', 'a'), 'k']);

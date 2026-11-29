@@ -27,6 +27,8 @@ jobs:
         run: node --check server.js && node --check test-server.js && bash -n install.sh
       - name: Hech bir funksiya yo'qolmagani (tekshiruv/funksiyalar.js)
         run: node tekshiruv/funksiyalar.js
+      - name: Brauzer (Playwright) — brauzer sinovlaridan OLDIN o'rnatiladi, aks holda ular o'tkazib yuboriladi
+        run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: 7-Zip (zaxira arxivi sinovlari uchun)
         run: sudo apt-get install -y -qq p7zip-full sqlite3
       - name: Rollar huquqi, PIN va darslar ruxsati (tekshiruv/huquq.js)
@@ -35,6 +37,8 @@ jobs:
         run: node --no-warnings tekshiruv/pin-blok.js
       - name: Sinov sayti niqobi — har jadval ro'yxatda, haqiqiy ma'lumot qolmaydi (tekshiruv/niqob.js)
         run: node --no-warnings tekshiruv/niqob.js
+      - name: Kirish belgisi xeshda, so'rov chegarasi (tekshiruv/sessiya.js)
+        run: node --no-warnings tekshiruv/sessiya.js
       - name: Begona saytdan so'rov to'siladi (tekshiruv/origin.js)
         run: node --no-warnings tekshiruv/origin.js
       - name: Yuklama — 30 000 o'quvchi, xato yo'q, javob vaqti chegarada (tekshiruv/yuk.js)
@@ -51,7 +55,6 @@ jobs:
         run: node --no-warnings tekshiruv/javoblar.js
       - name: CEO kirishida Telegram kodi (tekshiruv/ceo-kod.js)
         run: node --no-warnings tekshiruv/ceo-kod.js
-      - run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)
         run: node tekshiruv/google.js
       - name: Zararli matn sahifada skript bo'lib ishlamaydi (tekshiruv/xss.js)

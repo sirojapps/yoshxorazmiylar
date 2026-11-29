@@ -116,6 +116,10 @@ function migrate(id, fn) {
   } catch (e) { db.exec('ROLLBACK'); console.error('Migratsiya bajarilmadi (keyingi ishga tushishda qayta urinadi):', id, e.message); return false; }
 }
 const chg = sql => Number(db.prepare(sql).run().changes);
+// 30.11.2026: bazadagi eski kirish belgilari xeshga o'tkaziladi (odamlar tizimdan chiqib ketmaydi — brauzerdagi belgi o'sha)
+migrate('2026-11-30-01-sessiya-xesh', () => { let n = 0; const h = t => 'h$' + crypto.createHash('sha256').update(String(t)).digest('hex');
+  for (const r of db.prepare("SELECT token FROM sessions WHERE token NOT LIKE 'h$%'").all()) { db.prepare('UPDATE OR IGNORE sessions SET token=? WHERE token=?').run(h(r.token), r.token); n++; }
+  db.prepare("DELETE FROM sessions WHERE token NOT LIKE 'h$%'").run(); return { sessiya: n }; });
 // tug'ilgan yil va manzil endi yig'ilmaydi — avval kiritilganlari ham o'chirilgan (hozir hech qaysi amal ularni yozmaydi)
 migrate('2026-11-17-01-tugilgan-yil-va-manzil', () => ({
   oquvchi: chg("UPDATE students SET birth_year=NULL, address='' WHERE birth_year IS NOT NULL OR address<>''"),
@@ -2714,6 +2718,25 @@ function kuzatTek() {
   try { const f = fs.readdirSync(BACKUPS).filter(x => /^yx-\d{4}-\d{2}-\d{2}\.db$/.test(x)).map(x => fs.statSync(path.join(BACKUPS, x)).mtimeMs);
     if (f.length) { const soat = (Date.now() - Math.max(...f)) / 3600e3;
       if (soat > 26) kuzatXabar('zaxira', `Diqqat: serverdagi kunlik zaxira nusxa ${Math.floor(soat)} soatdan beri olinmagan (odatda har kecha 02:30 da). Bu xabarni dasturchiga (Claude'ga) yuboring.`); } } catch { }
+  try { zaxiraSinov(); } catch (e) { console.error('zaxira sinovi', e.message); }
+}
+// 30.11.2026: HAFTALIK TIKLASH SINOVI. Eng oxirgi kunlik nusxa alohida jarayonda (sayt sekinlashmaydi) ochiladi: butunligi (integrity_check),
+// jadvallari va o'quvchi/natija soni jonli baza bilan solishtiriladi. Nusxa buzuq yoki keskin kam bo'lsa — CEO'ga Telegram xabari.
+// Natija settings.zaxira_sinov da ({at, ok, ...}) — CEO Zaxira sahifasida ko'rsa bo'ladi.
+function zaxiraSinov(majburiy) {
+  let h = {}; try { h = JSON.parse(getSet('zaxira_sinov') || '{}') || {}; } catch { }
+  if (!majburiy && h.at && Date.now() - Date.parse(h.at) < 7 * 864e5) return;
+  const f = fs.readdirSync(BACKUPS).filter(x => /^yx-\d{4}-\d{2}-\d{2}\.db$/.test(x)).sort().pop(); if (!f) return;
+  const jonli = { o: one('SELECT count(*) n FROM students WHERE active=1').n, n: one('SELECT count(*) n FROM results').n };
+  const kod = "const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(process.argv[1],{readOnly:true});const ic=d.prepare('PRAGMA integrity_check').all().map(r=>Object.values(r)[0]).join(';');" +
+    "const t=d.prepare(\"SELECT count(*) n FROM sqlite_master WHERE type='table'\").get().n;const o=d.prepare('SELECT count(*) n FROM students WHERE active=1').get().n;const n=d.prepare('SELECT count(*) n FROM results').get().n;console.log(JSON.stringify({ic,t,o,n}))";
+  require('node:child_process').execFile(process.execPath, ['--no-warnings', '-e', kod, path.join(BACKUPS, f)], { timeout: 10 * 60e3 }, (e, out) => {
+    let r = null; try { r = JSON.parse(String(out).trim()); } catch { }
+    const ok = !e && r && r.ic === 'ok' && r.t >= 20 && r.o >= jonli.o * 0.5 && r.n >= jonli.n * 0.5;
+    const yoz = { at: now(), fayl: f, ok: !!ok, ...(r || {}), jonli };
+    try { runHk("INSERT INTO settings(key,value) VALUES('zaxira_sinov',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(yoz)); } catch { }
+    if (!ok) kuzatXabar('zaxira_buzuq', `Diqqat: haftalik tekshiruvda oxirgi zaxira nusxa (${f}) ${r && r.ic !== 'ok' ? 'buzuq chiqdi' : !r ? 'ochilmadi' : 'jonli bazadan keskin kam (o‘quvchi ' + r.o + ' / ' + jonli.o + ', natija ' + r.n + ' / ' + jonli.n + ')'}. Bu xabarni dasturchiga (Claude'ga) yuboring.`);
+  });
 }
 setTimeout(() => { try { kuzatTek(); } catch { } }, +process.env.YX_KUZAT_MS || 5 * 60e3).unref(); // ishga tushgandan 5 daqiqa keyin, so'ng har 30 daqiqada
 setInterval(() => { try { kuzatTek(); } catch (e) { console.error('kuzatuv', e.message); } }, 30 * 60e3).unref();
@@ -3107,7 +3130,7 @@ A['demo.enter'] = (u, b, req) => {
   need(u.role === 'ceo' && !u._demo); const role = String(b.role || ''); if (!DEMO_ROLES[role]) bad('Noto‘g‘ri rol');
   const D = demoEnsure(), id = D.users[role];
   if (role === 'jamoa' || role === 'sardor') { const p = {}; for (const k of [...PERMS, 'kuzatuvchi']) if (b.perms && b.perms[k]) p[k] = true; if (role === 'sardor') p.sardor = true; if (role === 'jamoa') delete p.sardor; run('UPDATE users SET perms=? WHERE id=?', JSON.stringify(p), id); }
-  run('UPDATE sessions SET as_user=? WHERE token=?', id, cookie(req, 'yx'));
+  run('UPDATE sessions SET as_user=? WHERE token=?', id, sesT(req));
   return { ok: true };
 };
 A['demo.reset'] = u => { need(u.role === 'ceo' && !u._demo); demoWipe(); demoEnsure(); return { ok: true }; };
@@ -3750,7 +3773,7 @@ function readBody(req, limit = 8e6) {
 }
 function sessiyaBer(req, res, u, qoshimcha) {
   const token = crypto.randomBytes(32).toString('hex');
-  run('INSERT INTO sessions(token,user_id,expires,seen) VALUES(?,?,?,?)', token, u.id, new Date(Date.now() + 30 * 864e5).toISOString(), now());
+  run('INSERT INTO sessions(token,user_id,expires,seen) VALUES(?,?,?,?)', tokH(token), u.id, new Date(Date.now() + 30 * 864e5).toISOString(), now());
   run('UPDATE users SET last_login=? WHERE id=?', now(), u.id); run('INSERT OR IGNORE INTO visits(day,user_id) VALUES(?,?)', today(), u.id);
   // Secure: cookie faqat https orqali yuboriladi. Proksi sarlavhasiga bog'liq emas — faqat shu kompyuterning o'zida (localhost) sinashda qo'yilmaydi
   const secure = isHttps(req) || !isLocal(req) ? '; Secure' : '';
@@ -3767,11 +3790,14 @@ function send(res, code, obj, headers = {}) {
   }
   out(body, headers);
 }
+// 30.11.2026: kirish belgisi (cookie) bazada faqat xesh ko'rinishida saqlanadi — baza nusxasi qo'lga tushsa ham undan hech kimning nomidan kirib bo'lmaydi
+const tokH = t => t ? 'h$' + crypto.createHash('sha256').update(String(t)).digest('hex') : '';
+const sesT = req => tokH(cookie(req, 'yx'));
 function cookie(req, n) { const m = (req.headers.cookie || '').match(new RegExp('(?:^|; )' + n + '=([^;]+)')); return m ? m[1] : ''; }
 const IDLE_MS = 32 * 60e3;
 function userOf(req) {
-  const t = cookie(req, 'yx'); if (!t) return null;
-  const s = one('SELECT * FROM sessions WHERE token=?', t); if (!s || s.expires < now()) return null;
+  const t = sesT(req); if (!t) return null;
+  const s = one('SELECT * FROM sessions WHERE token=?', t); if (!s || s.expires < now()) return null; // eski (xeshsiz) yozuvlar ishga tushishda xeshlanadi (migratsiya 2026-11-30-01)
   // 30 daqiqa hech narsa bosilmasa — kirish yopiladi (sahifa o'zi 30 daqiqada chiqaradi, server 2 daqiqa zaxira bilan tekshiradi).
   // Har daqiqadagi fon yangilanishi (X-Yx-Bg) harakat hisoblanmaydi.
   const t0 = Date.now(), seen = s.seen ? Date.parse(s.seen) : 0;
@@ -3790,7 +3816,7 @@ const LIVE = new Map(); // user_id → Set({res, tok})
 // (oxirgi sahifasi yopilgan vaqt; u yozilmagan eski hisoblarda oxirgi kirish vaqti).
 const saytda = x => LIVE.has(x.id) ? { onl: 1 } : { chiqdi: [x.chiqdi, x.last_login].filter(Boolean).sort().pop() || '' };
 function liveOpen(req, res, u) {
-  const uid = u._real || u.id, tok = cookie(req, 'yx');
+  const uid = u._real || u.id, tok = sesT(req);
   let set = LIVE.get(uid); if (!set) LIVE.set(uid, set = new Set());
   if (set.size >= 12) { const old = set.values().next().value; set.delete(old); try { old.res.end(); } catch { } } // bir odamda juda ko'p ochiq sahifa — eng eskisi yopiladi
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no', ...SEC });
@@ -4096,6 +4122,12 @@ function darsYopiq(g) {
 <div style="font-size:21px;font-weight:800;margin-bottom:10px">${m[0]}</div><div style="font-size:16px;line-height:1.5;margin-bottom:18px">${m[1]}</div>
 <a href="/" target="_top" style="display:inline-block;padding:12px 22px;border-radius:14px;background:linear-gradient(180deg,#2f7bff,#1d4ed8);color:#fff;font-weight:700;text-decoration:none">Bosh sahifa</a></div></body></html>`;
 }
+const API_N = new Map(), API_MAX = +process.env.YX_API_CHEGARA || 3000; let apiDaq = 0;
+function apiKop(req, ip) {
+  if (!req.headers['x-real-ip']) return false; // nginx orqali kelmagan (shu kompyuterning o'zi: sinov va xizmat dasturlari)
+  const d = Math.floor(Date.now() / 60e3); if (d !== apiDaq) { apiDaq = d; API_N.clear(); }
+  const n = (API_N.get(ip) || 0) + 1; API_N.set(ip, n); return n > API_MAX;
+}
 function begonaSayt(req) {
   const o = req.headers.origin, host = String(req.headers.host || '').toLowerCase();
   if (o) { if (o === 'null') return true; try { return new URL(o).host.toLowerCase() !== host; } catch { return true; } }
@@ -4110,6 +4142,9 @@ const server = http.createServer(async (req, res) => {
     if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=15552000'); // brauzer 180 kun faqat https bilan ochadi
     // 2.5 (30.11.2026): o'zgartiradigan so'rov (POST) faqat shu saytning o'z sahifasidan qabul qilinadi. Boshqa sayt (sinov sayti ham)
     // foydalanuvchi brauzeri orqali uning nomidan amal bajara olmaydi. Brauzer Origin / Sec-Fetch-Site sarlavhasini o'zi qo'yadi, sayt soxtalay olmaydi.
+    // 30.11.2026: umumiy so'rov chegarasi — bitta manzildan (IP) daqiqasiga YX_API_CHEGARA (3000) dan ortiq /api/ so'rovi bo'lsa, qolgani 429.
+    // Butun maktab bitta IP orqali chiqsa ham (30–40 bola) bemalol yetadi; faqat sayt ustidan "so'rov bo'roni"ni to'xtatadi.
+    if (url.pathname.startsWith('/api/') && apiKop(req, ip)) return send(res, 429, { error: 'Juda ko‘p so‘rov. Bir daqiqadan keyin urinib ko‘ring.' });
     if (url.pathname.startsWith('/api/') && req.method !== 'GET' && req.method !== 'HEAD' && begonaSayt(req)) return send(res, 403, { error: 'Bu so‘rov boshqa saytdan yuborilgan — bajarilmadi' });
     if (url.pathname === '/api/login' && req.method === 'POST') {
       if (failBlocked(ip)) return send(res, 429, { error: 'Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring.' });
@@ -4172,7 +4207,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/robots.txt') { res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', ...SEC }); return res.end(robotsTxt()); }
     if (url.pathname === '/sitemap.xml') { res.writeHead(200, { 'Content-Type': 'application/xml; charset=utf-8', ...SEC }); return res.end('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://yoshxorazmiylar.uz/</loc></url></urlset>\n'); }
     if (url.pathname === '/googlea6059590c58b5b1a.html') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', ...SEC }); return res.end('google-site-verification: googlea6059590c58b5b1a.html'); }
-    if (url.pathname === '/api/logout') { run('DELETE FROM sessions WHERE token=?', cookie(req, 'yx')); return send(res, 200, { ok: true }, { 'Set-Cookie': 'yx=; Path=/; Max-Age=0' }); }
+    if (url.pathname === '/api/logout') { run('DELETE FROM sessions WHERE token=?', sesT(req)); return send(res, 200, { ok: true }, { 'Set-Cookie': 'yx=; Path=/; Max-Age=0' }); }
     if (url.pathname === '/api/verify') { if (failBlocked('vf:' + ip)) return send(res, 429, { error: 'Juda ko‘p so‘rov. Keyinroq urinib ko‘ring.' }); failBump('vf:' + ip, 60); return send(res, 200, verifyCert(url.searchParams.get('c'))); }
     if (url.pathname === '/api/ver') return send(res, 200, { v: siteVersion() }); // sahifa yangilanganini bilish uchun
     const phm = url.pathname.match(/^\/ph\/s\/(\d+)$/);
@@ -4185,7 +4220,7 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) {
       const u = userOf(req); if (!u) return send(res, 401, { error: 'Qaytadan kiring' });
       if (url.pathname === '/api/ping') return send(res, 200, { ok: true }); // odam sahifada nimadir bosdi — "oxirgi harakat" yangilanadi
-      if (url.pathname === '/api/demo.exit' && req.method === 'POST') { run('UPDATE sessions SET as_user=NULL WHERE token=?', cookie(req, 'yx')); return send(res, 200, { ok: true }); }
+      if (url.pathname === '/api/demo.exit' && req.method === 'POST') { run('UPDATE sessions SET as_user=NULL WHERE token=?', sesT(req)); return send(res, 200, { ok: true }); }
       if (url.pathname === '/api/state') {
         let sb = {}; try { sb = JSON.parse(await readBody(req) || '{}') || {}; } catch { }
         const v = stateVer(u);
@@ -4200,7 +4235,7 @@ const server = http.createServer(async (req, res) => {
         if (u.pass && !passOk(String(b.old || '').slice(0, 128), u.pass)) { failBump('pw:' + u.id, 5); bad('Hozirgi parol noto‘g‘ri'); }
         const w = passWeak(b.yangi); if (w) bad(w);
         run('UPDATE users SET pass=? WHERE id=?', passHash(String(b.yangi)), u.id);
-        run('DELETE FROM sessions WHERE user_id=? AND token<>?', u.id, cookie(req, 'yx')); // boshqa qurilmalardagi kirishlar yopiladi
+        run('DELETE FROM sessions WHERE user_id=? AND token<>?', u.id, sesT(req)); // boshqa qurilmalardagi kirishlar yopiladi
         log(u.id, u.pass ? 'parol.almashtirish' : 'parol.ornatish', {});
         return send(res, 200, { ok: true });
       }
@@ -4240,7 +4275,7 @@ const server = http.createServer(async (req, res) => {
       let b; try { b = JSON.parse(await readBody(req) || '{}'); } catch { bad('Noto‘g‘ri so‘rov'); }
       if (!b || typeof b !== 'object' || Array.isArray(b)) b = {};
       const w0 = WRITES, out = (await fn(u, b, req)) || {};
-      if (WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, cookie(req, 'yx')); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
+      if (WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
       return send(res, 200, out);
     }
     if (url.pathname === '/darslar/jv.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === JV_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(JV_JS); } // javoblar daftari (dars sahifasiga ulanadi)
