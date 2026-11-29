@@ -25,8 +25,14 @@ jobs:
         with: { node-version: 22 }
       - name: Yozuv xatosi yo'qligi
         run: node --check server.js && node --check test-server.js && bash -n install.sh
+      - name: Hech bir funksiya yo'qolmagani (tekshiruv/funksiyalar.js)
+        run: node tekshiruv/funksiyalar.js
+      - name: 7-Zip (zaxira arxivi sinovlari uchun)
+        run: sudo apt-get install -y -qq p7zip-full
       - name: Rollar huquqi, PIN va darslar ruxsati (tekshiruv/huquq.js)
         run: node --no-warnings tekshiruv/huquq.js
+      - name: Tashqi zaxira — arxiv ochiladi va undan sayt tiklanadi (tekshiruv/zaxira.js)
+        run: node --no-warnings tekshiruv/zaxira.js
       - run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)
         run: node tekshiruv/google.js

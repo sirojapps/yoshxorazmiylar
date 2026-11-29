@@ -1950,6 +1950,7 @@ function zaxiraEslat() {
   if (process.env.YX_TEST === '1') return;
   const y = getSet('zaxira_yuklab'), e = getSet('zaxira_eslatma');
   if (y && Date.now() - Date.parse(y) < ZX_ESKI) return;
+  { let h = {}; try { h = JSON.parse(getSet('zaxira_tashqi') || '{}') || {}; } catch { } if (h.ok_at && Date.now() - Date.parse(h.ok_at) < 3 * 864e5) return; } // har kecha Telegramga nusxa ketyapti — eslatma shart emas
   if (e && Date.now() - Date.parse(e) < 7 * 864e5) return;
   const c = ceoRow(); if (!c) return;
   setSet('zaxira_eslatma', now());
@@ -2557,10 +2558,10 @@ try { if (getSet('cert_body') === '{tuman} {maktab}-maktabning {sinf} sinf o‘q
 const certTexts = () => Object.fromEntries(Object.keys(CERT_DEF).map(k => [k, getSet(k) || CERT_DEF[k]]));
 
 // ---- Zaxira nusxalar: ro'yxat, tekshirish (haqiqatan tiklasa bo'ladimi), tiklash ----
-async function zipEnc(out, files, pw) { // 7-Zip: AES-256 parolli ZIP (telefonda ZArchiver, RAR, 7-Zip ochadi)
+async function zipEnc(out, files, pw, extra = []) { // 7-Zip: AES-256 parolli ZIP (telefonda ZArchiver, RAR, 7-Zip ochadi)
   const { execFile } = require('node:child_process');
   for (const bin of ['7z', '7zz', '7za']) {
-    const e = await new Promise(ok => execFile(bin, ['a', '-tzip', '-mem=AES256', '-mx=5', '-p' + pw, '-bso0', '-bsp0', out, ...[].concat(files)], { timeout: 120e3 }, ok));
+    const e = await new Promise(ok => execFile(bin, ['a', '-tzip', '-mem=AES256', '-mx=5', '-p' + pw, '-bso0', '-bsp0', ...extra, out, ...[].concat(files)], { timeout: 300e3 }, ok));
     if (!e) return; if (e.code !== 'ENOENT') throw new HttpErr(500, 'Arxivlashda xato. Birozdan keyin qayta urinib ko‘ring');
   }
   throw new HttpErr(500, 'Serverda 7-Zip o‘rnatilmagan — parolli nusxa tayyorlab bo‘lmadi');
@@ -2580,11 +2581,96 @@ function bkCheck(f) {
   } catch (e) { return { ok: false }; } finally { try { d && d.close(); } catch { } }
 }
 const bkFind = f => bkFiles().find(x => x.f === f) || bad('Nusxa topilmadi');
+// ---- TASHQI ZAXIRA (29.11.2026, AUDIT.md C1): kunlik nusxa shu serverning o'zida turadi — server yo'qolsa u ham yo'qoladi.
+// Shuning uchun har kecha (Toshkent 02:00–06:00) butun baza + PIN kaliti parolli (AES-256) ZIP qilinib, CEO'ning Telegramiga yuboriladi.
+// Parolni CEO "Zaxira nusxa" sahifasida bir marta o'rnatadi. U bazada EMAS, alohida faylda (data/zaxira-parol, faqat sayt o'qiydi):
+// baza nusxalariga va sinov saytiga tushmaydi. Parolsiz arxivni hech kim (Telegram ham) ocha olmaydi.
+// Telegram bot orqali bitta fayl 50 MB gacha — arxiv kattaroq bo'lsa 45 MB li qismlarga bo'linadi (.zip.001, .zip.002 …).
+// Sinov saytida ishlamaydi. Yuborishdan oldin nusxa ochib tekshiriladi (integrity_check) — buzuq nusxa yuborilmaydi.
+const TZ_FILE = path.join(DATA, 'zaxira-parol');
+const tzParol = () => { try { return fs.readFileSync(TZ_FILE, 'utf8').replace(/\r?\n$/, ''); } catch { return ''; } };
+const tzHolat = () => { let h = {}; try { h = JSON.parse(getSet('zaxira_tashqi') || '{}') || {}; } catch { } return h; };
+const tzChats = () => chatsOfPhone(phone9(getSet('ceo_phone')) || phone9(ceoRow()?.phone));
+const tzInfo = () => { const h = tzHolat(); return { yoqilgan: !!tzParol(), bot: !!getSet('bot_token'), chat: tzChats().length > 0, ok_at: h.ok_at || '', hajm: h.hajm || 0, qism: h.qism || 0, xato: h.xato || '', xato_at: h.xato_at || '' }; };
+async function tzYubor(chat, file, caption) { // bitta faylni Telegramga; 3 martagacha urinadi
+  const token = getSet('bot_token'); let oxirgi = 'Telegram javob bermadi';
+  for (let i = 0; i < 3; i++) {
+    try {
+      const fd = new FormData(); fd.append('chat_id', String(chat)); fd.append('caption', caption); fd.append('disable_content_type_detection', 'true');
+      fd.append('document', new Blob([fs.readFileSync(file)], { type: 'application/octet-stream' }), path.basename(file));
+      const r = await fetch(`${TG_API}/bot${token}/sendDocument`, { method: 'POST', body: fd, signal: AbortSignal.timeout(300e3) }); const j = await r.json().catch(() => null);
+      if (j && j.ok) return; oxirgi = 'Telegram qabul qilmadi' + (j && j.description ? ' (' + j.description + ')' : ' (' + r.status + ')');
+    } catch (e) { oxirgi = 'Telegram bilan aloqa yo‘q'; }
+    await sleep(5000 * (i + 1));
+  }
+  throw new Error(oxirgi);
+}
+let tzBand = false;
+async function tashqiZaxira() {
+  if (process.env.YX_TEST === '1') return { ok: false, xato: 'Sinov saytida tashqi zaxira ishlamaydi' };
+  if (tzBand) return { ok: false, xato: 'Nusxa hozir tayyorlanmoqda' };
+  tzBand = true; let dir = '';
+  const yoz = o => { const h = { ...tzHolat(), ...o }; setSet('zaxira_tashqi', JSON.stringify(h)); return h; };
+  try {
+    const pw = tzParol(); if (!pw) throw new Error('Zaxira paroli o‘rnatilmagan');
+    if (!getSet('bot_token')) throw new Error('Telegram bot ulanmagan');
+    const chats = tzChats(); if (!chats.length) throw new Error('CEO Telegram botga ulanmagan (botga kirib, raqamingizni yuboring)');
+    const name = `yx-zaxira-${new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10)}`; dir = fs.mkdtempSync(path.join(DATA, 'tz-'));
+    const f = path.join(dir, name + '.db'), z = path.join(dir, name + '.zip');
+    db.exec(`VACUUM INTO '${f.replace(/'/g, "''")}'`);
+    let c; { const d = new DatabaseSync(f); try { d.exec('DELETE FROM sessions; VACUUM;'); // kirish belgilari nusxaga kirmaydi
+      const r = d.prepare('PRAGMA integrity_check').get(); if (Object.values(r || {})[0] !== 'ok') throw new Error('Nusxa buzuq chiqdi (integrity_check) — yuborilmadi'); c = countsOf(d); } finally { d.close(); } }
+    const kf = path.join(dir, 'pin-kalit'), rf = path.join(dir, 'oqing.txt');
+    fs.writeFileSync(kf, PIN_KEY.toString('hex') + '\n', { mode: 0o600 });
+    fs.writeFileSync(rf, `Yosh Xorazmiylar — avtomatik zaxira nusxa (${name}).\r\n\r\n${name}.db — butun baza.\r\npin-kalit — PIN kodlar kaliti. Bazani yangi serverga tiklaganda bu faylni ham data/pin-kalit qilib qo'ying,\r\naks holda hech kimning PIN'i ishlamaydi. Bu faylni hech kimga bermang.\r\nArxiv bir necha qism bo'lsa (.zip.001, .zip.002 …) — hammasini bitta papkaga yuklab, .001 ni oching.\r\n`);
+    await zipEnc(z, [f, kf, rf], pw, ['-v' + (process.env.YX_TZ_QISM || '45m')]); // YX_TZ_QISM — faqat sinov uchun (kichik qismlar)
+    let parts = fs.readdirSync(dir).filter(x => x.startsWith(name + '.zip')).sort();
+    if (parts.length === 1 && parts[0] !== name + '.zip') { fs.renameSync(path.join(dir, parts[0]), z); parts = [name + '.zip']; }
+    if (!parts.length) throw new Error('Arxiv tayyorlanmadi');
+    const hajm = parts.reduce((s, x) => s + fs.statSync(path.join(dir, x)).size, 0);
+    const izoh = `Zaxira nusxa · ${name.slice(-10)}\n${c.schools} maktab · ${c.students} o‘quvchi · ${c.results} natija\nNusxa tekshirildi: butun. Zaxira parolingiz bilan ochiladi.`;
+    for (const chat of chats) for (let i = 0; i < parts.length; i++) await tzYubor(chat, path.join(dir, parts[i]), parts.length > 1 ? `${izoh}\n${i + 1}-qism (${parts.length} tadan)` : izoh);
+    yoz({ ok_at: now(), hajm, qism: parts.length, xato: '', xato_at: '', urinish: now() });
+    return { ok: true, hajm, qism: parts.length };
+  } catch (e) {
+    const xato = e instanceof HttpErr || e instanceof Error ? String(e.message).slice(0, 200) : 'Noma’lum xato';
+    console.error('tashqi zaxira:', xato); yoz({ xato, xato_at: now(), urinish: now() });
+    return { ok: false, xato };
+  } finally { tzBand = false; if (dir) fs.rmSync(dir, { recursive: true, force: true }); }
+}
+// Har 10 daqiqada: Toshkent vaqti bilan 02:00–06:00 oralig'ida va oxirgi muvaffaqiyatli nusxa 20 soatdan eski bo'lsa — yuboriladi.
+// Xato bo'lsa bir soatdan keyin qayta urinadi (bir kechada ko'pi bilan 4 marta); hammasi o'tmasa CEO'ga Telegram xabari boradi (kuniga bir marta).
+// Server kechasi o'chiq bo'lgan bo'lsa (oxirgi nusxa 48 soatdan eski) — kunduzi ham yuboradi.
+function tzTek() {
+  if (process.env.YX_TEST === '1' || process.env.NO_BOT === '1' || !tzParol()) return;
+  const h = tzHolat(), t = Date.now(), soat = new Date(t + 5 * 3600e3).getUTCHours();
+  const okYosh = h.ok_at ? t - Date.parse(h.ok_at) : Infinity, urYosh = h.urinish ? t - Date.parse(h.urinish) : Infinity;
+  if (okYosh < 20 * 3600e3 || urYosh < 3600e3) return;
+  if (!(soat >= 2 && soat < 6) && okYosh < 48 * 3600e3) return;
+  tashqiZaxira().then(r => {
+    if (r.ok) return;
+    const e = getSet('zaxira_tashqi_eslatma'); if (e && Date.now() - Date.parse(e) < 20 * 3600e3) return;
+    const c = ceoRow(); if (!c) return; setSet('zaxira_tashqi_eslatma', now());
+    notifyUsers([c.id], `Diqqat: bugungi zaxira nusxa Telegramga yuborilmadi. Sabab: ${r.xato}. ${siteUrl()} → Zaxira nusxa sahifasini oching.`);
+  }).catch(e => console.error('tashqi zaxira', e));
+}
+setInterval(() => { try { tzTek(); } catch (e) { console.error('tashqi zaxira', e.message); } }, 10 * 60e3).unref();
+A['backup.tashqi'] = async (u, b) => {
+  need(u.role === 'ceo', 'Zaxira nusxani faqat CEO boshqaradi');
+  if (process.env.YX_TEST === '1') bad('Sinov saytida tashqi zaxira ishlamaydi');
+  if (b.pw != null) { // parolni o'rnatish yoki almashtirish
+    const pw = String(b.pw); if (pw.length < 8 || pw.length > 128) bad('Parol kamida 8 belgidan iborat bo‘lsin'); if (/[\r\n]/.test(pw)) bad('Parolda bunday belgi bo‘lmasin');
+    fs.writeFileSync(TZ_FILE, pw + '\n', { mode: 0o600 }); fs.chmodSync(TZ_FILE, 0o600);
+    log(u.id, 'zaxira.tashqi_parol', {});
+  } else if (b.ochir) { try { fs.unlinkSync(TZ_FILE); } catch { } log(u.id, 'zaxira.tashqi_ochirish', {}); }
+  if (b.hozir) { const r = await tashqiZaxira(); if (!r.ok) bad(r.xato); log(u.id, 'zaxira.tashqi_yuborish', { hajm: r.hajm, qism: r.qism }); }
+  return { tashqi: tzInfo() };
+};
 A['backup.list'] = u => {
   need(u.role === 'ceo', 'Zaxira nusxalarni faqat CEO ko‘radi');
   const tk = new Set(all("SELECT detail FROM audit WHERE action IN ('zaxira.tiklash','zaxira.tiklandi')").map(r => { try { return JSON.parse(r.detail).safety; } catch { return ''; } }));
   const l = bkFiles().map(x => x.safety ? { ...x, tiklash: tk.has(x.f) } : x), last = l.find(x => !x.safety);
-  return { list: l, last: last ? { ...last, ...bkCheck(last.f) } : null, live: countsOf(db), restored: getSet('restored'), yuklab: getSet('zaxira_yuklab') };
+  return { list: l, last: last ? { ...last, ...bkCheck(last.f) } : null, live: countsOf(db), restored: getSet('restored'), yuklab: getSet('zaxira_yuklab'), tashqi: tzInfo() };
 };
 A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f), ...bkCheck(b.f) }; };
 A['backup.restore'] = (u, b) => {

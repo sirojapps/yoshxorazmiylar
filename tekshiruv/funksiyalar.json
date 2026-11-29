@@ -8,6 +8,7 @@
   "backup.check",
   "backup.list",
   "backup.restore",
+  "backup.tashqi",
   "bank.build",
   "bank.delete",
   "bank.get",

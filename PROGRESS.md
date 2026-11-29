@@ -5,9 +5,9 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 
 ## Hozirgi holat (29.11.2026)
 
-- **1-bosqich tugadi.** Sayt kodi o'zgarmagan.
-- **Keyingi qadam:** Siroj qaysi bosqichdan boshlashni aytishi **kutilmoqda**. "Qil" bo'lmaguncha 2-bosqich boshlanmaydi.
-- Bu hujjatlar `professional/1-bosqich-audit` branchida; birinchi "qil" bilan `main` ga qo'shiladi. Nusxasi: loyiha fayllarida `professional/`.
+- 1-bosqich tugadi. Siroj 29.11 21:30 (Toshkent) tartibni tasdiqladi: **1) tashqi zaxira → 2) har javobni serverda saqlash (5-bosqich) → 3) dars dvigateli (6-bosqich)**; qolgani keyin.
+- **2.1 tashqi zaxira** yozildi va sinovdan o'tdi. Keyingi qadam: Siroj saytda parol o'rnatadi → Telegramga nusxa kelganini tasdiqlaydi.
+- Undan keyin: 2.2 (yangilanish) kichik ish, so'ng 5-bosqich. Har biri alohida "qil".
 
 ## 1-bosqich — Audit
 
@@ -28,7 +28,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 
 | # | Vazifa | Holat |
 |---|---|---|
-| 2.1 | Tashqi shifrlangan zaxira | Kutilmoqda — Siroj "qil" + qayerga saqlash qarori |
+| 2.1 | Tashqi shifrlangan zaxira (Telegramga, har kecha) | Testdan o'tgan (mahalliy: `tekshiruv/zaxira.js` 29 tekshiruv, `huquq.js` 7 350). Haqiqiy saytda: Siroj parol o'rnatib, birinchi nusxa kelganini tasdiqlashi **kutilmoqda** |
 | 2.2 | Yangilanish: commit solishtirish, qayta urinish, xabar | Bajarilmagan |
 | 2.3 | PIN urinish hisobi bazada | Bajarilmagan |
 | 2.4 | CEO 2FA | Bajarilmagan |
@@ -50,3 +50,4 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 ## Ish jurnali
 
 - **29.11.2026** — 1-bosqich. Kod `1642a9d` o'rganildi; `huquq.js` va `yuk.js` ishga tushirildi; `AUDIT.md`, `MASTER_PLAN.md`, `PROGRESS.md`, `tekshiruv/funksiyalar.*` yozildi. Sayt kodi va baza o'zgarmadi.
+- **29.11.2026 (2)** — 2.1 tashqi zaxira: `server.js` (`tashqiZaxira`, `backup.tashqi`), `k/ceo.html` v154, `tekshiruv/zaxira.js`, CI ga `funksiyalar.js` + `zaxira.js` + 7-Zip. Tafsilot `CHANGELOG.md`.
