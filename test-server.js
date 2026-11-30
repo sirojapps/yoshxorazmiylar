@@ -3692,9 +3692,12 @@ const kxTavsiya = P => {
     if (ild !== k) qosh(ild, 'oldingi', k);
     qosh(k, 'takrorlash', null);
   }
-  for (const [k, h] of P.H) if (h === 'organmoqda') qosh(k, 'mashq', null);
+  for (const [k, h] of P.H) if (h === 'organmoqda' && P.g.get(k).sok < KP_OK * P.g.get(k).son) qosh(k, 'mashq', null); // hammasini to'g'ri yechgan, faqat hali bir kunda — tavsiya berilmaydi
   return out;
 };
+// Ota-ona kabineti uchun qisqa ko'rinish: nechta ko'nikma qaysi holatda va eng ko'pi 3 ta tavsiya (javobi yo'q bolada null).
+const kxQisqa = sid => { const P = kxPasport(sid); if (!P.g.size) return null; const son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 }; for (const h of P.H.values()) son[h]++;
+  return { son, tavsiya: kxTavsiya(P).map(t => ({ nom: t.nom, tur: t.tur, togri: t.togri, jami: t.jami, darslar: t.darslar.map(d => d.nom).slice(0, 2) })) }; };
 A['pasport.get'] = (u, b) => { // ko'radi: ota-ona o'z farzandini, sinf rahbari o'z sinfini, direktor o'z maktabini, jamoa hammani (jv.xulosa kabi)
   const sid = +b.student_id; need(sid > 0 && jvKora(u, sid));
   const P = kxPasport(sid), son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 };
@@ -3744,7 +3747,7 @@ A['ota.get'] = u => {
         avg: all1.length ? Math.round(all1.reduce((x, y) => x + y, 0) / all1.length) : null });
     }
     return { id: s.id, name: s.name, jins: s.jins === 'a' || s.jins === 'e' ? s.jins : '', pat: s.patronymic || '', cls: s.cls, grade: s.grade, maktab: mkNumQ(s.num),
-      ustoz: { name: (t && t.name) || s.teacher_name || '', jins: t && (t.jins === 'a' || t.jins === 'e') ? t.jins : '' }, yol, tests, qiyin };
+      ustoz: { name: (t && t.name) || s.teacher_name || '', jins: t && (t.jins === 'a' || t.jins === 'e') ? t.jins : '' }, yol, tests, qiyin, kp: kxQisqa(s.id) };
   }).filter(Boolean);
   return { me: { name: u.name || '', phone: u.phone || '' }, kids };
 };

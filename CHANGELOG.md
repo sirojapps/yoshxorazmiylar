@@ -8,7 +8,8 @@
 - **Javoblar daftari**: ikki yangi bo'sh ustun — `konikma`, `majburiy` (faqat yangi javoblarga yoziladi). Eski yozuvlar o'zgarmaydi; ularning ko'nikmasi o'qishda qolip nomidan olinadi, noaniq bo'lsa taxmin qilinmaydi. **Asosiy saytga chiqarilganda haqiqiy bazaga shu ikki ustun qo'shiladi** (ma'lumot o'zgarmaydi).
 - **Bilim pasporti** (`pasport.get`): har ko'nikma uchun holat — egallagan / o'rganmoqda / qiynalmoqda / ma'lumot yetarli emas. Dalil faqat birinchi urinishdagi javoblar. 5 tadan kam javobda foiz yo'q; bir kunlik natija "egallagan" emas; darsni tugatish ko'nikmani egallash deb hisoblanmaydi. Chegaralar (`KP_*`) pedagogik tasdiqni kutadi.
 - **Individual tavsiya**: qiynalayotgan ko'nikma uchun shu ko'nikmani o'rgatadigan dars; avval o'zi ham qiynalayotgan oldingi ko'nikma. Eng ko'pi 3 ta.
-- Sinov: `tekshiruv/pasport.js` (35 tekshiruv; 61 darsning har biri 10 savol beradi), CI ga qo'shildi. Ko'rinishi (kabinetlarda) — keyingi ish.
+- **Ota-ona kabineti** (`k/ota.html` v16, `ota.get`.kp): "Bilim pasporti" qutisi — nechta ko'nikma egallangan / o'rganilmoqda / qiynalmoqda, eng ko'pi 3 ta tavsiya (ko'nikma, oxirgi javoblar, qaysi dars).
+- Sinov: `tekshiruv/pasport.js` (37 tekshiruv; 61 darsning har biri 10 savol beradi), CI ga qo'shildi. Ustoz va direktor kabinetida ko'rinishi — keyingi ish.
 
 ## 30.11.2026 — Yagona mavzu identifikatori: 8 dars test mavzusiga bog'landi
 - Siroj 30.11 11:27: nomi va matematik mazmuni to'liq mos darslarni bog'lash, qolganini o'zboshimchalik bilan bog'lamaslik; kelajakda barcha darslar, misollar, testlar va bilim pasporti yagona mavzu identifikatoriga bog'lansin, eski kodlar va tarixiy natijalar saqlansin.
