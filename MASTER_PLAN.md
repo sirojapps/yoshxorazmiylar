@@ -83,7 +83,7 @@ Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur ker
 
 | Bosqich | Nima |
 |---|---|
-| 5.2 | Ball, medal va dars tugallanganini serverda hisoblash. Eski ballar kamaymaydi |
+| 5.2 | Ball, medal va dars tugallanganini serverda hisoblash. Eski ballar kamaymaydi. **30.11: o‘quv yo‘li bali, yulduz va test belgisi serverda (sinov saytida); qolgani: dars/mashq dalili va Kelajak matematikasi medallari** |
 | 6.7 | Bazadagi savollarga ovoz |
 | 7 | Diagnostika, bilim pasporti, individual yo‘l. Yetarli ma’lumot bo‘lmasa foiz ko‘rsatilmaydi |
 | 3 | Kirish telefon bo‘yicha, raqamlangan migratsiyalar, bog‘lanishlar va indekslar, zaxira qoidalari |

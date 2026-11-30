@@ -58,6 +58,8 @@ jobs:
         run: node --no-warnings tekshiruv/mq.js
       - name: Ko'nikmalar xaritasi, dars testi qoidalari, bilim pasporti, tavsiya (tekshiruv/pasport.js)
         run: node --no-warnings tekshiruv/pasport.js
+      - name: O'quv yo'li bali serverda (tekshiruv/yol.js)
+        run: node --no-warnings tekshiruv/yol.js
       - name: CEO kirishida Telegram kodi (tekshiruv/ceo-kod.js)
         run: node --no-warnings tekshiruv/ceo-kod.js
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)

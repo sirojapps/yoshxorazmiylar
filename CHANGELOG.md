@@ -1,5 +1,14 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — O'quv yo'li bali serverda (5.2, ikkinchi bo'lak)
+
+- Ball, yulduz va tugagan mavzular sonini endi SERVER hisoblaydi (`yolHisob`); bola sahifasi (`k/yol`) faqat voqeani aytadi va server javobini ko'rsatadi. Brauzer yuborgan tayyor ball ishlatilmaydi.
+- Qoida o'zgarmadi: dars 20 %, mashq 50 %, test 30 %; test 10 tadan 8 ta to'g'ri bo'lsa o'tgan.
+- Tarix kamaymaydi (`yolBirlash`): belgilangan dars/mashq/test, eng yaxshi test natijasi, shug'ullangan kunlar va ball eski qurilma eski holat yuborsa ham saqlanadi.
+- Test belgisi javoblar daftaridagi dalildan ham olinadi (brauzer aytmagan bo'lsa ham). O'qish (`yol.get`) bazaga yozmaydi.
+- Qolgan: "dars ko'rildi" va "mashq tugadi" belgisini hali sahifa aytadi (serverda to'liq dalili yo'q); "Kelajak matematikasi" medallari (`kj_prog`) avvalgidek.
+- Tekshiruv: `tekshiruv/yol.js` (17 ta). Bola kabineti versiyasi 28.
+
 ## 30.11.2026 — O'quv natijasi serverda (5.2, birinchi bo'lak)
 
 - `natija.get` (`kxNatija`): dars testlari va shug'ullangan kunlar javoblar daftaridan hisoblanadi (nechta test oxirigacha yechilgan, eng yaxshi natija, majburiy qismi, ketma-ket kunlar). Brauzer yuborgan holatga tayanmaydi. Chala test sanalmaydi. Ko'rinishi yo'q: faqat hisob va API.
