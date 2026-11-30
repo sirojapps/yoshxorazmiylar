@@ -1,5 +1,13 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — Yagona mavzu identifikatori: 8 dars test mavzusiga bog'landi
+- Siroj 30.11 11:27: nomi va matematik mazmuni to'liq mos darslarni bog'lash, qolganini o'zboshimchalik bilan bog'lamaslik; kelajakda barcha darslar, misollar, testlar va bilim pasporti yagona mavzu identifikatoriga bog'lansin, eski kodlar va tarixiy natijalar saqlansin.
+- Yagona mavzu identifikatori = mavzular daraxtidagi kod (`PB_TOPICS`; test tuzish va savollar bazasi shu kod bilan). 2-sinfda dars kodi shu kodning o'zi. server.js: `DARS_MAVZU` (3–4-sinf darsi → mavzu) va `darsMavzu(kod)`.
+- Bog'landi (8): 3r3 → 3G1, 3m6 → 3C12, 3m8 → 3C3, 3m8b → 3C4, 3m13 → 3E2, 3m14 → 3G3, 4m9 → 4C5, 4m13 → 4B1. Taklifdagi 11 tadan 3 tasi qayta tekshiruvda to'liq mos chiqmadi va bog'lanmadi: 3r2 (dars ustunda qo'shish va ayirishni ham takrorlaydi, 3A1 esa faqat o'qish, yozish, xona birliklari), 3r4 (dars bo'lish, amallar tartibi va "marta"ni ham takrorlaydi, 3C1 — ko'paytirish jadvali), 3r8 (darsda faqat soat va minut, 3G3 da sutka va sekund ham bor).
+- Dars fayllari, misollar bazasi fayllari (`k/tk/KOD-qoliplar.html`) va javoblar daftaridagi yozuvlar O'ZGARMADI, bazada hech narsa ko'chirilmadi. Moslik o'qishda qo'llanadi: `jv.xulosa` har qatorida `mavzu`, `tk.get` da `darsMavzu`. Bola, ota-ona va ustoz uchun hozir ko'rinadigan o'zgarish yo'q.
+- Qolgan 34 dars (31 + yuqoridagi 3) taqqoslash jadvalida, pedagogik qaror Siroj bilan birga: https://claude.ai/artifact/TmXQ68BcgD9VC4ncwmR3bb
+- Sinov: `tekshiruv/javoblar.js` — xulosadagi mavzu (3m8 → 3C3, bog'lanmagan 3m10 → yo'q, 2A1 → 2A1), bazadagi dars kodi o'zgarmagani; har bog'langan juft: mavzu daraxtda bor, sinfi bir xil, darsi va qoliplari bor.
+
 ## 30.11.2026 — Darslar misollar bazasiga ulandi: mashq va test savoli, javob tekshiruvi va baho serverda
 - Siroj 29.11 ("MUHIM TUZATISH"): 61 dars qayta yozilmaydi — mavjud darslar misollar bazasi bilan birlashtiriladi. Dars fayllari (tushuntirish, ovoz, rasm, animatsiya, "Sinov", pog'onalar, maqtov va yakun oynalari) O'ZGARMADI.
 - server.js: `mq.savol` — qolipdan savol (matn, rasm, 4 javob); to'g'ri javob, xato izohlari va urug' (sd) AES-256-GCM shifrlangan belgida, kalit `data/mq-kalit`. `mq.javob` — javobni server tekshiradi va `javoblar` ga o'zi yozadi (qolip nomi, tanlangan xato varianti bilan). `mq.yechim` — "Ustoz yechadi" qadamlari (bolaga faqat 2 xatodan keyin). `mq.natija` — test bahosi serverda. Qoliplar `public/k/tk/KOD-qoliplar.html` dan `node:vm` ichida (DOM'siz, 1,5 s chegara) ishlaydi; urug' bilan aynan o'sha savol qayta tuziladi (2 440 qolip tekshirildi).

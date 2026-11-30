@@ -57,6 +57,18 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
     { const x = (await otaA('jv.xulosa', { student_id: kA })).j, m = (x.darslar || []).find(r => r.dars === '2A1' && r.rejim === 'm');
       ok(x.jami === 7 && m && m.n === 5 && m.ok === 4 && m.birinchi === 2, 'sonlar to‘g‘ri: 2A1 mashqida 5 javob, 4 to‘g‘ri, 2 tasi birinchi urinishda'); }
     ok((await otaA('jv.xulosa', { student_id: kA2 })).j.jami === 1, 'ukaning xulosasi alohida');
+    { // YAGONA MAVZU (30.11): dars kodi bazada o'zgarmaydi, xulosada qaysi mavzu ekani qo'shib beriladi
+      await otaA('jv.yoz', { student_id: kA2, rows: [qator('mavzu-01', { d: '3m8' }), qator('mavzu-02', { d: '3m10' })] });
+      const x = (await otaA('jv.xulosa', { student_id: kA2 })).j.darslar || [], m = d => (x.find(r => r.dars === d) || {}).mavzu;
+      const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const y = d.prepare("SELECT dars FROM javoblar WHERE cid='mavzu-01'").get(); d.close();
+      ok(m('3m8') === '3C3' && m('3m10') === null && m('2A1') === '2A1' && y.dars === '3m8', 'xulosada yagona mavzu: 3m8 → 3C3, bog‘lanmagan 3m10 → yo‘q, 2A1 → 2A1; bazada dars kodi o‘zgarmagan');
+      // har bog'langan dars: mavzu daraxtda bor, sinfi bir xil, darsi va misollar bazasi bor, dars kodi daraxt kodi bilan to'qnashmaydi
+      const t = (await ceo('tk.get', {})).j, dm = t.darsMavzu || {}, top = {};
+      for (const [g, gr] of Object.entries(t.topics || {})) for (const [, l] of gr) for (const [c] of l) top[c] = +g;
+      let tayyor = []; try { tayyor = JSON.parse(fs.readFileSync(path.join(DIR, 'public', 'darslar', 'tayyor.json'), 'utf8')).map(r => r.id); } catch { }
+      const qol = new Set(execFileSync('tar', ['tzf', path.join(ROOT, 'rasmlar.tar.gz')], { maxBuffer: 1 << 28 }).toString().split('\n'));
+      const yomon = Object.entries(dm).filter(([k, v]) => top[v] !== +k[0] || k in top || !tayyor.includes(k) || !qol.has('k/tk/' + k + '-qoliplar.html')).map(([k, v]) => k + '→' + v);
+      ok(Object.keys(dm).length >= 8 && dm['3m8'] === '3C3' && !yomon.length, Object.keys(dm).length + ' ta bog‘langan dars: mavzusi daraxtda, sinfi bir xil, darsi va misollar bazasi bor' + (yomon.length ? ' — XATO: ' + yomon.join(', ') : '')); }
     ok((await otaB('jv.xulosa', { student_id: kA })).s === 403, 'begona ota-ona ko‘ra olmaydi');
     ok((await rahA('jv.xulosa', { student_id: kA })).s === 200 && (await rahA2('jv.xulosa', { student_id: kA })).s === 403, 'o‘z sinf rahbari ko‘radi, boshqa sinfniki ko‘rmaydi');
     ok((await dirA('jv.xulosa', { student_id: kA })).s === 200 && (await dirB('jv.xulosa', { student_id: kA })).s === 403, 'o‘z direktori ko‘radi, boshqa maktabniki ko‘rmaydi');

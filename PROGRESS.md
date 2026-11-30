@@ -50,6 +50,8 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 
 ## 6-bosqich — Dars dvigateli: mavjud darslar + misollar bazasi
 
+**Yagona mavzu identifikatori** (Siroj 30.11): darslar, misollar, testlar va bilim pasporti bitta mavzu kodiga bog'lanadi — bu mavzular daraxtidagi kod (`PB_TOPICS`, masalan 3C3). Eski kodlar (3m8, fayl nomlari) va javoblar daftaridagi tarixiy yozuvlar o'zgarmaydi; moslik `server.js` dagi `DARS_MAVZU` ro'yxatida, o'qishda qo'llanadi. Ro'yxatga faqat nomi va mazmuni to'liq mos dars kiradi.
+
 | # | Vazifa | Holat |
 |---|---|---|
 | 6.1 | 61 dars va 2 440 qolip ro'yxati, dars ↔ qolip xaritasi | Bajarilgan: dars kodi = qoliplar fayli kodi, 61/61 ulangan, bazasiz dars yo'q. Xarita: loyiha fayllari `dars-baza-moslik/xarita.json` |
@@ -57,7 +59,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 6.3 | Xato turlari daftarda (bilim diagnostikasi uchun) | Bajarilgan: `javoblar.qolip`, `javoblar.xato` (7 320 xato varianti, hammasi izohli). Ko'rinishi (ota-ona, ustoz) — keyingi ish |
 | 6.4 | "Ustoz yechadi" bazadagi qadamlar bilan | Testdan o'tgan |
 | 6.5 | 61 darsda brauzer sinovi, 2 440 rasm telefonda | Bajarilgan (qo'lda; CI da 2A1, 2A7) |
-| 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | Kutilmoqda — 42 dars daraxtda boshqa kod bilan; taklif ro'yxati tayyor, Siroj tasdig'isiz bog'lanmaydi |
+| 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | 30.11: nomi va mazmuni to'liq mos 8 dars bog'landi (`DARS_MAVZU`, testdan o'tgan). Qolgan 34 tasi — Kutilmoqda: taqqoslash jadvali tayyor, qaror Siroj bilan birga: https://claude.ai/artifact/TmXQ68BcgD9VC4ncwmR3bb |
 | 6.7 | Bazadagi savollarga ovoz | Bajarilmagan (dars o'z savollarida ovoz bor; bazadagi savol matn bilan) |
 
 ## 3–4, 7–10-bosqichlar
@@ -69,7 +71,7 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 2. ~~Tashqi zaxira qayerga~~ — hal bo'ldi (Telegram, shifrlangan; 2.1).
 3. GitHub ombori yopiq qilinsinmi (Y7) — Siroj 29.11 23:49: obuna bilan birga.
 4. Katta fayllar (rasm, ovoz, dars) gitdan tashqariga chiqarilsinmi (Y6) — ochiq.
-5. 3–4-sinf darslarini mavzular daraxti (PB_TOPICS) kodlariga bog'lash — taklif ro'yxati tayyor (6.6), tasdiq kerak.
+5. 3–4-sinfning qolgan 34 darsi qaysi test mavzusiga to'g'ri keladi — taqqoslash jadvali tayyor (6.6), pedagogik qaror Siroj bilan birga. 8 tasi bog'landi (30.11).
 
 ## Ish jurnali
 
@@ -82,3 +84,4 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 - **30.11.2026** — Miqyos (Y2/4.6 birinchi qismi): CEO ma'lumoti bo'laklab (`bolak.st`, `bolak.res`); 100 000 o'quvchida boshqalar kutishi 4,1 s → 0,3 s. Kirish belgisi bazada xeshda, umumiy so'rov chegarasi, haftalik zaxiradan tiklash sinovi.
 - **30.11.2026** — Y2 birinchi qadam: CEO state'da suratlar o'qilmaydi (~45% tezroq suratli bazada). To'liq yechim 4.6 ga qoldi (o'lchov: 30 000 o'quvchida 15 MB, ~0,5 s bitta so'rov).
 - **30.11.2026 (2)** — 6-bosqich: darslar misollar bazasiga ulandi (`mq.*` amallari, `/darslar/mq.js`, `/darslar/mq.css`, `javoblar.qolip/xato`), `tekshiruv/mq.js`, CI. Dars fayllari o'zgarmadi. Tafsilot `CHANGELOG.md`.
+- **30.11.2026 (3)** — 6.6: yagona mavzu identifikatori; 8 dars bog'landi (`DARS_MAVZU`, `darsMavzu`, `jv.xulosa`.mavzu, `tk.get`.darsMavzu), `tekshiruv/javoblar.js`. Qolgan 34 dars uchun taqqoslash jadvali. Dars fayllari, qoliplar va baza o'zgarmadi.

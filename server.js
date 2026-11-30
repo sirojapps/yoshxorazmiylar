@@ -1025,6 +1025,16 @@ const PB_TOPICS = {
 };
 const PB_TOPIC = {}; // kod -> {g, group, name}
 for (const [g, groups] of Object.entries(PB_TOPICS)) for (const [group, list] of groups) for (const [code, name] of list) PB_TOPIC[code] = { g: +g, group, name };
+// YAGONA MAVZU (30.11.2026, Siroj: "kelajakda barcha darslar, misollar, testlar va bilim pasporti yagona mavzu identifikatoriga
+// bog'lansin; eski kodlar hamda tarixiy natijalar saqlansin"). Yagona mavzu identifikatori — shu daraxtdagi kod: test tuzish va
+// savollar bazasi shu kod bilan ishlaydi; 2-sinf darsi va uning misollar bazasi kodi ham daraxt kodining o'zi (2A1 = 2A1).
+// 3–4-sinf darslari eski kodi bilan qoladi: 3m8.html, k/tk/3m8-qoliplar.html va javoblar daftaridagi "3m8" yozuvlari o'zgarmaydi —
+// qaysi mavzu ekani faqat shu ro'yxatda yoziladi va natijani o'qiyotganda qo'llanadi (bazada hech narsa ko'chirilmaydi).
+// Ro'yxatga faqat nomi va matematik mazmuni TO'LIQ mos dars kiradi (Siroj 30.11 11:27). Qolgan 34 dars taqqoslash jadvalida:
+// ular bo'yicha pedagogik qaror Siroj bilan birga qabul qilinadi, taxmin bilan bu yerga qo'shilmaydi.
+// Har juftni tekshiruv/javoblar.js tekshiradi: mavzu daraxtda bor, sinfi bir xil, darsi va misollar bazasi bor.
+const DARS_MAVZU = { '3r3': '3G1', '3m6': '3C12', '3m8': '3C3', '3m8b': '3C4', '3m13': '3E2', '3m14': '3G3', '4m9': '4C5', '4m13': '4B1' };
+const darsMavzu = kod => Object.hasOwn(DARS_MAVZU, kod) ? DARS_MAVZU[kod] : Object.hasOwn(PB_TOPIC, kod) ? kod : null; // dars yoki misollar bazasi kodi -> yagona mavzu (bog'lanmagan bo'lsa null)
 const PB_KIND = ['hisoblash', 'masala', 'mantiq', 'geometriya'];
 // Qulf ostidagi mavzular (kodida K bor): test tuzganda o'z-o'zidan aralashmaydi. Qulfni faqat CEO va jamoa sardori ochadi —
 // ular test tuzish oynasida "Tanqidiy fikrlash masalalarini qo'shish"ni yoqib, nechta va qaysi bo'limdan ekanini tanlaydi.
@@ -1113,7 +1123,7 @@ const tkIzohRow = r => ({ id: r.id, ref: r.ref, nom: r.nom, tur: r.tur, matn: r.
 A['tk.get'] = u => {
   need(isTk(u) || u.role === 'ceo', 'Bu sahifa tekshiruvchi uchun');
   const counts = {}; for (const r of all('SELECT grade,topic,count(*) n FROM probs WHERE active=1 GROUP BY grade,topic')) (counts[r.grade] ||= {})[r.topic] = r.n;
-  const out = { me: { id: u.id, name: u.role === 'ceo' ? 'CEO' : u.name, role: u.role }, topics: PB_TOPICS, counts, darslar: tkDarslar() };
+  const out = { me: { id: u.id, name: u.role === 'ceo' ? 'CEO' : u.name, role: u.role }, topics: PB_TOPICS, counts, darslar: tkDarslar(), darsMavzu: DARS_MAVZU };
   if (isTk(u)) {
     out.ok = all('SELECT ref FROM tk_ok WHERE user_id=?', u.id).map(r => r.ref);
     out.izoh = all('SELECT * FROM tk_izoh WHERE user_id=? ORDER BY id DESC', u.id).map(tkIzohRow);
@@ -3450,7 +3460,7 @@ const jvKora = (u, sid) => {
 A['jv.xulosa'] = (u, b) => {
   const sid = +b.student_id; need(sid > 0 && jvKora(u, sid));
   const darslar = all(`SELECT dars, rejim, count(*) n, sum(togri) ok, sum(CASE WHEN togri=1 AND urinish=1 THEN 1 ELSE 0 END) birinchi, max(at) oxirgi
-    FROM javoblar WHERE student_id=? GROUP BY dars, rejim ORDER BY dars, rejim`, sid);
+    FROM javoblar WHERE student_id=? GROUP BY dars, rejim ORDER BY dars, rejim`, sid).map(r => ({ ...r, mavzu: darsMavzu(r.dars) })); // mavzu: yagona mavzu kodi (DARS_MAVZU)
   return { student_id: sid, jami: darslar.reduce((s, r) => s + r.n, 0), darslar };
 };
 // O'chirilgan bolaning javoblari savatdagi 30 kun davomida saqlanadi (student_id manfiy qilib yashiriladi), tiklansa qaytadi.
