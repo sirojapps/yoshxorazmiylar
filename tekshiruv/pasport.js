@@ -1,0 +1,156 @@
+// KO'NIKMALAR XARITASI, DARS TESTI QOIDALARI, BILIM PASPORTI, INDIVIDUAL TAVSIYA — SINOV (30.11.2026; MASTER_PLAN.md 8-bo'lim).
+// 1) 61 darsning har biri 10 savollik test beradi (migratsiyadan keyin hech bir dars testi buzilmaydi); test turlari: 49 majburiy, 2 aralash, 10 mashq.
+// 2) Majburiy testda faqat ruxsat etilgan qolip chiqadi: shartli (S), chiqarilgan (C, Q-4r1-40) va ruxsat etilmagan (N, I, T) qolip chiqmaydi.
+// 3) Aralash testda (3m12, 3r9) avval ruxsatli qolip; majburiy baholashga faqat o'shalar kiradi. Mashq testida (3m10 …) hech biri kirmaydi, test ishlaydi.
+// 4) Yangi javobga ko'nikma kodi va "majburiy" belgisi yoziladi; eski javob (belgisiz) o'zgarmaydi va o'qishda xaritadan olinadi; noaniq qolip taxmin qilinmaydi.
+// 5) Bilim pasporti: kam javob — foiz yo'q; bir kunlik natija "egallagan" emas; darsni tugatish ko'nikmani egallash emas; qiynalayotgan ko'nikmaga dars tavsiyasi.
+// 6) Shartli qolip faqat bola o'sha ko'nikmani egallaganidan keyin majburiy testga chiqadi. 7) Pasportni faqat ruxsati bor odam ko'radi.
+//   node tekshiruv/pasport.js
+'use strict';
+const { spawn, execFileSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
+const { DatabaseSync } = require('node:sqlite');
+const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-kp-'));
+const PORT = 6400 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+let xato = 0; const ok = (shart, nima) => { if (shart) console.log('  ✓ ' + nima); else { xato++; console.log('  XATO: ' + nima); } };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const mk = () => { let ck = ''; const f = async (a, b) => { const r = await fetch(B + '/api/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: ck }, body: JSON.stringify(b || {}) });
+  const sc = r.headers.get('set-cookie'); if (sc && /^yx=/.test(sc)) ck = sc.split(';')[0]; let j = null; try { j = await r.json(); } catch { } return { s: r.status, j: j || {} }; }; return f; };
+const baza = (sql, ...a) => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); try { const p = d.prepare(sql); return /^\s*select/i.test(sql) ? p.all(...a) : p.run(...a); } finally { d.close(); } };
+const kalit = () => Buffer.from(fs.readFileSync(path.join(DIR, 'data', 'mq-kalit'), 'utf8').trim(), 'hex');
+const och = t => { const b = Buffer.from(t, 'base64url'), d = crypto.createDecipheriv('aes-256-gcm', kalit(), b.subarray(0, 12)); d.setAuthTag(b.subarray(12, 28)); return JSON.parse(Buffer.concat([d.update(b.subarray(28)), d.final()]).toString('utf8')); };
+const KX = JSON.parse(fs.readFileSync(path.join(ROOT, 'server.js'), 'utf8').match(/\/\/ <KX>\nconst KX = (.*);\n\/\/ <\/KX>/)[1]);
+const se = () => crypto.randomBytes(6).toString('hex');
+
+(async () => {
+  let P;
+  try {
+    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'k', 'tk'), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
+    fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
+    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', PUB, '--wildcards', 'k/tk/*-qoliplar.html']);
+    P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '9000', YX_MQ_KESH: '70' } });
+    let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
+    for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
+    const ceo = mk(); await ceo('login', { phone: '909999999', pin: fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim() });
+    const sA = (await ceo('school.save', { num: 101, name: 'Alfa maktab', director_name: 'Aliyev Direktor', director_phone: '901000001' })).j.id;
+    const cA = (await ceo('class.save', { school_id: sA, name: '2-A', teacher_name: 'Aliyeva Ustoz', teacher_phone: '901000002' })).j.id;
+    const kA = (await ceo('student.save', { class_id: cA, name: 'Aliyev Bola', phone: '901000003' })).j.id;
+    const kB = (await ceo('student.save', { class_id: cA, name: 'Boboyev Bola', phone: '902000003' })).j.id;
+    const kC = (await ceo('student.save', { class_id: cA, name: 'Karimov Bola', phone: '903000003' })).j.id;
+    const pin = async (kind, ref) => (await ceo('pin.issue', { kind, ref })).j.pin;
+    const kir = async (tel, kind, ref) => { const f = mk(); const r = await f('login', { phone: tel, pin: await pin(kind, ref) }); if (r.s !== 200) throw new Error(kind + ' kira olmadi'); return f; };
+    const otaA = await kir('901000003', 'ota', '901000003'), otaB = await kir('902000003', 'ota', '902000003'), otaC = await kir('903000003', 'ota', '903000003'), rah = await kir('901000002', 'rahbar', cA);
+
+    console.log('1. Xarita');
+    const darslar = Object.keys(KX.d), jami = darslar.reduce((n, d) => n + KX.d[d][3].length, 0), son = {};
+    for (const d of darslar) for (const c of KX.d[d][3]) son[c] = (son[c] || 0) + 1;
+    ok(KX.v === 'v6' && darslar.length === 61 && jami === 2440 && KX.s.length === 214, 'xarita v6: 61 dars, 2 440 qolip, 214 ko‘nikma');
+    ok(son.H === 1629 && son.S === 26 && son.C === 1 && son.I === 100 && son.T === 5 && son.N === 679, 'holatlar: 1 629 ruxsatli, 26 shartli, 1 chiqarilgan, 100 ikkinchi chorak, 5 tuzatish, 679 ruxsatsiz');
+    ok(KX.d['4r1'][3][39] === 'C', 'Q-4r1-40 majburiy testdan chiqarilgan, xaritada turibdi (o‘chirilmagan)');
+    const turi = d => { const n = [...KX.d[d][3]].filter(c => c === 'H').length; return n >= 10 ? 'majburiy' : n ? 'aralash' : 'mashq'; };
+
+    console.log('2. 61 darsning har biri 10 savollik test beradi');
+    const T = { majburiy: 0, aralash: 0, mashq: 0 }; let yomon = [], begona = [], majXato = [];
+    const test = async (f, sid, dars, javob) => { // bitta to'liq test; javob(tok, n) -> tanlanadigan variant yoki null (javob berilmaydi)
+      const seans = se(), bor = [], qs = [];
+      for (let n = 0; n < 10; n++) {
+        const r = await f('mq.savol', { dars, rejim: 't', seans, n, bor, student_id: sid }); if (r.s !== 200) return { xato: r.s + ' ' + JSON.stringify(r.j), qs };
+        const t = och(r.j.tok); bor.push(r.j.k); qs.push(t);
+        if (javob) { const i = javob(t, n); if (i != null) await f('mq.javob', { tok: r.j.tok, i }); }
+      }
+      return { qs, seans };
+    };
+    for (const d of darslar) {
+      const x = await test(otaA, kA, d, null); const tur = turi(d); T[tur]++;
+      if (x.xato || x.qs.length !== 10) { yomon.push(d + ': ' + x.xato); continue; }
+      for (const t of x.qs) {
+        const h = KX.d[d][3][t.k];
+        if (tur === 'majburiy' && h !== 'H') begona.push(d + '-' + (t.k + 1) + ':' + h);
+        if ((t.m === 1) !== (h === 'H' && tur !== 'mashq')) majXato.push(d + '-' + (t.k + 1));
+        if (t.ki !== KX.d[d][2][t.k]) majXato.push(d + '-' + (t.k + 1) + ' ko‘nikma');
+      }
+    }
+    ok(!yomon.length, '61 darsning hammasi 10 ta savol berdi' + (yomon.length ? ' — ' + yomon.join('; ') : ''));
+    ok(T.majburiy === 49 && T.aralash === 2 && T.mashq === 10, 'test turlari: 49 majburiy, 2 aralash, 10 mashq (' + JSON.stringify(T) + ')');
+    ok(!begona.length, 'majburiy testda faqat ruxsat etilgan qolip (shartli, chiqarilgan, ruxsatsiz yo‘q)' + (begona.length ? ' — ' + begona.slice(0, 8).join(', ') : ''));
+    ok(!majXato.length, 'har savolda “majburiy” belgisi va ko‘nikma xaritaga mos' + (majXato.length ? ' — ' + majXato.slice(0, 8).join(', ') : ''));
+    let c40 = 0; for (let i = 0; i < 12; i++) { const x = await test(otaA, kA, '4r1', null); c40 += x.qs.filter(t => t.k === 39).length; }
+    ok(c40 === 0, 'Q-4r1-40 12 ta testda bir marta ham chiqmadi');
+    let sh = 0; for (let i = 0; i < 8; i++) for (const d of ['2B2', '2B3', '2B4']) { const x = await test(otaA, kA, d, null); sh += x.qs.filter(t => KX.d[d][3][t.k] === 'S').length; }
+    ok(sh === 0, 'shartli qolip ko‘nikmasi tasdiqlanmagan bolaning testida chiqmadi (24 ta test)');
+
+    console.log('3. Aralash va mashq testi');
+    let x = await test(otaA, kA, '3m12', (t) => t.c);
+    let nat = (await otaA('mq.natija', { seans: x.seans, dars: '3m12', student_id: kA })).j;
+    const m12 = x.qs.filter(t => t.m === 1).length;
+    ok(x.qs.length === 10 && nat.r.length === 10 && nat.togri === 10 && nat.tur === 'aralash', '3m12: bola 10 savolni ko‘radi, natija 10 tadan 10');
+    ok(m12 >= 6 && m12 <= 7 && nat.majburiy.jami === m12 && nat.majburiy.togri === m12 && x.qs.every(t => (t.m === 1) === (KX.d['3m12'][3][t.k] === 'H')), '3m12: majburiy baholashga faqat ruxsatli misollar kirdi (' + m12 + ' ta)');
+    ok(x.qs.slice(0, 6).every(t => t.m === 1), '3m12: 2- va 3-darajada avval ruxsatli misollar berildi');
+    x = await test(otaA, kA, '3r9', (t) => t.c); nat = (await otaA('mq.natija', { seans: x.seans, dars: '3r9', student_id: kA })).j;
+    ok(nat.tur === 'aralash' && nat.r.length === 10 && nat.majburiy.jami >= 6 && nat.majburiy.jami <= 9, '3r9: aralash test, majburiy qism ' + nat.majburiy.jami + ' ta');
+    x = await test(otaA, kA, '3m10', (t) => t.c); nat = (await otaA('mq.natija', { seans: x.seans, dars: '3m10', student_id: kA })).j;
+    ok(x.qs.length === 10 && nat.tur === 'mashq' && nat.r.length === 10 && nat.togri === 10 && nat.majburiy.jami === 0, '3m10: mashq testi ishlaydi (10 tadan 10), majburiy baholashga hech biri kirmadi');
+    const q10 = baza("SELECT konikma,majburiy,qolip FROM javoblar WHERE student_id=? AND dars='3m10'", kA);
+    ok(q10.length === 10 && q10.every(r => r.majburiy === 0 && /^K-MAT-\d{4}$/.test(r.konikma) && r.qolip), '3m10: javoblar tarixda saqlandi (ko‘nikma kodi bilan, majburiy emas)');
+
+    console.log('4. Bilim pasporti');
+    let p = (await otaB('pasport.get', { student_id: kB })).j;
+    ok(p.xarita === 'v6' && p.konikmalar.length === 0 && p.tavsiya.length === 0, 'javobi yo‘q bolada pasport bo‘sh, tavsiya yo‘q');
+    // B bola 2A1 testini 3 marta to'g'ri topshiradi (bir kunda)
+    for (let i = 0; i < 3; i++) await test(otaB, kB, '2A1', t => t.c);
+    p = (await otaB('pasport.get', { student_id: kB })).j;
+    ok(p.konikmalar.length > 0 && p.konikmalar.every(k => k.holat !== 'egallagan'), 'hammasi to‘g‘ri, lekin bir kunda: hech bir ko‘nikma “egallagan” emas (bir kunlik natija yetmaydi)');
+    ok(p.konikmalar.filter(k => k.holat === 'kam').every(k => k.foiz === undefined && k.javob < 5) && p.konikmalar.filter(k => k.holat !== 'kam').every(k => k.javob >= 5 && k.foiz === 100), '5 tadan kam javobli ko‘nikmada foiz yo‘q (“ma’lumot yetarli emas”)');
+    // javoblarning yarmini kechagi kunga suramiz (tarixdagi vaqt; boshqa hech narsa o'zgarmaydi)
+    const ids = baza('SELECT id FROM javoblar WHERE student_id=? ORDER BY id', kB).map(r => r.id);
+    for (const id of ids.filter((_, i) => i % 2)) baza('UPDATE javoblar SET at=? WHERE id=?', new Date(Date.now() - 30 * 3600e3).toISOString(), id);
+    p = (await otaB('pasport.get', { student_id: kB })).j;
+    const eg = p.konikmalar.filter(k => k.holat === 'egallagan');
+    ok(eg.length > 0 && eg.every(k => k.kun >= 2 && k.foiz >= 80) && p.son.egallagan === eg.length, 'ikki kunda to‘g‘ri yechilgan ko‘nikma “egallagan” (' + eg.length + ' ta)');
+    ok(p.tavsiya.length === 0, 'qiynalayotgan ko‘nikma yo‘q — tavsiya yo‘q');
+    // C bola 2B1 testida doim xato qiladi (3 test), 2A1 darsiga tegmaydi
+    for (let i = 0; i < 3; i++) await test(otaC, kC, '2B1', t => (t.c + 1) % t.o.length);
+    p = (await otaC('pasport.get', { student_id: kC })).j;
+    const qy = p.konikmalar.filter(k => k.holat === 'qiynalmoqda');
+    ok(qy.length > 0 && qy.every(k => k.foiz < 50 && k.javob >= 5), 'ko‘p xato qilingan ko‘nikma “qiynalmoqda” (' + qy.length + ' ta)');
+    ok(p.tavsiya.length > 0 && p.tavsiya.length <= 3 && p.tavsiya.every(t => qy.some(k => k.konikma === t.konikma) && Array.isArray(t.darslar)), 'tavsiya: eng ko‘pi 3 ta, faqat qiynalayotgan ko‘nikmalar uchun');
+    ok(p.tavsiya.some(t => t.darslar.length && t.darslar.every(d => KX.d[d.dars] && KX.s.find(s => s[0] === t.konikma)[5].includes(d.dars))), 'tavsiyada shu ko‘nikmani o‘rgatadigan dars ko‘rsatilgan');
+    // bitta xato javobdan xulosa qilinmaydi
+    const kD = (await ceo('student.save', { class_id: cA, name: 'Davronov Bola', phone: '904000003' })).j.id, otaD = await kir('904000003', 'ota', '904000003');
+    { const r = await otaD('mq.savol', { dars: '2B1', rejim: 't', seans: se(), n: 0, bor: [], student_id: kD }), t = och(r.j.tok); await otaD('mq.javob', { tok: r.j.tok, i: (t.c + 1) % t.o.length }); }
+    p = (await otaD('pasport.get', { student_id: kD })).j;
+    ok(p.konikmalar.length === 1 && p.konikmalar[0].holat === 'kam' && p.tavsiya.length === 0, 'bitta xato javob: “ma’lumot yetarli emas”, tavsiya yo‘q');
+
+    console.log('5. Tarixiy javoblar');
+    const oldin = baza('SELECT count(*) n FROM javoblar')[0].n, nom = i => fs.readFileSync(path.join(PUB, 'k', 'tk', '2A1-qoliplar.html'), 'utf8').match(/\{tn:"[^"]*"/g)[i].slice(5, -1);
+    const hI = [...KX.d['2A1'][3]].findIndex(c => c === 'H'), kod = KX.s[KX.d['2A1'][2][hI]][0], at0 = new Date(Date.now() - 3 * 86400e3).toISOString(), at1 = new Date(Date.now() - 2 * 86400e3).toISOString();
+    for (let i = 0; i < 6; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-' + i, i % 2 ? at0 : at1, nom(hI));
+    baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-x', at0, 'Bunday qolip yo‘q');
+    p = (await otaD('pasport.get', { student_id: kD })).j;
+    const es = p.konikmalar.find(k => k.konikma === kod);
+    ok(es && es.holat === 'egallagan' && es.javob === 6, 'belgisiz eski javobning ko‘nikmasi qolip nomidan topildi (' + kod + ')');
+    ok(p.noaniq === 1, 'qolipi topilmagan eski javob “noaniq” deb sanaldi, taxmin qilinmadi');
+    const e2 = baza("SELECT konikma,majburiy FROM javoblar WHERE cid LIKE 'mq-eski-%'");
+    ok(e2.length === 7 && e2.every(r => r.konikma === null && r.majburiy === null) && baza('SELECT count(*) n FROM javoblar')[0].n === oldin + 7, 'pasportni o‘qish eski yozuvlarni o‘zgartirmadi');
+    const ik = Object.keys(KX.d).find(d => { const s = new Set(); return KX.d[d][4].some(h => s.has(h) || !s.add(h)); });
+    ok(!!ik, 'bir xil nomli qoliplari bor dars topildi (' + ik + ')');
+
+    console.log('6. Shartli qolip: ko‘nikma egallangach chiqadi');
+    const sI = [...KX.d['2B2'][3]].map((c, i) => c === 'S' ? i : -1).filter(i => i >= 0), sK = [...new Set(sI.map(i => KX.d['2B2'][2][i]))];
+    for (const k of sK) for (let i = 0; i < 8; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kB, '2B5', 'm', 'savol', '1', 1, 1, 3, 'shart', 'mq-shart-' + k + '-' + i, i % 2 ? at0 : at1, 'x', KX.s[k][0], 1);
+    let sB = 0, sM = 0; for (let i = 0; i < 30 && !sB; i++) { const y = await test(otaB, kB, '2B2', null); for (const t of y.qs) if (KX.d['2B2'][3][t.k] === 'S') { sB++; if (t.m === 1) sM++; } }
+    ok(sB > 0 && sB === sM, 'ko‘nikmani egallagan bolaning 2B2 testida shartli qolip chiqdi va majburiy baholashga kirdi');
+    let sA2 = 0; for (let i = 0; i < 6; i++) { const y = await test(otaA, kA, '2B2', null); sA2 += y.qs.filter(t => KX.d['2B2'][3][t.k] === 'S').length; }
+    ok(sA2 === 0, 'egallamagan bolada shartli qolip baribir chiqmaydi');
+
+    console.log('7. Ruxsat');
+    ok((await otaB('pasport.get', { student_id: kA })).s === 403, 'ota-ona begona bolaning pasportini ko‘ra olmaydi');
+    ok((await rah('pasport.get', { student_id: kA })).s === 200, 'sinf rahbari o‘z o‘quvchisining pasportini ko‘radi');
+    ok((await mk()('pasport.get', { student_id: kA })).s === 401, 'saytga kirmagan odam ko‘ra olmaydi');
+    ok((await ceo('pasport.get', { student_id: kA })).s === 200, 'CEO ko‘radi');
+  } catch (e) { xato++; console.log('  XATO (sinov to‘xtadi): ' + (e && e.stack || e)); }
+  finally { if (P) P.kill(); try { fs.rmSync(DIR, { recursive: true, force: true }); } catch { } }
+  console.log(xato ? '\nNATIJA: ' + xato + ' ta xato' : '\nNATIJA: hammasi to‘g‘ri');
+  process.exit(xato ? 1 : 0);
+})();

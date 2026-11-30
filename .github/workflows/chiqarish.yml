@@ -56,6 +56,8 @@ jobs:
         run: node --no-warnings tekshiruv/javoblar.js
       - name: Mashq va test misollar bazasidan — savol, javob va baho serverda, haqiqiy darsda brauzer sinovi (tekshiruv/mq.js)
         run: node --no-warnings tekshiruv/mq.js
+      - name: Ko'nikmalar xaritasi, dars testi qoidalari, bilim pasporti, tavsiya (tekshiruv/pasport.js)
+        run: node --no-warnings tekshiruv/pasport.js
       - name: CEO kirishida Telegram kodi (tekshiruv/ceo-kod.js)
         run: node --no-warnings tekshiruv/ceo-kod.js
       - name: Google qidiruvi qoidasi (tekshiruv/google.js)

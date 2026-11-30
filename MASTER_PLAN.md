@@ -53,6 +53,8 @@ Eski ko‘rsatma yangisiga zid bo‘lsa, eskisi bajarilmaydi. Bajarilgan ish qay
 
 ## 4. Bajarilayotgan
 
+Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur kerak»). Sinov saytida tayyor: chiqarishni ajratish (9-bo‘lim, 2-qadam), xarita serverda, dars testi qoidalari (8.3), javoblarga ko‘nikma belgisi, bilim pasporti hisobi va individual tavsiya (10-bo‘lim, 3–5-qadam). Navbatda: pasport va tavsiyani kabinetlarda ko‘rsatish, 5.2 (ball serverda), xato turlari. Asosiy saytga hech biri chiqmagan.
+
 | Ish | Holat | Keyingi qadam |
 |---|---|---|
 | Ko‘nikmalar migratsiyasi loyihasi | Xarita v6 tayyor. Migratsiya boshlanmagan | Siroj rejalarni (8, 9, 10-bo‘lim) tasdiqlaydi |

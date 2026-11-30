@@ -77,6 +77,7 @@
   "onl.list",
   "oq.imtihon",
   "ota.get",
+  "pasport.get",
   "pb.add",
   "pb.delete",
   "pb.export",

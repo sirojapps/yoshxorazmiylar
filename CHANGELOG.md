@@ -1,5 +1,15 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — Ko'nikmalar xaritasi serverda, dars testi qoidalari, bilim pasporti, individual tavsiya
+
+- **Chiqarish ajratildi** (`chiqarish.yml`): `main` ga yuklash endi faqat tekshiruvdan o'tadi va sinov saytiga chiqadi. Asosiy saytga faqat GitHub'dagi "Run workflow" tugmasi bilan chiqadi.
+- **Xarita v6** `server.js` ichida (`KX`, faqat o'qiladi; `tekshiruv/kx-yoz.py` yozadi): 214 ko'nikma, 61 dars, 2 440 qolipning ko'nikmasi va test ruxsati.
+- **Dars testi** (`mq.savol`, `mq.natija`): 49 darsda faqat ruxsat etilgan misollar; 3m12 va 3r9 da aralash (bahoga faqat ruxsatlisi kiradi); 10 darsda "mashq testi" (bola uchun o'zgarmaydi, majburiy bahoga kirmaydi). Shartli 26 qolip faqat bola o'sha ko'nikmani egallagach chiqadi. Q-4r1-40 testda chiqmaydi. Mashq (pog'onalar) o'zgarmadi. Hech bir qolip o'chirilmadi.
+- **Javoblar daftari**: ikki yangi bo'sh ustun — `konikma`, `majburiy` (faqat yangi javoblarga yoziladi). Eski yozuvlar o'zgarmaydi; ularning ko'nikmasi o'qishda qolip nomidan olinadi, noaniq bo'lsa taxmin qilinmaydi. **Asosiy saytga chiqarilganda haqiqiy bazaga shu ikki ustun qo'shiladi** (ma'lumot o'zgarmaydi).
+- **Bilim pasporti** (`pasport.get`): har ko'nikma uchun holat — egallagan / o'rganmoqda / qiynalmoqda / ma'lumot yetarli emas. Dalil faqat birinchi urinishdagi javoblar. 5 tadan kam javobda foiz yo'q; bir kunlik natija "egallagan" emas; darsni tugatish ko'nikmani egallash deb hisoblanmaydi. Chegaralar (`KP_*`) pedagogik tasdiqni kutadi.
+- **Individual tavsiya**: qiynalayotgan ko'nikma uchun shu ko'nikmani o'rgatadigan dars; avval o'zi ham qiynalayotgan oldingi ko'nikma. Eng ko'pi 3 ta.
+- Sinov: `tekshiruv/pasport.js` (35 tekshiruv; 61 darsning har biri 10 savol beradi), CI ga qo'shildi. Ko'rinishi (kabinetlarda) — keyingi ish.
+
 ## 30.11.2026 — Yagona mavzu identifikatori: 8 dars test mavzusiga bog'landi
 - Siroj 30.11 11:27: nomi va matematik mazmuni to'liq mos darslarni bog'lash, qolganini o'zboshimchalik bilan bog'lamaslik; kelajakda barcha darslar, misollar, testlar va bilim pasporti yagona mavzu identifikatoriga bog'lansin, eski kodlar va tarixiy natijalar saqlansin.
 - Yagona mavzu identifikatori = mavzular daraxtidagi kod (`PB_TOPICS`; test tuzish va savollar bazasi shu kod bilan). 2-sinfda dars kodi shu kodning o'zi. server.js: `DARS_MAVZU` (3–4-sinf darsi → mavzu) va `darsMavzu(kod)`.
