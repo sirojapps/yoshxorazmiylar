@@ -162,7 +162,7 @@ const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; 
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN
@@ -3698,6 +3698,28 @@ const kxTavsiya = P => {
 // Ota-ona kabineti uchun qisqa ko'rinish: nechta ko'nikma qaysi holatda va eng ko'pi 3 ta tavsiya (javobi yo'q bolada null).
 const kxQisqa = sid => { const P = kxPasport(sid); if (!P.g.size) return null; const son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 }; for (const h of P.H.values()) son[h]++;
   return { son, tavsiya: kxTavsiya(P).map(t => ({ nom: t.nom, tur: t.tur, togri: t.togri, jami: t.jami, darslar: t.darslar.map(d => d.nom).slice(0, 2) })) }; };
+// O'QUV NATIJASI SERVERDA (MASTER_PLAN 5.2, birinchi bo'lak). Javoblar daftaridan hisoblanadi — brauzer yuborgan tayyor holatga tayanmaydi.
+// Dars testi: bitta seansda serverdan berilgan 10 savolning birinchi javoblari. "Oxirigacha yechilgan" — 10 tasiga ham javob berilgan test.
+// Bu DALIL, baho emas: darsni tugatish ko'nikmani egallash deb hisoblanmaydi (u pasportda, kxPasport). Shug'ullangan kunlar ham daftardan (Toshkent kuni).
+// Faqat hisob: ko'rinish yo'q, kabinet dizayniga bog'lanmagan. Eski yol_prog / kj_prog ma'lumoti o'zgarmaydi.
+const kxNatija = sid => {
+  const T = new Map();
+  for (const r of all("SELECT dars,seans,togri,majburiy,at FROM javoblar WHERE student_id=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid)) {
+    const k = r.dars + ' ' + r.seans, x = T.get(k) || (T.set(k, { dars: r.dars, n: 0, ok: 0, mj: 0, mjok: 0, at: r.at }), T.get(k));
+    x.n++; if (r.togri) x.ok++; if (r.majburiy === 1) { x.mj++; if (r.togri) x.mjok++; } x.at = r.at;
+  }
+  const D = new Map();
+  for (const x of T.values()) {
+    const d = D.get(x.dars) || (D.set(x.dars, { dars: x.dars, nom: KX.d[x.dars] ? KX.d[x.dars][0] : '', tur: kxTur(x.dars), boshlangan: 0, testlar: 0, eng_yaxshi: null, majburiy: null, oxirgi: x.at }), D.get(x.dars));
+    d.boshlangan++; if (x.at > d.oxirgi) d.oxirgi = x.at;
+    if (x.n < MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi
+    d.testlar++; if (d.eng_yaxshi == null || x.ok > d.eng_yaxshi) { d.eng_yaxshi = x.ok; d.majburiy = { togri: x.mjok, jami: x.mj }; }
+  }
+  const kun = new Set(all('SELECT at FROM javoblar WHERE student_id=? ORDER BY id DESC LIMIT 20000', sid).map(r => new Date(Date.parse(r.at) + 5 * 3600e3).toISOString().slice(0, 10)));
+  const td = today(); let kk = 0, i = kun.has(td) ? 0 : 1; while (i < 400 && kun.has(kunOldin(i))) { kk++; i++; }
+  return { darslar: [...D.values()].sort((a, b) => a.dars < b.dars ? -1 : 1), kunlar: { jami: kun.size, ketma_ket: kk, bugun: kun.has(td) } };
+};
+A['natija.get'] = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); return { student_id: sid, ...kxNatija(sid) }; };
 A['pasport.get'] = (u, b) => { // ko'radi: ota-ona o'z farzandini, sinf rahbari o'z sinfini, direktor o'z maktabini, jamoa hammani (jv.xulosa kabi)
   const sid = +b.student_id; need(sid > 0 && jvKora(u, sid));
   const P = kxPasport(sid), son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 };

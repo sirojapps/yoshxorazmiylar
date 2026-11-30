@@ -1,5 +1,11 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 30.11.2026 — O'quv natijasi serverda (5.2, birinchi bo'lak)
+
+- `natija.get` (`kxNatija`): dars testlari va shug'ullangan kunlar javoblar daftaridan hisoblanadi (nechta test oxirigacha yechilgan, eng yaxshi natija, majburiy qismi, ketma-ket kunlar). Brauzer yuborgan holatga tayanmaydi. Chala test sanalmaydi. Ko'rinishi yo'q: faqat hisob va API.
+- Eski `yol_prog` / `kj_prog` (ball, medal) o'zgarmadi. Bola kabinetini shu hisobga o'tkazish — keyingi bo'lak.
+- Arxitektura talabi (Siroj 30.11 17:04): hisob-kitob serverda alohida funksiyalarda (`kxPasport`, `kxTavsiya`, `kxNatija`), kabinet sahifalari faqat tayyor natijani ko'rsatadi; dizayn almashsa server va API o'zgarmaydi.
+
 ## 30.11.2026 — Ko'nikmalar xaritasi serverda, dars testi qoidalari, bilim pasporti, individual tavsiya
 
 - **Chiqarish ajratildi** (`chiqarish.yml`): `main` ga yuklash endi faqat tekshiruvdan o'tadi va sinov saytiga chiqadi. Asosiy saytga faqat GitHub'dagi "Run workflow" tugmasi bilan chiqadi.

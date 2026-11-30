@@ -27,6 +27,7 @@ Eski ko‘rsatma yangisiga zid bo‘lsa, eskisi bajarilmaydi. Bajarilgan ish qay
 - Narx, to‘lov tartibi, rollar vakolati va baholash qoidasi Siroj tasdig‘isiz o‘zgarmaydi.
 - Har o‘zgarishdan keyin avtomatik tekshiruvlar o‘tkaziladi (`tekshiruv/` papkasi). O‘tkazilmagan sinov uchun natija yozilmaydi.
 - Yordamchi agentlar ishlatilmaydi. Uzoq ish boshlanishidan oldin hajmi aytiladi.
+- Arxitektura (Siroj 30.11 17:04): hisob-kitob serverda, alohida modullarda; kabinet sahifasi faqat tayyor natijani ko‘rsatadi. Kabinet dizayni butunlay almashsa ham server, API, baza va funksiyalar qayta yozilmaydi. Hozircha kabinet dizayniga vaqt sarflanmaydi.
 - Parol, PIN, kalit va to‘liq telefon raqami hech qayerga yozilmaydi. Ombor ochiq: shaxsiy ma’lumot omborga tushmaydi.
 
 ## 3. Bajarilgan

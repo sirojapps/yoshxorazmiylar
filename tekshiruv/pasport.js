@@ -149,6 +149,15 @@ const se = () => crypto.randomBytes(6).toString('hex');
     let sA2 = 0; for (let i = 0; i < 6; i++) { const y = await test(otaA, kA, '2B2', null); sA2 += y.qs.filter(t => KX.d['2B2'][3][t.k] === 'S').length; }
     ok(sA2 === 0, 'egallamagan bolada shartli qolip baribir chiqmaydi');
 
+    console.log('6b. O‘quv natijasi serverda');
+    let nt = (await otaC('natija.get', { student_id: kC })).j, d1 = nt.darslar.find(d => d.dars === '2B1');
+    ok(nt.darslar.length === 1 && d1 && d1.testlar === 3 && d1.boshlangan === 3 && d1.eng_yaxshi === 0 && d1.tur === 'majburiy' && d1.majburiy.jami === 10 && d1.majburiy.togri === 0, 'dars testlari daftardan sanaldi: 3 ta test, eng yaxshisi 10 tadan 0');
+    ok(nt.kunlar.jami === 1 && nt.kunlar.bugun === true && nt.kunlar.ketma_ket === 1, 'shug‘ullangan kunlar daftardan: 1 kun, bugun');
+    nt = (await otaD('natija.get', { student_id: kD })).j;
+    ok(nt.darslar.length === 1 && nt.darslar[0].testlar === 0 && nt.darslar[0].boshlangan === 1 && nt.darslar[0].eng_yaxshi === null, 'chala test (1 ta javob) natija sifatida sanalmadi');
+    nt = (await otaA('natija.get', { student_id: kA })).j; const n10 = nt.darslar.find(d => d.dars === '3m10'), n12 = nt.darslar.find(d => d.dars === '3m12');
+    ok(n10 && n10.tur === 'mashq' && n10.eng_yaxshi === 10 && n10.majburiy.jami === 0 && n12 && n12.tur === 'aralash' && n12.eng_yaxshi === 10 && n12.majburiy.jami === 7, 'mashq va aralash testda bolaning natijasi to‘liq, majburiy qismi alohida');
+    ok((await otaB('natija.get', { student_id: kA })).s === 403 && (await rah('natija.get', { student_id: kA })).s === 200, 'natijani faqat ruxsati bor odam ko‘radi');
     console.log('7. Ruxsat');
     ok((await otaB('pasport.get', { student_id: kA })).s === 403, 'ota-ona begona bolaning pasportini ko‘ra olmaydi');
     ok((await rah('pasport.get', { student_id: kA })).s === 200, 'sinf rahbari o‘z o‘quvchisining pasportini ko‘radi');
