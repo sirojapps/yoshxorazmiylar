@@ -2,7 +2,7 @@
 
 Bu hujjat platformaning doimiy pedagogik qoidalarini saqlaydi. Qoidalarni Siroj (CEO) va jamoa belgilaydi. Kod, dars, misol yoki hujjat bilan bu hujjat zid kelsa, bu hujjat ustun turadi va ziddiyat Sirojga aytiladi.
 
-Qabul qilingan sana: 2026-yil 30-noyabr.
+Qabul qilingan sana: 2026-yil 30-noyabr (1–10-qoidalar 14:37 da, 11–15-qoidalar 14:44 da, Toshkent vaqti).
 
 ## Asosiy qoidalar
 
@@ -25,6 +25,16 @@ Qabul qilingan sana: 2026-yil 30-noyabr.
 9. **O‘z tizimimiz.** Biz boshqa platformalardan nusxa olmaymiz. Samarali xalqaro metodikalardan foydalanib, o‘zimizning pedagogik tizimimizni yaratamiz.
 
 10. **Isbot.** Haqiqiy o‘quvchilarda sinovdan o‘tkazilmagan pedagogik ustunliklar isbotlangan natija sifatida e’lon qilinmaydi.
+
+11. **Bola manfaati.** Bola manfaatlari barcha funksiyalardan ustun turadi.
+
+12. **To‘liq moslik.** Rasm, ovoz, animatsiya va matematik ifodalar bir-biriga to‘liq mos bo‘lishi shart.
+
+13. **Yagona maqsad.** Mavzu, ko‘nikma, tushuntirish, mashq, test, konspekt va diagnostika yagona pedagogik maqsadga xizmat qiladi.
+
+14. **Yodlatmaslik.** Virtual ustoz javobni yodlatmaydi, mustaqil fikrlash va yechimga kelishni o‘rgatadi.
+
+15. **Ko‘p tillilik.** Ko‘p tillilik pedagogik va matematik mazmunni o‘zgartirmasligi kerak.
 
 ## Amalda nimani anglatadi
 

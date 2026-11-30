@@ -1,8 +1,13 @@
 # Yosh Xorazmiylar — Claude uchun
 
-Har ish boshida o‘qing:
+## Majburiy
 
-- [PEDAGOGICAL_STANDARD.md](PEDAGOGICAL_STANDARD.md) — doimiy pedagogik qoidalar. Dars, misol, konspekt, bilim pasporti yoki Ustoz bilan bog‘liq har ishda shu qoidalarga amal qilinadi.
+Har qanday pedagogik vazifadan oldin [PEDAGOGICAL_STANDARD.md](PEDAGOGICAL_STANDARD.md) hujjatini o‘qish MAJBURIY. Pedagogik vazifa: dars, misol va qolip, test, konspekt, ko‘nikmalar xaritasi, xato turlari va diagnostika, bilim pasporti, virtual ustoz, tarjima.
+
+Hujjatdagi qoidaga zid ish qilinmaydi. Ziddiyat ko‘rinsa, ish to‘xtatiladi va Sirojga aytiladi.
+
+## Yana o‘qing
+
 - [PROGRESS.md](PROGRESS.md) — ishlarning hozirgi holati.
 
 Asosiy tartib: Siroj «qil» demaguncha hech narsa qurilmaydi va saytga qo‘yilmaydi.
