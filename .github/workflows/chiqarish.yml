@@ -1,9 +1,10 @@
-# Asosiy saytga chiqarish (24.11.2026, kod auditi).
-# main ga har yuklashda: 1) kod tekshiriladi (yozuv xatosi, rollar huquqi, Google qoidasi);
-# 2) hammasi to'g'ri bo'lsa — aynan shu tekshirilgan nusxa `chiqarish` branchiga yoziladi. Asosiy sayt faqat `chiqarish`dan yangilanadi
-#    (server har 5 daqiqada tekshiradi). Sinov sayti esa main dan darrov yangilanadi.
+# Tekshiruv va asosiy saytga chiqarish.
+# 30.11.2026 dan sinov sayti va asosiy sayt AJRATILGAN (Siroj qarori, MASTER_PLAN.md 9-bo'lim):
+# 1) main ga har yuklashda faqat kod tekshiriladi. Sinov sayti main dan o'zi yangilanadi (5 daqiqa). Asosiy saytga HECH NARSA chiqmaydi.
+# 2) Asosiy saytga chiqarish faqat qo'lda: GitHub -> Actions -> "Asosiy saytga chiqarish" -> Run workflow (main).
+#    Tekshiruv qayta o'tadi; o'tsa, main ning o'sha nusxasi `chiqarish` branchiga yoziladi. Asosiy sayt faqat `chiqarish` dan yangilanadi.
 # 3) 7 daqiqadan keyin haqiqiy sayt tekshiriladi.
-# Xohlasangiz: GitHub → Settings → Environments → "asosiy" → Required reviewers — shunda har chiqarishdan oldin "Approve" tugmasi so'raladi.
+# Qo'shimcha qulf: GitHub -> Settings -> Environments -> "asosiy" -> Required reviewers. Shunda tugmadan keyin ham "Approve" so'raladi.
 name: Asosiy saytga chiqarish
 on:
   push:
@@ -12,8 +13,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chiqarish
-  cancel-in-progress: true # ketma-ket yuklashlarda faqat eng oxirgisi chiqariladi
+  group: chiqarish-${{ github.event_name }} # yuklashdagi tekshiruv qo'lda boshlangan chiqarishni bekor qilmaydi
+  cancel-in-progress: true
 jobs:
   tekshir:
     name: Kod tekshiruvi
@@ -64,7 +65,7 @@ jobs:
   chiqar:
     name: chiqarish branchiga yozish
     needs: tekshir
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' # faqat qo'lda (Run workflow); main ga yuklash o'zi chiqarmaydi
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: asosiy
@@ -76,6 +77,7 @@ jobs:
       - name: Tekshirilgan nusxani chiqarish ga yozish (faqat oldinga, orqaga qaytmaydi)
         run: |
           # faqat main dagi commit chiqariladi ("Run workflow" tugmasi boshqa branch bilan bosilsa ham)
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat qo'lda (Run workflow) chiqariladi."; exit 1; fi
           if [ "$GITHUB_REF" != refs/heads/main ]; then echo "Asosiy saytga faqat main chiqariladi (bu: $GITHUB_REF)."; exit 1; fi
           git fetch origin main chiqarish || true
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Bu commit main da yo'q — chiqarilmadi."; exit 1; }
