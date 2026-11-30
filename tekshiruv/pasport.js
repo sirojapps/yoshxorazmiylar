@@ -125,6 +125,8 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const og = (await otaC('ota.get')).j.kids.find(k => k.id === kC), ob = (await otaD('ota.get')).j.kids.find(k => k.id === kD);
     ok(og && og.kp && og.kp.son.qiynalmoqda === qy.length && og.kp.tavsiya.length > 0 && og.kp.tavsiya.every(t => t.nom && Array.isArray(t.darslar)), 'ota-ona kabineti ma’lumotida pasport xulosasi va tavsiya bor');
     ok(ob && ob.kp && ob.kp.son.kam === 1 && ob.kp.tavsiya.length === 0, 'kam javobli bolada kabinetga faqat “ma’lumot yetarli emas” soni boradi');
+    const ug = (await rah('ustoz.get')).j, uk = (ug.kids || []).find(k => k.id === kC);
+    ok(uk && uk.kp && uk.kp.son.qiynalmoqda === qy.length && uk.kp.tavsiya.length > 0, 'sinf rahbari kabineti ma’lumotida ham o‘quvchining pasport xulosasi bor');
     console.log('5. Tarixiy javoblar');
     const oldin = baza('SELECT count(*) n FROM javoblar')[0].n, nom = i => fs.readFileSync(path.join(PUB, 'k', 'tk', '2A1-qoliplar.html'), 'utf8').match(/\{tn:"[^"]*"/g)[i].slice(5, -1);
     const hI = [...KX.d['2A1'][3]].findIndex(c => c === 'H'), kod = KX.s[KX.d['2A1'][2][hI]][0], at0 = new Date(Date.now() - 3 * 86400e3).toISOString(), at1 = new Date(Date.now() - 2 * 86400e3).toISOString();
