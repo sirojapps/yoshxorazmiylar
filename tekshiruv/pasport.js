@@ -182,6 +182,14 @@ const se = () => crypto.randomBytes(6).toString('hex');
     X = await xd(); const rr = (await ceo('xk.royxat', { dars: '2A1' })).j.rows;
     ok(X.turlar[0].misollar === 2 && rr.find(r => r.qolip === Q3[2][0] + 1).asosiy === 'X-Z0' && (await ceo('xk.get')).j.boglanish.nomalum === 1, '«sababi noma’lum» alohida saqlanadi va tasniflanmaydi');
     ok((await ceo('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E', holat: 'tasdiqlangan' })).s === 400 && (await ceo('xk.boglash', { dars: '9Z9', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' })).s === 400 && (await ceo('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'aniq' })).s === 400, 'noto‘g‘ri kod, dars yoki holat qabul qilinmaydi');
+    {
+    console.log('6d. Sinf bo‘yicha pasport');
+    const ps = (await rah('pasport.sinf', { class_id: cA })).j, pE = (await rah('pasport.get', { student_id: kE })).j;
+    const qy = ps.konikmalar.filter(x => x.qiynalmoqda > 0), bE = ps.bolalar.find(x => x.id === kE);
+    ok(ps.oquvchilar >= 4 && ps.bolalar.length === ps.oquvchilar && bE && bE.son.qiynalmoqda === pE.son.qiynalmoqda && bE.son.egallagan === pE.son.egallagan, 'sinf rahbari: har o‘quvchining holati shaxsiy pasport bilan bir xil');
+    ok(qy.length > 0 && ps.konikmalar[0].qiynalmoqda >= ps.konikmalar[ps.konikmalar.length - 1].qiynalmoqda && qy[0].qiynalayotganlar.length === qy[0].qiynalmoqda, 'ko‘nikmalar: eng ko‘p o‘quvchi qiynalayotgani birinchi, kimlar ekani bilan');
+    ok((await otaA('pasport.sinf', { class_id: cA })).s === 403 && (await mk()('pasport.sinf', { class_id: cA })).s === 401 && (await ceo('pasport.sinf', { class_id: cA })).s === 200, 'ota-ona va begona ko‘rmaydi; jamoa ko‘radi');
+    }
     console.log('7. Ruxsat');
     ok((await otaB('pasport.get', { student_id: kA })).s === 403, 'ota-ona begona bolaning pasportini ko‘ra olmaydi');
     ok((await rah('pasport.get', { student_id: kA })).s === 200, 'sinf rahbari o‘z o‘quvchisining pasportini ko‘radi');

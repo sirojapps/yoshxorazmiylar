@@ -1,5 +1,10 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Sinf bo'yicha pasport, indekslar
+
+- `pasport.sinf` (o'qituvchi o'z sinfi, direktor o'z maktabi, jamoa): qaysi ko'nikmada nechta o'quvchi qiynalmoqda va kimlar; har o'quvchining qisqa holati. Faqat hisob, kabinetda ko'rinish qo'shilmagan.
+- Ko'p so'raladigan 6 ustunga indeks (faqat tezlik).
+
 ## 01.12.2026 — Konspektlar uchun kontent maydonlari (faqat mexanizm)
 
 - `konspekt` jadvali va `konspekt.get / yoz / tasdiq / royxat / tarix`: har dars uchun o'quvchi konspekti (varaqlar) va o'qituvchi konspekti (standartdagi 8 maydon). Tahrirlanadi (eski matn tarixda), ko'p tilli (tarjima bo'lmasa asosiy til), oddiy matn (PDF va qog'ozga mos). Qoralama faqat jamoaga ko'rinadi.

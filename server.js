@@ -162,7 +162,7 @@ const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; 
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'pasport.sinf', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN
@@ -3910,6 +3910,17 @@ A['konspekt.tasdiq'] = (u, b) => { need(isTeam(u)); const { dars, tur, til } = k
   const r = run('UPDATE konspekt SET holat=? WHERE dars=? AND tur=? AND til=?', holat, dars, tur, til); return { ok: true, n: Number(r.changes) || 0, holat }; };
 A['konspekt.royxat'] = u => { need(isTeam(u)); return { rows: all("SELECT dars,tur,til,count(*) maydon,sum(holat='tasdiqlangan') tasdiqlangan,max(at) at FROM konspekt GROUP BY dars,tur,til ORDER BY dars,tur,til"), maydonlar: KS_BOLIM, asosiy_til: KS_ASOSIY }; };
 A['konspekt.tarix'] = (u, b) => { need(isTeam(u)); const { dars, tur, til } = ksKalit(b); return { rows: all('SELECT bolim,matn,v,at FROM konspekt_tarix WHERE dars=? AND tur=? AND til=? ORDER BY id DESC LIMIT 200', dars, tur, til) }; };
+// SINF BO'YICHA BILIM PASPORTI (o'qituvchi va direktor uchun; faqat hisob, ko'rinish yo'q). Alohida so'rov — kabinet ochilishini sekinlashtirmaydi.
+// Qaysi ko'nikmada nechta o'quvchi qiynalmoqda (ko'pidan boshlab) va har o'quvchining qisqa holati. Kam javobli bolada foiz ham, xulosa ham yo'q.
+A['pasport.sinf'] = (u, b) => {
+  const cid = +b.class_id, c = one('SELECT id,name,grade,school_id FROM classes WHERE id=?', cid); need(c && (isTeam(u) || (u.role === 'rahbar' && u.class_id === cid) || (u.role === 'direktor' && u.school_id === c.school_id)));
+  const st = all('SELECT id,name FROM students WHERE class_id=? AND active=1 ORDER BY name LIMIT 60', cid), K = new Map(), bolalar = [];
+  for (const s of st) { const P = kxPasport(s.id), son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 }; for (const [k, h] of P.H) { son[h]++; if (h === 'kam') continue; const x = K.get(k) || (K.set(k, { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kim: [] }), K.get(k)); x[h]++; if (h === 'qiynalmoqda') x.kim.push(s.name); }
+    bolalar.push({ id: s.id, name: s.name, baholangan: son.egallagan + son.organmoqda + son.qiynalmoqda, son }); }
+  const konikmalar = [...K].map(([k, x]) => ({ konikma: KX.s[k][0], nom: KX.s[k][1], egallagan: x.egallagan, organmoqda: x.organmoqda, qiynalmoqda: x.qiynalmoqda, qiynalayotganlar: x.kim.slice(0, 40), darslar: KX.s[k][5].map(kxDars).filter(Boolean).slice(0, 2) }))
+    .sort((p, q) => q.qiynalmoqda - p.qiynalmoqda || (p.konikma < q.konikma ? -1 : 1));
+  return { class_id: cid, sinf: c.name, oquvchilar: st.length, malumotli: bolalar.filter(x => x.baholangan).length, konikmalar, bolalar };
+};
 const kxBola = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); const s = studentInfo(sid); need(s); return s; };
 A['holat.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, ...kxHolat(s.id, s.grade) }; };
 A['reja.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, qadamlar: kxReja(s.id, s.grade), qoida: { eng_kopi: REJA_MAX } }; };
