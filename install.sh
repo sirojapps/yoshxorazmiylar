@@ -292,7 +292,7 @@ const pat = () => BOY[(nN * 3) % BOY.length] + (qiz ? ' qizi' : ' o‘g‘li');
 const JADVAL = {
   niqob: 'users schools classes students student_phones phone_hints royxat messages notes rnotes mcerts cert_log kj_xato obunalar obuna_sorov threads tk_izoh settings',
   ochir: 'sessions tg_users push_subs tg_requests audit trash kirill_eski ishonchli pin_urinish',
-  xavfsiz: 'probs_arxiv tests keys results approvals announcements reads exercises ex_answers certificates itests iresults visits msg_hidden migrations vkeys tbank tlinks wts media probs tk_ok cert_purged yol_prog kj_prog javoblar utests uholat dars_voqea xato_bog'
+  xavfsiz: 'probs_arxiv tests keys results approvals announcements reads exercises ex_answers certificates itests iresults visits msg_hidden migrations vkeys tbank tlinks wts media probs tk_ok cert_purged yol_prog kj_prog javoblar utests uholat dars_voqea xato_bog konspekt konspekt_tarix'
 };
 const MAVJUD = new Set(Object.values(JADVAL).join(' ').split(' '));
 const begona = all("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").map(r => r.name).filter(t => !MAVJUD.has(t));

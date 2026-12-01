@@ -1,5 +1,11 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Konspektlar uchun kontent maydonlari (faqat mexanizm)
+
+- `konspekt` jadvali va `konspekt.get / yoz / tasdiq / royxat / tarix`: har dars uchun o'quvchi konspekti (varaqlar) va o'qituvchi konspekti (standartdagi 8 maydon). Tahrirlanadi (eski matn tarixda), ko'p tilli (tarjima bo'lmasa asosiy til), oddiy matn (PDF va qog'ozga mos). Qoralama faqat jamoaga ko'rinadi.
+- Mazmun YO'Q: uni Siroj jamoasi tayyorlaydi. Kabinetlarda ko'rinish qo'shilmagan.
+- Tekshiruv: `tekshiruv/konspekt.js` (18 ta). Niqob ro'yxatiga yangi jadvallar qo'shildi (`install.sh`).
+
 ## 01.12.2026 — Xato turlari katalogi: texnik mexanizm
 
 - Katalog serverda (`XK`: 14 umumiy tur, 37 aniq xato, «sababi noma'lum»; Siroj 01.12 tasdiqladi; kengayadi, mavjud kod o'zgarmaydi).

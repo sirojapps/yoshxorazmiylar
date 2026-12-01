@@ -92,7 +92,7 @@ Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur ker
 | 9 | Kabinetlar va yagona dizayn, Siroj ko‘rsatgan tartibda |
 | 10 | Kuzatuv, katta yuklama sinovi, yakuniy audit |
 | — | Zaxirani tiklashda parolni qayta so‘rash (2.4 ning qolgan qismi) |
-| — | O‘quvchi va o‘qituvchi konspektlari uchun kontent maydonlari (tahrirlanadigan, ko‘p tilli, PDF ga mos). Mazmunini Siroj jamoasi tayyorlaydi |
+| — | Konspektlar uchun kontent maydonlari: **mexanizm sinov saytida (01.12, `konspekt.*`).** Qolgani: mazmun (Siroj jamoasi), kabinetdagi ko‘rinish va PDF chiqarish (dizayn bilan birga) |
 | — | Xato turlari: **katalog tuzilishi tasdiqlandi (01.12), server mexanizmi sinov saytida.** Qolgani: 7 320 xato javobni odam ko‘rib tasdiqlashi (hozir tasdiqlangani 0; taxminlar faylda) |
 | — | Bola kabinetidagi sahifa, tugma va medallarni ovozli tushuntirish (Siroj: «keyin») |
 | — | 3-sinf darslarini yagona 7 qadamli qolipga o‘tkazish (Siroj: «keyin»; 7-bo‘lim, Z6) |
