@@ -72,7 +72,7 @@ const tahlil = (src, tur) => { const ast = acorn.parse(src, { ecmaVersion: 2023,
       const sid = (await f('school.save', { num: 7, name: 'Modul maktab', director_name: 'Aliyev Direktor', director_phone: '901000001' })).j.id;
       const st = await f('state', {}), bz = await f('baza.tekshir', {}), yq = await f('yoq.amal', {});
       return { kir: kir.s, sid, kalit: Object.keys(st.j).sort().join(','), maktab: (st.j.schools || []).length, jadval: bz.j.jadvallar || (bz.j.jadval && bz.j.jadval.length) || JSON.stringify(Object.keys(bz.j).sort()), yoq: yq.s }; };
-    const port = 6600 + Math.floor(Math.random() * 80);
+    const port = 7200 + Math.floor(Math.random() * 80); // 6665–6669 oralig‘i fetch uchun taqiqlangan portlar — u yerdan uzoqda
     const a = await ishga('alohida', port), b = await ishga('yigilgan', port + 1);
     ok(a.kir === 200 && a.sid > 0 && a.maktab === 1, 'alohida fayllardan yuklangan server ishga tushadi: kirish, yozish va o‘qish ishlaydi');
     ok(JSON.stringify(a) === JSON.stringify(b), 'alohida va yig‘ilgan server bir xil javob beradi');
