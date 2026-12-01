@@ -4,7 +4,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { DATA, PUBLIC, db } = require('./00-bosh');
+const { DATA, KABINET, db } = require('./00-bosh');
 const { SANOQ, all, now } = require('./01-baza-sxema');
 const { HttpErr, bad, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
@@ -16,15 +16,17 @@ const kxOl = () => require('./19-konikma-pasport-reja').KX; // ko'nikmalar xarit
 // ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
 // Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
 // Har dars sahifasiga /darslar/mq.js ulanadi: mashqning 3–5-pog'onasi va testning hamma savoli misollar bazasidagi qoliplardan
-// (public/k/tk/<dars>-qoliplar.html — CEO "Misollar bazasi"dagi aynan o'sha qoliplar; dars kodi = mavzu kodi) shu yerda, serverda tuziladi.
+// (public/a/k/tk/<dars>-qoliplar.html — CEO "Misollar bazasi"dagi aynan o'sha qoliplar; dars kodi = mavzu kodi) shu yerda, serverda tuziladi.
 // Bolaga savol, rasm va javoblar boradi; qaysi javob to'g'riligi, xato izohlari va yechim shifrlangan belgida (tok) turadi — uni faqat server
 // o'qiy oladi. Javobni server tekshiradi va javoblar daftariga (javoblar) o'zi yozadi: qaysi qolip, qaysi xato varianti tanlangani bilan
 // (bilim diagnostikasi uchun). Test bahosini ham server hisoblaydi. Savol uchun bazaga hech narsa yozilmaydi — 100 000 bola mashq qilsa ham
 // baza faqat javoblar bilan o'sadi. Qolip kodi vm ichida, DOM'siz ishlaydi (faqat matn yasaydi); har chaqiriq vaqt bilan cheklangan.
-const MQ_DIR = path.join(PUBLIC, 'k', 'tk'), MQ_KESH = new Map(), MQ_MAX = +process.env.YX_MQ_KESH || 24, MQ_KUN = +process.env.YX_MQ_KUN || 3000, MQ_UMR = 24 * 3600e3;
+const MQ_DIR = path.join(KABINET, 'tk'), MQ_KESH = new Map(), MQ_MAX = +process.env.YX_MQ_KESH || 24, MQ_KUN = +process.env.YX_MQ_KUN || 3000, MQ_UMR = 24 * 3600e3;
 const MQ_DARAJA = { 1: [2], 2: [2], 3: [2, 3], 4: [3, 4], 5: [4, 5] }; // mashq pog'onasi (1–5) -> bazadagi qolip darajasi (2 o'rtacha … 5 juda qiyin)
 const MQ_TEST = [2, 2, 2, 3, 3, 3, 4, 4, 5, 5], MQ_TEST_P = [1, 2, 2, 3, 3, 4, 4, 5, 5, 5]; // test: 10 savolning bazadagi darajasi va darsdagi pog'onasi
 const MQ_YOPIQ = new Set([]); // bazadan savol berilmaydigan darslar (masalan, biror darsda muammo chiqsa — shu yerga kodini yozing)
+// Ishga tushganda tekshiruv: papka bo'sh yoki yo'q bo'lsa, darslar bazaga ulanmaydi (mashq va test eski holida qoladi) — jurnalda ochiq aytiladi.
+try { if (!fs.readdirSync(MQ_DIR).some(f => f.endsWith('-qoliplar.html'))) throw 0; } catch { console.error('DIQQAT: misollar bazasi topilmadi (' + MQ_DIR + '). Darslarda mashq va test bazaga ulanmaydi.'); }
 const mqBor = kod => !MQ_YOPIQ.has(kod) && fs.existsSync(path.join(MQ_DIR, kod + '-qoliplar.html'));
 try { db.exec('ALTER TABLE javoblar ADD COLUMN qolip TEXT'); } catch { } // qaysi qolipdan (nomi) — faqat serverdan berilgan savollarda
 try { db.exec('ALTER TABLE javoblar ADD COLUMN xato INTEGER'); } catch { }

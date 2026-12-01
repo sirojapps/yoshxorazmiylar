@@ -16,6 +16,10 @@ const PORT = +process.env.PORT || 3000;
 const ILDIZ = process.env.YX_ILDIZ || __dirname; // yig'ilgan server.js turgan papka; modullar alohida yuklanganda (sinov) YX_ILDIZ bilan beriladi
 const DATA = process.env.DATA_DIR || path.join(ILDIZ, 'data');
 const PUBLIC = path.join(ILDIZ, 'public');
+// Kabinet sahifalari, misol qoliplari (tk/) va o'quv yo'li mavzulari (yol/) turadigan papka. O'rnatuvchi (install.sh, put_rasmlar)
+// rasmlar arxivini aynan public/a ga ochadi, shuning uchun server ham faqat shu yerdan o'qiydi. 01.12.2026 gacha server public/k dan
+// qidirgan va haqiqiy saytda misollar bazasi darslarga ulanmay qolgan; manzil endi bitta joyda, sinov: tekshiruv/arxiv-ornatish.js.
+const KABINET = path.join(PUBLIC, 'a', 'k');
 fs.mkdirSync(DATA, { recursive: true });
 const BACKUPS = process.env.BACKUP_DIR || path.join(DATA, '..', 'backups');
 // Zaxiradan tiklash: CEO tanlagan nusxa restore.db ga qo'yilgan bo'lsa, ishga tushishda bazaning o'rniga o'tadi
@@ -29,7 +33,7 @@ const db = new DatabaseSync(path.join(DATA, 'yx.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 
 
-module.exports = { BACKUPS, DATA, PORT, PUBLIC, db };
+module.exports = { BACKUPS, DATA, KABINET, PORT, PUBLIC, db };
 };
 __yx.f["01-baza-sxema"] = function (module, exports, require, __dirname, __filename) {
 'use strict';
@@ -3713,7 +3717,7 @@ __yx.f["16-oquv-yoli"] = function (module, exports, require, __dirname, __filena
 // MODUL: 16-oquv-yoli. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
 const fs = require('node:fs');
 const path = require('node:path');
-const { PUBLIC, db } = require('./00-bosh');
+const { KABINET, db } = require('./00-bosh');
 const { all, log, now, one, run, tx } = require('./01-baza-sxema');
 const { bad, can, need, phone9, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
@@ -3764,8 +3768,8 @@ const yolKids = u => { need(u.role === 'ota'); return kidsOfPhone(phone9(u.phone
 // Bu ball FAOLLIK o'lchovi: ko'nikmani egallaganlik emas (u bilim pasportida, kxPasport).
 const YOL_BOL = { A: 'Sonlar (100 va 1000 ichida)', B: 'Qo‘shish va ayirish', C: 'Ko‘paytirish va bo‘lish', D: 'Matnli masalalar', E: 'Kattaliklar', F: 'Geometriya', G: 'Ma’lumotlar' };
 const YOL_TEST_OK = 8; let YOL_MV = { m: 0, d: null };
-const yolMavzu = g => { // mavzular ro'yxati sahifa bilan bitta manbadan (k/yol/mavzular.json)
-  try { const f = path.join(PUBLIC, 'k', 'yol', 'mavzular.json'), m = fs.statSync(f).mtimeMs; if (m !== YOL_MV.m) YOL_MV = { m, d: JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch { YOL_MV = { m: 0, d: null }; }
+const yolMavzu = g => { // mavzular ro'yxati sahifa bilan bitta manbadan (public/a/k/yol/mavzular.json)
+  try { const f = path.join(KABINET, 'yol', 'mavzular.json'), m = fs.statSync(f).mtimeMs; if (m !== YOL_MV.m) YOL_MV = { m, d: JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch { YOL_MV = { m: 0, d: null }; }
   const mv = YOL_MV.d; g = String(g); if (!mv || !mv.d || !mv.d[g]) return null;
   const R = { main: [], qosh: [], grn: {} };
   for (const tr of ['m', 'q']) { let i = 0; (mv.d[g][tr] || []).forEach((s, si) => s[1].forEach(n => { const id = ((mv.k && mv.k[g + tr]) || [])[i] || g + tr + i; i++;
@@ -3971,7 +3975,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const { DATA, PUBLIC, db } = require('./00-bosh');
+const { DATA, KABINET, db } = require('./00-bosh');
 const { SANOQ, all, now } = require('./01-baza-sxema');
 const { HttpErr, bad, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
@@ -3983,15 +3987,17 @@ const kxOl = () => require('./19-konikma-pasport-reja').KX; // ko'nikmalar xarit
 // ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
 // Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
 // Har dars sahifasiga /darslar/mq.js ulanadi: mashqning 3–5-pog'onasi va testning hamma savoli misollar bazasidagi qoliplardan
-// (public/k/tk/<dars>-qoliplar.html — CEO "Misollar bazasi"dagi aynan o'sha qoliplar; dars kodi = mavzu kodi) shu yerda, serverda tuziladi.
+// (public/a/k/tk/<dars>-qoliplar.html — CEO "Misollar bazasi"dagi aynan o'sha qoliplar; dars kodi = mavzu kodi) shu yerda, serverda tuziladi.
 // Bolaga savol, rasm va javoblar boradi; qaysi javob to'g'riligi, xato izohlari va yechim shifrlangan belgida (tok) turadi — uni faqat server
 // o'qiy oladi. Javobni server tekshiradi va javoblar daftariga (javoblar) o'zi yozadi: qaysi qolip, qaysi xato varianti tanlangani bilan
 // (bilim diagnostikasi uchun). Test bahosini ham server hisoblaydi. Savol uchun bazaga hech narsa yozilmaydi — 100 000 bola mashq qilsa ham
 // baza faqat javoblar bilan o'sadi. Qolip kodi vm ichida, DOM'siz ishlaydi (faqat matn yasaydi); har chaqiriq vaqt bilan cheklangan.
-const MQ_DIR = path.join(PUBLIC, 'k', 'tk'), MQ_KESH = new Map(), MQ_MAX = +process.env.YX_MQ_KESH || 24, MQ_KUN = +process.env.YX_MQ_KUN || 3000, MQ_UMR = 24 * 3600e3;
+const MQ_DIR = path.join(KABINET, 'tk'), MQ_KESH = new Map(), MQ_MAX = +process.env.YX_MQ_KESH || 24, MQ_KUN = +process.env.YX_MQ_KUN || 3000, MQ_UMR = 24 * 3600e3;
 const MQ_DARAJA = { 1: [2], 2: [2], 3: [2, 3], 4: [3, 4], 5: [4, 5] }; // mashq pog'onasi (1–5) -> bazadagi qolip darajasi (2 o'rtacha … 5 juda qiyin)
 const MQ_TEST = [2, 2, 2, 3, 3, 3, 4, 4, 5, 5], MQ_TEST_P = [1, 2, 2, 3, 3, 4, 4, 5, 5, 5]; // test: 10 savolning bazadagi darajasi va darsdagi pog'onasi
 const MQ_YOPIQ = new Set([]); // bazadan savol berilmaydigan darslar (masalan, biror darsda muammo chiqsa — shu yerga kodini yozing)
+// Ishga tushganda tekshiruv: papka bo'sh yoki yo'q bo'lsa, darslar bazaga ulanmaydi (mashq va test eski holida qoladi) — jurnalda ochiq aytiladi.
+try { if (!fs.readdirSync(MQ_DIR).some(f => f.endsWith('-qoliplar.html'))) throw 0; } catch { console.error('DIQQAT: misollar bazasi topilmadi (' + MQ_DIR + '). Darslarda mashq va test bazaga ulanmaydi.'); }
 const mqBor = kod => !MQ_YOPIQ.has(kod) && fs.existsSync(path.join(MQ_DIR, kod + '-qoliplar.html'));
 try { db.exec('ALTER TABLE javoblar ADD COLUMN qolip TEXT'); } catch { } // qaysi qolipdan (nomi) — faqat serverdan berilgan savollarda
 try { db.exec('ALTER TABLE javoblar ADD COLUMN xato INTEGER'); } catch { }

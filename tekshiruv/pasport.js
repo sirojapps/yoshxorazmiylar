@@ -25,10 +25,10 @@ const se = () => crypto.randomBytes(6).toString('hex');
 (async () => {
   let P;
   try {
-    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'k', 'tk'), { recursive: true });
+    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', PUB, '--wildcards', 'k/tk/*-qoliplar.html']);
+    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html']);
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '9000', YX_MQ_KESH: '70' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
@@ -128,7 +128,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const ug = (await rah('ustoz.get')).j, uk = (ug.kids || []).find(k => k.id === kC);
     ok(uk && uk.kp && uk.kp.son.qiynalmoqda === qy.length && uk.kp.tavsiya.length > 0, 'sinf rahbari kabineti ma’lumotida ham o‘quvchining pasport xulosasi bor');
     console.log('5. Tarixiy javoblar');
-    const oldin = baza('SELECT count(*) n FROM javoblar')[0].n, nom = i => fs.readFileSync(path.join(PUB, 'k', 'tk', '2A1-qoliplar.html'), 'utf8').match(/\{tn:"[^"]*"/g)[i].slice(5, -1);
+    const oldin = baza('SELECT count(*) n FROM javoblar')[0].n, nom = i => fs.readFileSync(path.join(PUB, 'a', 'k', 'tk', '2A1-qoliplar.html'), 'utf8').match(/\{tn:"[^"]*"/g)[i].slice(5, -1);
     const hI = [...KX.d['2A1'][3]].findIndex(c => c === 'H'), kod = KX.s[KX.d['2A1'][2][hI]][0], at0 = new Date(Date.now() - 3 * 86400e3).toISOString(), at1 = new Date(Date.now() - 2 * 86400e3).toISOString();
     for (let i = 0; i < 6; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'srv')", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-' + i, i % 2 ? at0 : at1, nom(hI)); // manba: eski qatorlarga migratsiya qo'yadigan belgi (tarix.js haqiqiy migratsiyani sinaydi)
     baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'srv')", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-x', at0, 'Bunday qolip yo‘q');

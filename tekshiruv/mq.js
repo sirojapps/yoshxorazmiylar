@@ -33,12 +33,12 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
 (async () => {
   let P;
   try {
-    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'darslar'), { recursive: true }); fs.mkdirSync(path.join(PUB, 'k', 'tk'), { recursive: true });
+    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'darslar'), { recursive: true }); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', PUB, 'k/tk/2A1-qoliplar.html', 'k/tk/2A7-qoliplar.html', 'k/tk/3m10-qoliplar.html']);
+    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), 'k/tk/2A1-qoliplar.html', 'k/tk/2A7-qoliplar.html', 'k/tk/3m10-qoliplar.html']);
     // ataylab buzilgan qoliplar fayli: 3-darajada biri cheksiz aylanadi, biri ishlaydi
-    fs.writeFileSync(path.join(PUB, 'k', 'tk', '9Z1-qoliplar.html'), '<style>.x{color:red}</style><script>const TPL=[];\n' +
+    fs.writeFileSync(path.join(PUB, 'a', 'k', 'tk', '9Z1-qoliplar.html'), '<style>.x{color:red}</style><script>const TPL=[];\n' +
       'TPL.push({tn:"Osiladi",lv:3,gen(){for(;;){}},make(g){return {q:"?",v:()=>"",o:["1","2","3","4"],r:0,fb:{},sol:""}}});\n' +
       'TPL.push({tn:"Ishlaydi",lv:3,gen(){return {a:2}},make(g){return {q:"1 + 1 = ?",v:()=>"<b>rasm</b>",o:["2","3","4","5"],r:0,fb:{1:"bitta ortiq",2:"ikkita ortiq",3:"uchta ortiq"},sol:[["Bittaga bitta qo‘shamiz",()=>"<i>1+1</i>"],["1 + 1 = 2",()=>"<b>2</b>"]]}}});\n' +
       'render();</script>');
@@ -54,7 +54,7 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
     const pin = async (kind, ref) => (await ceo('pin.issue', { kind, ref })).j.pin;
     const kir = async (tel, kind, ref) => { const f = mk(); const r = await f('login', { phone: tel, pin: await pin(kind, ref) }); if (r.s !== 200) throw new Error(kind + ' kira olmadi'); return f; };
     const otaA = await kir('901000003', 'ota', '901000003'), otaB = await kir('902000003', 'ota', '902000003'), rah = await kir('901000002', 'rahbar', cA);
-    const LV = darajalar(path.join(PUB, 'k', 'tk', '2A1-qoliplar.html'));
+    const LV = darajalar(path.join(PUB, 'a', 'k', 'tk', '2A1-qoliplar.html'));
     const se = () => crypto.randomBytes(6).toString('hex');
     const MT_OK = ['Barakalla, bu misolni to‘g‘ri yechdingiz.', 'Juda yaxshi, javobingiz to‘g‘ri chiqdi.', 'Ofarin, siz buni to‘g‘ri topdingiz.']; // darsning maqtov gaplari (hamma darsda bir xil)
 
@@ -133,7 +133,7 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
       const sel = []; css.replace(/(^|\})\s*([^{}@]+)\{/g, (m, a, s) => { sel.push(...s.split(',').map(x => x.trim())); return m; });
       ok(css.length > 1000 && sel.length > 50 && sel.includes(':host') && !sel.some(x => /^(:root|html|body)\b/.test(x)), 'qolip uslubi rasmning o‘z qutisi uchun (:host, ' + sel.length + ' ta qoida)'); }
     { const h = async k => (await fetch(B + '/darslar/' + k + '.html', { headers: { Cookie: ceo.ck() } })).text();
-      const yoq = fs.readdirSync(path.join(PUB, 'darslar')).map(f => (f.match(/^([0-9][0-9A-Za-z]{1,11})\.html$/) || [])[1]).find(k => k && !fs.existsSync(path.join(PUB, 'k', 'tk', k + '-qoliplar.html')));
+      const yoq = fs.readdirSync(path.join(PUB, 'darslar')).map(f => (f.match(/^([0-9][0-9A-Za-z]{1,11})\.html$/) || [])[1]).find(k => k && !fs.existsSync(path.join(PUB, 'a', 'k', 'tk', k + '-qoliplar.html')));
       if (!yoq || !fs.existsSync(path.join(PUB, 'darslar', 'umumiy.js'))) ok(false, 'sinov uchun bazasi yo‘q dars yoki umumiy.js topilmadi');
       else { await ceo('dm.set', { id: yoq, och: 1 }); await ceo('dm.set', { id: '2A1', och: 1 });
         const a = await h('2A1'), b = await h(yoq); ok(a.includes('mq.js?v=') && !b.includes('mq.js') && b.includes('jv.js?v='), 'mq.js faqat misollar bazasi bor darsga ulanadi (' + yoq + ' — bazasiz)'); } }

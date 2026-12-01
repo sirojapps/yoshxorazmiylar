@@ -2,7 +2,7 @@
 // MODUL: 16-oquv-yoli. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
 const fs = require('node:fs');
 const path = require('node:path');
-const { PUBLIC, db } = require('./00-bosh');
+const { KABINET, db } = require('./00-bosh');
 const { all, log, now, one, run, tx } = require('./01-baza-sxema');
 const { bad, can, need, phone9, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
@@ -53,8 +53,8 @@ const yolKids = u => { need(u.role === 'ota'); return kidsOfPhone(phone9(u.phone
 // Bu ball FAOLLIK o'lchovi: ko'nikmani egallaganlik emas (u bilim pasportida, kxPasport).
 const YOL_BOL = { A: 'Sonlar (100 va 1000 ichida)', B: 'Qo‘shish va ayirish', C: 'Ko‘paytirish va bo‘lish', D: 'Matnli masalalar', E: 'Kattaliklar', F: 'Geometriya', G: 'Ma’lumotlar' };
 const YOL_TEST_OK = 8; let YOL_MV = { m: 0, d: null };
-const yolMavzu = g => { // mavzular ro'yxati sahifa bilan bitta manbadan (k/yol/mavzular.json)
-  try { const f = path.join(PUBLIC, 'k', 'yol', 'mavzular.json'), m = fs.statSync(f).mtimeMs; if (m !== YOL_MV.m) YOL_MV = { m, d: JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch { YOL_MV = { m: 0, d: null }; }
+const yolMavzu = g => { // mavzular ro'yxati sahifa bilan bitta manbadan (public/a/k/yol/mavzular.json)
+  try { const f = path.join(KABINET, 'yol', 'mavzular.json'), m = fs.statSync(f).mtimeMs; if (m !== YOL_MV.m) YOL_MV = { m, d: JSON.parse(fs.readFileSync(f, 'utf8')) }; } catch { YOL_MV = { m: 0, d: null }; }
   const mv = YOL_MV.d; g = String(g); if (!mv || !mv.d || !mv.d[g]) return null;
   const R = { main: [], qosh: [], grn: {} };
   for (const tr of ['m', 'q']) { let i = 0; (mv.d[g][tr] || []).forEach((s, si) => s[1].forEach(n => { const id = ((mv.k && mv.k[g + tr]) || [])[i] || g + tr + i; i++;

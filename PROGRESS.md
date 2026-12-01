@@ -209,3 +209,10 @@ Jami 27 sinov to‘plami, xato yo‘q. Hammasi sinov mashinasida (bu yerda) o‘
 - **30.11 (kech) – 01.12.2026** — chiqarish ajratildi; xarita v6, dars testi qoidalari, pasport, tavsiya, o'quv yo'li bali, dars voqealari, `holat.get`, `reja.get`, xato katalogi mexanizmi, konspekt maydonlari, `pasport.sinf`, indekslar; 7 320 xato javob tasnifi (jadval). Tafsilot `CHANGELOG.md`.
 - **01.12.2026 (texnik arxitektura)** — kod bo'laklarga ajratildi, yagona manba, sertifikat va PIN sahifalash, tiklashda parol, tarjima mexanizmi, `baza.tekshir`, yangi sinovlar (`tiklash`, `tarjima`, `baza`, `chiqarish`, `arxivlar`, `sahifa`, `darslar`, `tarix`), 5 texnik hujjat, reja va holat hujjatlari kod bilan muvofiqlashtirildi.
 - **01.12.2026 (8 qaror)** — alohida fayllar (`kontent/`) va arxivni avtomatik yig'ish, mustaqil modullar, server dalili, bog'lanish qoidalari, ruxsatli migratsiya, chiqarish shoxi ko'rsatmasi; 29 sinov to'plami. Tafsilot `CHANGELOG.md`.
+
+## 01.12.2026 (kech) — misollar bazasi manzili tuzatildi
+
+- Sabab: server misol qoliplarini `public/k/tk`, o‘quv yo‘li mavzularini `public/k/yol` dan qidirgan; o‘rnatuvchi (`install.sh`, `put_rasmlar`) esa arxivni `public/a` ga ochadi. Haqiqiy saytda hech bir dars misollar bazasiga ulanmagan (sinov serverida `public/k/tk` da 0 fayl), o‘quv yo‘li bali ham serverda hisoblanmagan.
+- Tuzatish: manzil bitta joyda (`00-bosh.js`, `KABINET = public/a/k`), `16-oquv-yoli.js` va `18-mashq-test.js` shundan foydalanadi. Papka bo‘sh bo‘lsa server jurnalga «DIQQAT» yozadi.
+- Takrorlanmasligi uchun: `tekshiruv/arxiv-ornatish.js` serverni aynan o‘rnatuvchi yaratgan papka ustida ishga tushiradi va 61 dars ulanganini tekshiradi; qolgan sinovlar (mq, pasport, yol, darslar, tarix) fayllarni saytdagidek `public/a` ga qo‘yadi.
+- Holat: faqat `main` (sinov sayti). Asosiy sayt o‘zgarmagan, unda ham xuddi shu nuqson bor.

@@ -23,10 +23,10 @@ const se = () => crypto.randomBytes(6).toString('hex');
 (async () => {
   let P;
   try {
-    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'k', 'tk'), { recursive: true });
+    const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', PUB, '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
+    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '9000', YX_MQ_KESH: '70' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
@@ -38,7 +38,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const pin = async (kind, ref) => (await ceo('pin.issue', { kind, ref })).j.pin;
     const kir = async (tel, kind, ref) => { const f = mk(); const r = await f('login', { phone: tel, pin: await pin(kind, ref) }); if (r.s !== 200) throw new Error(kind + ' kira olmadi'); return f; };
     const otaA = await kir('901000003', 'ota', '901000003'), otaB = await kir('902000003', 'ota', '902000003');
-    const MV = JSON.parse(fs.readFileSync(path.join(PUB, 'k', 'yol', 'mavzular.json'), 'utf8')), N = MV.d['2'].m.reduce((n, s) => n + s[1].length, 0), ul = 10000 / N;
+    const MV = JSON.parse(fs.readFileSync(path.join(PUB, 'a', 'k', 'yol', 'mavzular.json'), 'utf8')), N = MV.d['2'].m.reduce((n, s) => n + s[1].length, 0), ul = 10000 / N;
     const test = async (f, sid, dars, javob) => { const seans = se(), bor = [];
       for (let n = 0; n < 10; n++) { const r = await f('mq.savol', { dars, rejim: 't', seans, n, bor, student_id: sid }); if (r.s !== 200) throw new Error('test: ' + r.s + ' ' + JSON.stringify(r.j)); const t = och(r.j.tok); bor.push(r.j.k); await f('mq.javob', { tok: r.j.tok, i: javob(t, n) }); } };
     // server dalili: dars — 4 daqiqa ko'rilgan «tugadi» voqeasi; mashq — bazadan berilgan 5 pog'ona savoliga to'g'ri javob (server tekshiradi) va «mashq yakunlandi» voqeasi
@@ -109,11 +109,11 @@ const se = () => crypto.randomBytes(6).toString('hex');
     ok(kid && kid.yol && kid.yol.done === 2 && kid.yol.total === N, 'ota-ona kabineti server hisoblagan natijani ko‘radi (' + N + ' mavzudan 2 tasi)');
 
     console.log('5. Mavzular ro‘yxati topilmasa');
-    fs.renameSync(path.join(PUB, 'k', 'yol', 'mavzular.json'), path.join(PUB, 'k', 'yol', 'm.bak'));
+    fs.renameSync(path.join(PUB, 'a', 'k', 'yol', 'mavzular.json'), path.join(PUB, 'a', 'k', 'yol', 'm.bak'));
     const b1 = r.j.sum.ball;
     r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: g.prog.st, days: g.prog.days, sum: { v: 1, ball: 10, stars: 1, days: g.prog.days } } });
     ok(r.s === 200 && r.j.sum.ball === b1 && r.j.st['2A1'].test === 1, 'eski tartib ishlaydi, ball kamaymaydi');
-    fs.renameSync(path.join(PUB, 'k', 'yol', 'm.bak'), path.join(PUB, 'k', 'yol', 'mavzular.json'));
+    fs.renameSync(path.join(PUB, 'a', 'k', 'yol', 'm.bak'), path.join(PUB, 'a', 'k', 'yol', 'mavzular.json'));
     r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } });
     ok(r.j.sum.hisob === 'server' && r.j.sum.ball === b1 && r.j.sum.done === 2, 'ro‘yxat qaytgach yana server hisobi');
 

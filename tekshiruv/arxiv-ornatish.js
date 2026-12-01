@@ -56,6 +56,14 @@ const S = { kalit: true, royxat: true, buz: '', soxta: '', log: [] };
     ok(!S.log.some(u => u.startsWith('/raw/') && /tar\.gz$/.test(u)) && S.log.filter(u => u.startsWith('/rel/')).length === royxat.length + 1, 'arxivlar ombor shoxidan so‘ralmadi: hammasi Releases dan (' + S.log.filter(u => u.startsWith('/rel/')).length + ' so‘rov)');
     const d61 = yur(path.join(D, 'yangi/public/darslar')).filter(x => /^[0-9][0-9A-Za-z]+\.html$/.test(x)).length;
     ok(d61 === 61 && fs.existsSync(path.join(D, 'yangi/public/a/k/ceo.html')) && fs.readdirSync(path.join(D, 'yangi/public/a/k/tk')).filter(x => x.endsWith('-qoliplar.html')).length === 61, '61 dars, 61 darsning qoliplari va kabinet sahifalari joyida');
+    // O'rnatuvchi qo'ygan joy va server o'qiydigan joy BITTA bo'lishi shart (01.12.2026: server public/k dan qidirgan, o'rnatuvchi public/a/k ga
+    // qo'ygan — haqiqiy saytda hech bir dars misollar bazasiga ulanmagan, avtomatik sinovlar esa fayllarni o'zi «to'g'ri» joyga qo'ygani uchun sezmagan).
+    // Shuning uchun bu yerda server aynan o'rnatuvchi yaratgan papka ustida ishga tushiriladi.
+    { const { execFileSync: efs } = require('child_process');
+      const j = JSON.parse(efs(process.execPath, ['--no-warnings', '-e', `const m=require(${JSON.stringify(path.join(ROOT, 'src/server/18-mashq-test'))}),y=require(${JSON.stringify(path.join(ROOT, 'src/server/16-oquv-yoli'))}),fs=require('fs'),path=require('path');const d=fs.readdirSync(path.join(process.env.YX_ILDIZ,'public','darslar')).map(f=>(/^([0-9][0-9A-Za-z]{1,11})\\.html$/.exec(f)||[])[1]).filter(Boolean);process.stdout.write('\\n@@'+JSON.stringify({dars:d.length,uzilgan:d.filter(k=>!m.mqBor(k)),yol:[2,3,4].filter(g=>!y.yolMavzu(g))}));process.exit(0)`],
+        { env: { ...process.env, YX_ILDIZ: path.join(D, 'yangi'), DATA_DIR: path.join(D, 'yangi-data'), NO_BOT: '1', YX_TEST: '1' }, timeout: 120000 }).toString().split('\n@@').pop());
+      ok(j.dars === 61 && !j.uzilgan.length, 'o‘rnatilgan saytda server 61 darsning hammasini misollar bazasiga ulangan deb ko‘radi' + (j.uzilgan.length ? ' — ulanmagan: ' + j.uzilgan.slice(0, 8).join(', ') : ''));
+      ok(!j.yol.length, 'o‘rnatilgan saytda server o‘quv yo‘li mavzularini topadi (2–4-sinf)' + (j.yol.length ? ' — topilmadi: ' + j.yol.join(', ') + '-sinf' : '')); }
     o = await orn('yangi', 't'); ok(!/o'rnatildi|yangilandi/.test(o), 'o‘zgarmagan bo‘lsa qayta o‘rnatilmaydi');
 
     console.log('3. Buzilgan yoki hali tayyor bo‘lmagan arxiv');

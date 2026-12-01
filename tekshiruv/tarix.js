@@ -8,8 +8,11 @@ const toxta = P => new Promise(r => { P.on('exit', r); P.kill(); });
 const JAD = ['schools', 'classes', 'students', 'users', 'student_phones', 'yol_prog', 'kj_prog', 'javoblar', 'results', 'tests', 'certificates', 'obunalar', 'audit'];
 const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }), o = {}; for (const t of JAD) { try { const cols = d.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name); o[t] = { n: d.prepare(`SELECT count(*) n FROM ${t}`).get().n, cols, rows: d.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all() }; } catch (e) { o[t] = null; } } d.close(); return o; };
 (async () => { let P; try {
-  const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'k', 'tk'), { recursive: true }); fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-  execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', PUB, '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
+  const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true }); fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
+  execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
+  // Eski kod (01.12.2026 gacha) misollarni public/k dan qidirgan, yangisi o'rnatuvchi qo'yadigan public/a/k dan o'qiydi. Sinov eski kodda
+  // server tekshirgan javoblar ham saqlanishini ko'rishi uchun eski kodga shu papka eski nomi bilan ham ko'rsatiladi.
+  fs.symlinkSync(path.join('a', 'k'), path.join(PUB, 'k'));
   console.log('1. Asosiy saytdagi kod bilan ma’lumot yaratish'); P = await ishga(ESKI);
   const pinF = () => fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim();
   let ceo = mk(); await ceo('login', { phone: '909999999', pin: pinF() });
