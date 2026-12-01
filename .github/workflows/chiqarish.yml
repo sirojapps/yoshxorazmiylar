@@ -80,6 +80,8 @@ jobs:
         run: node tekshiruv/google.js
       - name: Zararli matn sahifada skript bo'lib ishlamaydi (tekshiruv/xss.js)
         run: node --no-warnings tekshiruv/xss.js
+      - name: Sahifalar brauzerda — o'quv yo'lida mahalliy hisob ko'rinmaydi, PIN sahifalab, tiklashda parol (tekshiruv/sahifa.js)
+        run: node --no-warnings tekshiruv/sahifa.js
   chiqar:
     name: chiqarish branchiga yozish
     needs: tekshir
