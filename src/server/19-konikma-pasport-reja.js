@@ -6,7 +6,7 @@ const { today } = require('./09-ota-ona-sozlama');
 const { kunOldin, olovOf } = require('./11-telegram-bot');
 const { yolBirlash, yolHisob, yolMavzu, yolObj, yolProg } = require('./16-oquv-yoli');
 const { dvDalil } = require('./17-javoblar-daftari');
-const { MQ_TEST } = require('./18-mashq-test');
+const { MQ_TEST, mqBor } = require('./18-mashq-test');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const kxXato = (...a) => require('./20-xato-katalogi').kxXato(...a);
 // ---------------- KO'NIKMALAR XARITASI, DARS TESTI QOIDALARI, BILIM PASPORTI (30.11.2026; MASTER_PLAN.md 8 va 10-bo'lim).
@@ -46,12 +46,19 @@ const kxPasport = sid => {
   const H = new Map(); for (const [k, x] of g) H.set(k, holat(x));
   return { g, H, noaniq, qoshimcha };
 };
+// (01.12.2026, mustaqil audit) ZAIF KO'NIKMAGA MOS MASHQ. Har ko'nikma uchun — shu ko'nikmani tekshiradigan RUXSAT ETILGAN (H) qoliplari bor darslar,
+// qolipi ko'pidan boshlab. Ko'nikmani o'rgatadigan dars bo'lmasa ham (xaritada shunday ko'nikmalar bor) mashq misollari shu ro'yxatdan topiladi.
+const KX_MASHQ = KX.s.map(() => []);
+for (const [d, x] of Object.entries(KX.d)) { const n = new Map(); x[2].forEach((k, i) => { if (x[3][i] === 'H') n.set(k, (n.get(k) || 0) + 1); }); for (const [k, c] of n) if (KX_MASHQ[k]) KX_MASHQ[k].push([d, c]); }
+for (const L of KX_MASHQ) L.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+const REJA_MASHQ = 5; // bitta mashqda nechta misol
+const kxMashq = k => { const m = KX_MASHQ[k].find(([d]) => mqBor(d)); return m ? { dars: m[0], konikma: KX.s[k][0], qoliplar: m[1], misollar: REJA_MASHQ } : null; };
 const kxDars = d => KX.d[d] ? { dars: d, nom: KX.d[d][0], sinf: KX.d[d][1] } : null;
 // INDIVIDUAL TAVSIYA: qiynalayotgan ko'nikma uchun — avval o'zi ham qiynalayotgan majburiy oldingi ko'nikma (zanjir bo'yicha eng boshidagisi),
 // keyin ko'nikmaning o'zi. Ma'lumoti yo'q oldingi ko'nikma haqida xulosa qilinmaydi. Tavsiya — shu ko'nikmani o'rgatadigan dars(lar).
 const kxTavsiya = P => {
   const out = [], bor = new Set();
-  const qosh = (k, tur, sabab) => { if (bor.has(k) || out.length >= 3) return; bor.add(k); const s = KX.s[k], x = P.g.get(k); out.push({ konikma: s[0], nom: s[1], tur, sabab: sabab == null ? null : KX.s[sabab][0], togri: x ? x.sok : 0, jami: x ? x.son : 0, darslar: s[5].map(kxDars).filter(Boolean) }); };
+  const qosh = (k, tur, sabab) => { if (bor.has(k) || out.length >= 3) return; bor.add(k); const s = KX.s[k], x = P.g.get(k); out.push({ konikma: s[0], nom: s[1], tur, sabab: sabab == null ? null : KX.s[sabab][0], togri: x ? x.sok : 0, jami: x ? x.son : 0, darslar: s[5].map(kxDars).filter(Boolean), holat: P.H.get(k) || 'kam', mashq: kxMashq(k) }); };
   const zaif = [...P.H].filter(([, h]) => h === 'qiynalmoqda').map(([k]) => k).sort((a, b) => P.g.get(a).sok / P.g.get(a).son - P.g.get(b).sok / P.g.get(b).son);
   for (const k of zaif) {
     let ild = k; const kor = new Set([k]);
@@ -111,7 +118,10 @@ const kxHolat = (sid, grade) => {
 const REJA_MAX = 5;
 const kxReja = (sid, grade) => {
   const out = [], P = kxPasport(sid), T = kxTavsiya(P), qosh = x => { if (out.length < REJA_MAX) out.push(x); };
-  const tv = t => ({ tur: t.tur, konikma: t.konikma, nom: t.nom, sabab: t.sabab, dalil: { togri: t.togri, jami: t.jami }, darslar: t.darslar.slice(0, 2) });
+  // Zaif ko'nikma qadami to'rt qismdan iborat (01.12.2026): tushuntirish — ko'nikmani o'rgatadigan dars (bo'lsa); mashq — aynan shu ko'nikmaning
+  // misollari (mq.savol ga `konikma` beriladi; xato javobga izoh va «Ustoz yechadi» avvalgidek ishlaydi); qayta baholash — mashqdagi birinchi
+  // urinishlar pasportga dalil bo'lib yoziladi, holat oxirgi javoblardan qayta hisoblanadi va reja keyingi so'rovda yangilanadi.
+  const tv = t => ({ tur: t.tur, konikma: t.konikma, nom: t.nom, sabab: t.sabab, holat: t.holat, dalil: { togri: t.togri, jami: t.jami }, darslar: t.darslar.slice(0, 2), mashq: t.mashq });
   for (const t of T) if (t.tur !== 'mashq') qosh(tv(t));
   const prog = yolProg(sid), M = yolMavzu(grade), p = yolObj(prog) && prog.v === 1 ? yolBirlash(prog, null, sid, true) : { st: {} };
   if (M) {
@@ -124,4 +134,4 @@ const kxReja = (sid, grade) => {
   return out;
 };
 
-module.exports = { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KP_QATOR, KX, KX_NOM, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxQisqa, kxReja, kxSha, kxTavsiya, kxTur };
+module.exports = { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KP_QATOR, KX, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxQisqa, kxReja, kxTavsiya, kxTur };

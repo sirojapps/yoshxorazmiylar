@@ -161,27 +161,47 @@ const se = () => crypto.randomBytes(6).toString('hex');
     console.log('6c. Xato turlari katalogi va diagnostika');
     const xg = (await ceo('xk.get')).j;
     ok(xg.turlar.filter(x => !x.umumiy).length === 14 && xg.turlar.filter(x => x.umumiy).length === 38 && xg.chegara === 3 && xg.boglanish.tasdiqlangan === 0, 'katalog: 14 umumiy tur, 37 aniq xato va «sababi noma’lum»; chegara 3');
-    ok((await otaA('xk.get')).s === 403 && (await rah('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' })).s === 403, 'katalogni faqat jamoa ko‘radi va bog‘laydi');
+    ok((await otaA('xk.get')).s === 403 && (await rah('xk.boglash', { qolip_id: 'Q-2A1-01', kalit: 'c0', asosiy: 'X-E1', holat: 'tasdiqlangan' })).s === 403, 'katalogni faqat jamoa ko‘radi va bog‘laydi');
     const kE = (await ceo('student.save', { class_id: cA, name: 'Ergashev Bola', phone: '905000003' })).j.id, otaE = await kir('905000003', 'ota', '905000003');
-    const xt = new Map(); // qolip -> tanlangan xato javob raqami
-    for (let i = 0; i < 4 && xt.size < 4; i++) await test(otaE, kE, '2A1', tk => { const j = tk.o.findIndex((_, x) => x !== tk.c); if (!xt.has(tk.k)) xt.set(tk.k, tk.ord[j]); return tk.o.findIndex((_, x) => x !== tk.c && tk.ord[x] === xt.get(tk.k)); });
+    // (01.12.2026) bog'lanish kaliti: qolipning o'zgarmas ID si + barqaror xato kaliti + versiya (tartib raqami emas)
+    const xt = new Map(); // qolip ID -> tanlangan xato kaliti (faqat ma'nosi aniq kalit: c0, c1… yoki p1…)
+    const aniq = k => /^(c\d+|p\d)$/.test(k || '');
+    for (let i = 0; i < 6 && xt.size < 4; i++) await test(otaE, kE, '2A1', tk => { if (!xt.has(tk.id)) { const j = tk.o.findIndex((_, x) => x !== tk.c && aniq(tk.xk[x])); if (j >= 0) xt.set(tk.id, tk.xk[j]); }
+      const j = tk.o.findIndex((_, x) => x !== tk.c && tk.xk[x] === xt.get(tk.id)); return j >= 0 ? j : tk.o.findIndex((_, x) => x !== tk.c && !aniq(tk.xk[x])) >= 0 ? tk.o.findIndex((_, x) => x !== tk.c && !aniq(tk.xk[x])) : tk.c; });
     const Q3 = [...xt].slice(0, 3), xd = async () => (await otaE('pasport.get', { student_id: kE })).j.xato;
+    const jq = baza("SELECT qolip_id,qolip_ver,xato_kalit,xato,togri FROM javoblar WHERE student_id=? AND manba='srv'", kE);
+    ok(jq.length > 0 && jq.every(r => /^Q-2A1-\d\d$/.test(r.qolip_id) && r.qolip_ver === 1 && (r.togri ? r.xato_kalit === null : /^(c\d+(=c\d+)*|p\d|z)$/.test(r.xato_kalit))), 'har javobga qolipning o‘zgarmas ID si va versiyasi, xato javobga barqaror kalit yoziladi');
     let X = await xd();
     ok(Q3.length === 3 && X.turlar.length === 0 && X.javoblar.tasdiqlangan === 0, 'bog‘lanish yo‘q: hech qanday xato turi chiqmaydi');
-    await ceo('xk.yukla', { rows: Q3.map(([k, v]) => ({ dars: '2A1', qolip: k + 1, variant: v, asosiy: 'X-E1', holat: 'taxminiy' })) });
+    await ceo('xk.yukla', { rows: Q3.map(([k, v]) => ({ qolip_id: k, kalit: v, asosiy: 'X-E1', holat: 'taxminiy' })) });
     X = await xd(); ok(X.turlar.length === 0 && (await ceo('xk.get')).j.boglanish.taxminiy === 3, 'taxminiy bog‘lanish saqlanadi, lekin diagnostikada ishlatilmaydi');
-    for (const [k, v] of Q3.slice(0, 2)) await ceo('xk.boglash', { dars: '2A1', qolip: k + 1, variant: v, asosiy: 'X-E1', yordamchi: ['X-C2', 'X-E1'], holat: 'tasdiqlangan' });
+    for (const [k, v] of Q3.slice(0, 2)) await ceo('xk.boglash', { qolip_id: k, kalit: v, asosiy: 'X-E1', yordamchi: ['X-C2', 'X-E1'], holat: 'tasdiqlangan' });
     X = await xd();
     ok(X.turlar.length === 1 && X.turlar[0].kod === 'X-E1' && X.turlar[0].misollar === 2 && X.turlar[0].holat === 'kuzatuvda' && X.qiyinchilik.length === 0, '2 ta turli misolda tasdiqlangan xato: kuzatuvda, ota-onaga ko‘rsatilmaydi');
     ok(X.turlar[0].javoblar >= 2 && X.turlar[0].yordamchi.join() === 'X-C2', 'yordamchi tur saqlanadi, lekin alohida sanalmaydi (statistikada bitta tur)');
-    await ceo('xk.boglash', { dars: '2A1', qolip: Q3[2][0] + 1, variant: Q3[2][1], asosiy: 'X-E1', holat: 'tasdiqlangan' });
+    await ceo('xk.boglash', { qolip_id: Q3[2][0], kalit: Q3[2][1], asosiy: 'X-E1', holat: 'tasdiqlangan' });
     X = await xd(); const kpE = ((await otaE('ota.get')).j.kids || []).find(k => k.id === kE).kp;
     ok(X.turlar[0].misollar === 3 && X.turlar[0].holat === 'ehtimoliy_qiyinchilik' && X.qiyinchilik.length === 1 && kpE.qiyinchilik.length === 1 && kpE.qiyinchilik[0].misollar === 3, '3 ta turli misolda takrorlangan xato: ehtimoliy qiyinchilik, ota-ona kabinetiga boradi');
     await ceo('xk.sozla', { chegara: 4 }); X = await xd(); ok(X.chegara === 4 && X.qiyinchilik.length === 0, 'chegara sozlanadi (4 qilinsa, 3 ta misol yetmaydi)'); await ceo('xk.sozla', { chegara: 3 });
-    await ceo('xk.boglash', { dars: '2A1', qolip: Q3[2][0] + 1, variant: Q3[2][1], holat: 'nomalum' });
+    await ceo('xk.boglash', { qolip_id: Q3[2][0], kalit: Q3[2][1], holat: 'nomalum' });
     X = await xd(); const rr = (await ceo('xk.royxat', { dars: '2A1' })).j.rows;
-    ok(X.turlar[0].misollar === 2 && rr.find(r => r.qolip === Q3[2][0] + 1).asosiy === 'X-Z0' && (await ceo('xk.get')).j.boglanish.nomalum === 1, '«sababi noma’lum» alohida saqlanadi va tasniflanmaydi');
-    ok((await ceo('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E', holat: 'tasdiqlangan' })).s === 400 && (await ceo('xk.boglash', { dars: '9Z9', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' })).s === 400 && (await ceo('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'aniq' })).s === 400, 'noto‘g‘ri kod, dars yoki holat qabul qilinmaydi');
+    ok(X.turlar[0].misollar === 2 && rr.find(r => r.qolip_id === Q3[2][0]).asosiy === 'X-Z0' && (await ceo('xk.get')).j.boglanish.nomalum === 1, '«sababi noma’lum» alohida saqlanadi va tasniflanmaydi');
+    const yb = b => ceo('xk.boglash', { qolip_id: 'Q-2A1-01', kalit: 'c0', asosiy: 'X-E1', holat: 'tasdiqlangan', ...b });
+    ok((await yb({ asosiy: 'X-E' })).s === 400 && (await yb({ qolip_id: 'Q-9Z9-01' })).s === 400 && (await yb({ qolip_id: 'Q-2A1-41' })).s === 400 && (await yb({ holat: 'aniq' })).s === 400, 'noto‘g‘ri kod, qolip yoki holat qabul qilinmaydi');
+    ok((await yb({ kalit: 'z' })).s === 400 && (await yb({ kalit: 'c0=c1' })).s === 400 && (await yb({ kalit: '1' })).s === 400 && (await yb({ ver: 2 })).s === 400 && (await ceo('xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' })).s === 400,
+      'to‘ldiruvchi son, ikki ma’noli javob, tartib raqami va mavjud bo‘lmagan versiyaga bog‘lanish yozilmaydi');
+    // boshqa versiyaga qilingan tasdiq ishlatilmaydi: javob yozuvidagi versiyani sun'iy o'zgartiramiz
+    { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); d.exec('PRAGMA busy_timeout=5000');
+      d.prepare('UPDATE javoblar SET qolip_ver=2 WHERE student_id=? AND qolip_id=?').run(kE, Q3[0][0]); X = await xd();
+      ok(X.turlar[0].misollar === 1, 'qolip matni o‘zgargan (boshqa versiya) bo‘lsa, eski versiyaga qilingan tasdiq ishlatilmaydi');
+      d.prepare('UPDATE javoblar SET qolip_ver=1 WHERE student_id=? AND qolip_id=?').run(kE, Q3[0][0]);
+      // eski javob (ID va kalit yozilmagan): taxmin qilinmaydi
+      d.prepare('UPDATE javoblar SET qolip_id=NULL,qolip_ver=NULL,xato_kalit=NULL WHERE student_id=? AND qolip_id=?').run(kE, Q3[1][0]); X = await xd();
+      ok(X.turlar[0].misollar === 1 && X.javoblar.boshqa > 0, 'ID va kaliti yozilmagan eski javob taxmin qilinmaydi (diagnostikaga kirmaydi)');
+      d.close(); }
+    // yangi dalil eskisini yopadi: bola o'sha qolipni keyin birinchi urinishda to'g'ri yechsa, xato hisobdan chiqadi
+    for (let i = 0; i < 12 && (await xd()).turlar.length; i++) await test(otaE, kE, '2A1', tk => tk.c);
+    X = await xd(); ok(X.turlar.length === 0 && X.qiyinchilik.length === 0 && X.javoblar.tuzatilgan >= 1, 'bola xatosini tuzatgach (o‘sha qolip keyin to‘g‘ri yechilgan) eski xato hisobdan chiqadi — doimiy salbiy belgi qolmaydi');
     {
     console.log('6d. Sinf bo‘yicha pasport');
     const ps = (await rah('pasport.sinf', { class_id: cA })).j, pE = (await rah('pasport.get', { student_id: kE })).j;
@@ -189,6 +209,25 @@ const se = () => crypto.randomBytes(6).toString('hex');
     ok(ps.oquvchilar >= 4 && ps.bolalar.length === ps.oquvchilar && bE && bE.son.qiynalmoqda === pE.son.qiynalmoqda && bE.son.egallagan === pE.son.egallagan, 'sinf rahbari: har o‘quvchining holati shaxsiy pasport bilan bir xil');
     ok(qy.length > 0 && ps.konikmalar[0].qiynalmoqda >= ps.konikmalar[ps.konikmalar.length - 1].qiynalmoqda && qy[0].qiynalayotganlar.length === qy[0].qiynalmoqda, 'ko‘nikmalar: eng ko‘p o‘quvchi qiynalayotgani birinchi, kimlar ekani bilan');
     ok((await otaA('pasport.sinf', { class_id: cA })).s === 403 && (await mk()('pasport.sinf', { class_id: cA })).s === 401 && (await ceo('pasport.sinf', { class_id: cA })).s === 200, 'ota-ona va begona ko‘rmaydi; jamoa ko‘radi');
+    }
+    console.log('6e. Shaxsiy reja: zaif ko‘nikmaga mos mashq va qayta baholash');
+    { const kF = (await ceo('student.save', { class_id: cA, name: 'Fozilov Bola', phone: '905000004' })).j.id, otaF = await kir('905000004', 'ota', '905000004');
+      for (let i = 0; i < 2; i++) await test(otaF, kF, '2A1', tk => tk.o.findIndex((_, x) => x !== tk.c)); // ikki test — hammasi xato
+      let R = (await otaF('reja.get', { student_id: kF })).j.qadamlar, z = R.find(x => x.tur === 'takrorlash' && x.mashq);
+      ok(!!z && z.holat === 'qiynalmoqda' && z.mashq.konikma === z.konikma && z.mashq.misollar === 5 && z.mashq.qoliplar > 0 && z.dalil.jami >= 5, 'rejadagi zaif ko‘nikma qadamida: holat, dalil, tushuntirish darsi va AYNAN shu ko‘nikmaning mashqi (dars, misollar soni)');
+      const seans = se(), bor = [], kod = new Set(), idl = new Set(); let n = 0, yech = 0, izoh = 0;
+      for (let i = 0; i < 10; i++) { const r = await otaF('mq.savol', { dars: z.mashq.dars, rejim: 'm', seans, daraja: [1, 2, 3, 3, 4][i % 5], konikma: z.konikma, bor, student_id: kF }); if (r.s !== 200) break;
+        const t = och(r.j.tok); bor.push(r.j.k); n++; idl.add(t.id);
+        if (i === 0) { const w = t.o.map((_, x) => x).filter(x => x !== t.c); const j1 = (await otaF('mq.javob', { tok: r.j.tok, i: w[0] })).j, j2 = (await otaF('mq.javob', { tok: r.j.tok, i: w[1] })).j;
+          if (j1.ok === false && typeof j1.fb === 'string' && j1.fb && j1.r === undefined) izoh = 1; if (j2.yechim === 1 && ((await otaF('mq.yechim', { tok: r.j.tok })).j.qadam || []).length) yech = 1; }
+        else await otaF('mq.javob', { tok: r.j.tok, i: t.c }); }
+      for (const r of baza("SELECT konikma,majburiy,qolip_id FROM javoblar WHERE student_id=? AND seans=?", kF, seans)) kod.add(r.konikma + ' ' + r.majburiy + ' ' + !!r.qolip_id);
+      ok(n === 10 && kod.size === 1 && kod.has(z.konikma + ' 1 true'), 'mashqdagi 10 misolning hammasi shu ko‘nikmaniki; javoblar pasportga dalil bo‘lib yoziladi (ko‘nikma, qolip ID si bilan)');
+      ok(izoh === 1 && yech === 1, 'mashqda xato javobga izoh, ikkinchi xatodan keyin «Ustoz yechimi» ishlaydi (dars ichidagi mashq bilan bir xil)');
+      const pk = ((await otaF('pasport.get', { student_id: kF })).j.konikmalar || []).find(x => x.konikma === z.konikma); R = (await otaF('reja.get', { student_id: kF })).j.qadamlar;
+      ok(pk && pk.holat === 'organmoqda' && pk.togri === 9 && pk.jami === 10 && !R.some(x => x.konikma === z.konikma && x.tur !== 'mashq'), 'qayta baholash: yangi javoblardan keyin holat «qiynalmoqda» dan «o‘rganmoqda» ga o‘tdi (10 tadan 9), reja yangilandi — eski xatolar doimiy belgi bo‘lib qolmadi');
+      ok(pk.holat !== 'egallagan', 'bir kunlik mashq bilan «egallagan» deyilmaydi (ikki xil kun qoidasi o‘zgarmagan)');
+      ok((await otaF('mq.savol', { dars: z.mashq.dars, rejim: 'm', seans, daraja: 1, konikma: 'K-YOQ-0000', student_id: kF })).s === 404 && (await otaF('mq.savol', { dars: z.mashq.dars, rejim: 't', seans, n: 0, konikma: z.konikma, student_id: kF })).s === 404, 'mavjud bo‘lmagan ko‘nikma yoki test rejimida ko‘nikma bo‘yicha misol berilmaydi');
     }
     console.log('7. Ruxsat');
     ok((await otaB('pasport.get', { student_id: kA })).s === 403, 'ota-ona begona bolaning pasportini ko‘ra olmaydi');
@@ -210,7 +249,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     yq = await hamma(rah, 200); ok(!yq.length, 'o‘z sinfi rahbari ko‘radi' + (yq.length ? ': ' + yq : ''));
     yq = []; for (const a of BOLA) if (await kod(otaB, a, { student_id: kA }) !== 403 || await kod(otaA, a, { student_id: kA }) !== 200) yq.push(a); if (await kod(otaA, 'pasport.sinf', { class_id: cA }) !== 403) yq.push('pasport.sinf');
     ok(!yq.length, 'ota-ona faqat o‘z farzandini ko‘radi; sinf ro‘yxatini ko‘rmaydi' + (yq.length ? ': ' + yq : ''));
-    yq = []; for (const f of [otaA, rah, dirA]) for (const [a, b] of [['xk.get', {}], ['xk.royxat', { dars: '2A1' }], ['xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' }], ['xk.yukla', { rows: [{ dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' }] }], ['xk.sozla', { chegara: 1 }], ['konspekt.yoz', { dars: '2A1', tur: 'oquvchi', bolim: 'varaq-1', matn: 'x' }], ['konspekt.tasdiq', { dars: '2A1', tur: 'oquvchi' }], ['konspekt.royxat', {}], ['konspekt.tarix', { dars: '2A1', tur: 'oquvchi' }]]) if (await kod(f, a, b) !== 403) yq.push(a);
+    yq = []; for (const f of [otaA, rah, dirA]) for (const [a, b] of [['xk.get', {}], ['xk.royxat', { dars: '2A1' }], ['xk.boglash', { qolip_id: 'Q-2A1-01', kalit: 'c0', asosiy: 'X-E1', holat: 'tasdiqlangan' }], ['xk.yukla', { rows: [{ qolip_id: 'Q-2A1-01', kalit: 'c0', asosiy: 'X-E1', holat: 'tasdiqlangan' }] }], ['xk.sozla', { chegara: 1 }], ['konspekt.yoz', { dars: '2A1', tur: 'oquvchi', bolim: 'varaq-1', matn: 'x' }], ['konspekt.tasdiq', { dars: '2A1', tur: 'oquvchi' }], ['konspekt.royxat', {}], ['konspekt.tarix', { dars: '2A1', tur: 'oquvchi' }]]) if (await kod(f, a, b) !== 403) yq.push(a);
     ok(!yq.length, 'xato katalogi va konspektni ota-ona, o‘qituvchi, direktor o‘zgartira olmaydi (faqat jamoa)' + (yq.length ? ': ' + [...new Set(yq)] : ''));
     ok((await rahB('jv.yoz', { student_id: kA, rows: [{ c: 'begona-0001', d: '2A1', r: 'k', ok: 1, se: 'begona1234', t: Date.now(), s: kA }] })).s === 403 && (await otaB('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } })).s === 403, 'begona odam bolaning natijasiga hech narsa yoza olmaydi');
 

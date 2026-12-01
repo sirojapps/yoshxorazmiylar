@@ -80,7 +80,8 @@ Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash
 |---|---|---|
 | Sinov saytidagi hamma o‘zgarishni asosiy saytga chiqarish | Tayyor, tekshiruvdan o‘tgan. Chiqarilmagan | Siroj «Run workflow» ni bosadi, keyin serverda `install.sh` ni bir marta yuritadi (`DEPLOYMENT.md` 5-bo‘lim). Shundan keyin arxivlar Releases dan olinadi |
 | Eski arxivlarni (`darslar*.tar.gz`, `rasmlar.tar.gz`) ombordan olib tashlash | O‘tish davri: ular hozircha `kontent/` bilan bir xil holda saqlanadi | Serverda yangi `install.sh` yuritilgach, Siroj qarori bilan. Ombor o‘sishi shundan keyin to‘xtaydi |
-| Xato tasnifini tekshirish | Jadval tayyor | Siroj jamoasi ko‘rib tasdiqlaydi; tasdiqlangani serverga yuklanadi |
+| Xato tasnifini tekshirish | **01.12 (mustaqil audit): oldingi jadval tartib raqamiga bog‘langan edi va ishonchsiz chiqdi.** 2 440 qolip 120 xil son bilan qayta sinaldi: 765 qolipda xato javob ma’nosi o‘rin almashadi. 7 320 tasnif guruhlandi: 1 673 tasi «ma’nosi o‘zgaradi», 26 tasida izohdagi da’vo bajarilmaydi, 1 339 tasida o‘rin isbotlanmagan, 4 282 tasi barqaror, lekin tasdiqlanmagan. Hech biri avtomatik tasdiqlanmagan. Jadval: `xato-tasnifi-barqarorlik.xlsx` | Siroj jamoasi yangi jadval bo‘yicha ko‘radi. Bog‘lanish endi `qolip_id + xato kaliti + versiya` bilan yuklanadi (`xk.yukla`); «ma’nosi o‘zgaradi» guruhi qayta tasniflanadi |
+| Bir xil izohli qoliplar (auditda «350 ta») | 431 qolipda ikki xato javobga aynan bir xil izoh chiqadi (323 tasida har doim). Ro‘yxat jadvalning «Bir xil izohli qoliplar» varag‘ida, namunasi bilan. Mazmun o‘zgartirilmagan | Pedagog har birini ko‘rib, qaror yozadi; tuzatish alohida «qil» bilan |
 
 ## 5. Bajarilmagan
 
@@ -121,7 +122,8 @@ Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash
 | — | Xato turlari: **katalog tuzilishi tasdiqlandi (01.12), server mexanizmi sinov saytida.** **01.12: 61 darsning 7 320 xato javobi mazmuni bo‘yicha tasniflandi (6 927 taxminiy, 393 noma’lum), jadval tekshiruvga tayyor.** Qolgani: Siroj jamoasi ko‘rib tasdiqlashi (tasdiqlangani 0; serverga yuklanmagan), katalogga yetishmagan 5 tur bo‘yicha qaror (loyihasi tayyor, 5.1 ning 12-bandi) |
 | — | Bola kabinetidagi sahifa, tugma va medallarni ovozli tushuntirish (Siroj: «keyin») |
 | — | 3-sinf darslarini yagona 7 qadamli qolipga o‘tkazish (Siroj: «keyin»; 7-bo‘lim, Z6) |
-| — | Mayda: 189 qolipda son yonidagi uzun chiziqcha, 331 qolipda ikki xato javobga bir xil izoh |
+| — | Mayda: 189 qolipda son yonidagi uzun chiziqcha. (Bir xil izohli qoliplar — 4-bo‘limda, 01.12 da qayta sanaldi: 431 ta) |
+| 7 (davomi) | **Sinov saytida (01.12, mustaqil audit):** qolipning o‘zgarmas ID si va versiyasi (`asbob/qolip-reyestr.js`, reyestr `18-mashq-test.js` ichida), javobga barqaror xato kaliti yoziladi (`javoblar.qolip_id, qolip_ver, xato_kalit`), xato bog‘lanishi shu kalit bilan; tuzatilgan xato tashxisdan chiqadi; shaxsiy rejada zaif ko‘nikmaga mos mashq (`mq.savol` + `konikma`), tushuntirish darsi va qayta baholash; bola kabinetida «Sizga mos mashq». Besh pog‘ona, 61 dars, audio va qoliplar mazmuni o‘zgarmagan. Qolgani: har pog‘onaning pedagogik vazifasi (birga standartlanadi), xato turiga mos tushuntirish tanlash — bog‘lanishlar tasdiqlangach |
 | — | Ko‘p tillilik: **mexanizm sinov saytida (01.12).** Qolgani: sahifalarga ulash (dizayn bilan birga), tarjima matnlari, dars va qoliplarni boshqa tilga o‘tkazish tartibi (pedagogik qaror) |
 
 ## 6. Bekor qilingan yoki to‘xtatilgan

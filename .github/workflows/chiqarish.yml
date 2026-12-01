@@ -80,6 +80,8 @@ jobs:
         run: node --no-warnings tekshiruv/javoblar.js
       - name: Mashq va test misollar bazasidan — savol, javob va baho serverda, haqiqiy darsda brauzer sinovi (tekshiruv/mq.js)
         run: node --no-warnings tekshiruv/mq.js
+      - name: Qolipning o'zgarmas ID si, versiyasi va barqaror xato kaliti; reyestr qoliplarga mos (tekshiruv/qolip-id.js)
+        run: node --no-warnings tekshiruv/qolip-id.js
       - name: Ko'nikmalar xaritasi, dars testi qoidalari, bilim pasporti, tavsiya (tekshiruv/pasport.js)
         run: node --no-warnings tekshiruv/pasport.js
       - name: O'quv yo'li bali serverda (tekshiruv/yol.js)

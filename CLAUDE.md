@@ -15,5 +15,6 @@ Asosiy tartib: Siroj «qil» demaguncha hech narsa qurilmaydi va saytga qo‘yil
 ## Texnik tartib (01.12.2026)
 
 - Server kodi: tahrir faqat `src/server/` da, keyin `node asbob/yig.js` (`ARCHITECTURE.md` 3-bo‘lim).
+- Qolip (`kontent/a/k/tk/*-qoliplar.html`) matni o‘zgarsa yoki yangi qolip qo‘shilsa: `node asbob/qolip-reyestr.js`, keyin `node asbob/yig.js` (qolipning o‘zgarmas ID si va versiyasi; CI moslikni tekshiradi). Xato javobni tartib raqamiga bog‘lamang — faqat `qolip_id + xato kaliti + versiya`.
 - Darslar, rasmlar, ovozlar, kabinet sahifalari: tahrir faqat `kontent/` da, keyin `node asbob/arxiv.js eski` (o‘tish davrida eski arxivlarni yangilaydi; `ARCHITECTURE.md` 8-bo‘lim). Arxivni qo‘lda ochib-yig‘ish kerak emas.
 - `main` ga yuklash faqat sinov saytiga chiqadi. `chiqarish` shoxiga hech qachon yozilmaydi.
