@@ -26,6 +26,8 @@ jobs:
         with: { node-version: 22 }
       - name: Yozuv xatosi yo'qligi
         run: node --check server.js && node --check test-server.js && bash -n install.sh
+      - name: Yagona kod manbasi — server.js, test-server.js va test-index.html bo'laklardan yig'ilganiga mos (asbob/yig.js)
+        run: node asbob/yig.js --tekshir
       - name: Hech bir funksiya yo'qolmagani (tekshiruv/funksiyalar.js)
         run: node tekshiruv/funksiyalar.js
       - name: Brauzer (Playwright) — brauzer sinovlaridan OLDIN o'rnatiladi, aks holda ular o'tkazib yuboriladi

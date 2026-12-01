@@ -1,4 +1,4 @@
-# Ko'nikmalar xaritasini (v6 JSON) server.js va test-server.js ichiga ixcham ko'rinishda yozadi (// <KX> ... // </KX> orasiga).
+# Ko'nikmalar xaritasini (v6 JSON) src/server/19-konikma-pasport-reja.js ichiga (keyin `node asbob/yig.js`) ixcham ko'rinishda yozadi (// <KX> ... // </KX> orasiga).
 # python3 -I tekshiruv/kx-yoz.py <konikmalar-xaritasi-v6.json> <qoliplar-dump.json>
 # Xarita faqat o'qiladi: baza o'zgarmaydi. Qolip holati: H hozir ruxsat etilgan, S shartli, C majburiy testdan chiqarilgan,
 # I 2-chorakka o'tgach, T tuzatish chiqqach, N ruxsat etilmagan.
@@ -17,7 +17,8 @@ for d in j['darslar']:
     D[l] = [d['nom'], d['grade_id'], [ix[q['asosiy_konikma']] for q in qs], ''.join(H[q['test_ruxsati']] for q in qs),
             [hashlib.sha1(n[:120].encode()).hexdigest()[:6] for n in names], ''.join(str(G[q['hovuz'][0]]) for q in qs)]
 blok = '// <KX>\nconst KX = ' + json.dumps({'v': j['versiya'], 's': S, 'd': D}, ensure_ascii=False, separators=(',', ':')) + ';\n// </KX>'
-for f in ('server.js', 'test-server.js'):
+for f in ('src/server/19-konikma-pasport-reja.js',):  # server.js va test-server.js keyin `node asbob/yig.js` bilan yig'iladi
     s = open(f).read(); assert s.count('// <KX>') == 1 and s.count('// </KX>') == 1, f
     s = re.sub(r'// <KX>.*?// </KX>', lambda m: blok, s, flags=re.S); open(f, 'w').write(s)
 print('yozildi', len(blok), 'bayt;', len(S), 'ko‘nikma,', len(D), 'dars')
+print('endi: node asbob/yig.js')
