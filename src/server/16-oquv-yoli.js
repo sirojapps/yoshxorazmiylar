@@ -48,19 +48,31 @@ const yolMavzu = g => { // mavzular ro'yxati sahifa bilan bitta manbadan (k/yol/
   return R.main.length ? R : null;
 };
 const yolObj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : null;
-const yolBirlash = (p, eski, sid) => { // tarix kamaymaydi + daftardagi dalil qo'shiladi; p ning o'zi o'zgaradi
-  if (!yolObj(p.st)) p.st = {}; if (!yolObj(p.days)) p.days = {};
-  const es = yolObj(eski && eski.st) || {}, ed = yolObj(eski && eski.days) || yolObj(eski && eski.sum && eski.sum.days) || {};
-  for (const id of Object.keys(es)) { const o = yolObj(es[id]); if (!o) continue; const n = yolObj(p.st[id]) || (p.st[id] = {});
-    for (const k of ['dars', 'mashq', 'test', 'known']) if (o[k] && !n[k]) n[k] = o[k];
-    for (const k of ['tn', 'tb', 'mn']) if ((+o[k] || 0) > (+n[k] || 0)) n[k] = +o[k]; if (n.tl == null && o.tl != null) n.tl = o.tl; }
+// FAQAT SERVER DALILI (Siroj qarori, 01.12.2026). Sahifa aytgan «dars ko'rildi», «mashq tugadi», «test o'tdi» belgisi va sanoqlari QABUL QILINMAYDI.
+// Yangi belgi faqat serverning o'z dalilidan qo'yiladi: dars — tasdiqlangan «oxirigacha ko'rildi» voqeasi (yoki shu dars bo'yicha tasdiqlangan mashq yoki test);
+// mashq — tasdiqlangan «mashq yakunlandi» voqeasi (dvDalil qoidasi: javoblar daftarida kamida 5 mashq javobi va 5-pog'onada to'g'ri javob); test — server baholagan natija (kxNatija).
+// TARIX SAQLANADI: bazada ilgari yozilgan har belgi va sanoq joyida qoladi, hech kimdan olib qo'yilmaydi. Ball qoidasi (20/50/30, 10 tadan 8) o'zgarmagan.
+// ishonchli=true — p bazadan o'qilgan (o'qish yo'li); aks holda p sahifadan kelgan va undan faqat `known` belgisi hamda shug'ullangan kunlar olinadi.
+// Sahifa aytgan-u, dalili hali kelmagan belgilar p.kut da qaytadi (bazaga yozilmaydi): sahifa birozdan keyin qayta so'raydi.
+const yolBirlash = (p, eski, sid, ishonchli) => { // p ning o'zi o'zgaradi
+  const aytgan = yolObj(p.st) || {}; if (!yolObj(p.days)) p.days = {};
+  const es = ishonchli ? aytgan : (yolObj(eski && eski.st) || {}), ed = yolObj(eski && eski.days) || yolObj(eski && eski.sum && eski.sum.days) || {};
+  const st = {};
+  for (const id of Object.keys(es)) { const o = yolObj(es[id]); if (!o) continue; const n = st[id] = {};
+    for (const k of ['dars', 'mashq', 'test', 'known']) if (o[k]) n[k] = o[k];
+    for (const k of ['tn', 'tb', 'mn']) if (+o[k] > 0) n[k] = +o[k]; if (o.tl != null) n.tl = o.tl; }
+  if (!ishonchli) for (const id of Object.keys(aytgan)) { const o = yolObj(aytgan[id]); if (o && o.known && /^[0-9A-Za-z]{2,12}$/.test(id)) (st[id] || (st[id] = {})).known = 1; }
+  p.st = st;
   for (const d of Object.keys(ed)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (+ed[d] || 0) >= (+p.days[d] || 0)) p.days[d] = +ed[d] || 0;
   let N = null; try { N = kxNatija(sid); } catch { }
   let V = null; try { V = dvDalil(sid); } catch { }
-  for (const d of (V ? V.values() : [])) { if (!d.korilgan.son && !d.mashq.son) continue; const n = yolObj(p.st[d.dars]) || (p.st[d.dars] = {});
-    if (d.korilgan.son || d.mashq.son) n.dars = 1; if (d.mashq.son) { n.mashq = 1; if (d.mashq.son > (+n.mn || 0)) n.mn = d.mashq.son; } }
-  for (const d of (N ? N.darslar : [])) { if (d.eng_yaxshi == null) continue; const n = yolObj(p.st[d.dars]) || (p.st[d.dars] = {});
-    n.dars = 1; if (d.eng_yaxshi > (+n.tb || 0)) n.tb = d.eng_yaxshi; if (d.testlar > (+n.tn || 0)) n.tn = d.testlar; if (d.eng_yaxshi >= YOL_TEST_OK) n.test = 1; }
+  for (const d of (V ? V.values() : [])) { if (!d.korilgan.tasdiq && !d.mashq.tasdiq) continue; const n = st[d.dars] || (st[d.dars] = {});
+    n.dars = 1; if (d.mashq.tasdiq) { n.mashq = 1; if (d.mashq.tasdiq > (+n.mn || 0)) n.mn = d.mashq.tasdiq; } }
+  for (const d of (N ? N.darslar : [])) { if (d.eng_yaxshi == null) continue; const n = st[d.dars] || (st[d.dars] = {});
+    n.dars = 1; if (d.eng_yaxshi > (+n.tb || 0)) n.tb = d.eng_yaxshi; if (d.testlar > (+n.tn || 0)) n.tn = d.testlar; if (d.eng_yaxshi >= YOL_TEST_OK) n.test = 1; if (d.oxirgi_natija != null) n.tl = d.oxirgi_natija; }
+  delete p.kut;
+  if (!ishonchli) { const kut = {}; for (const id of Object.keys(aytgan)) { const o = yolObj(aytgan[id]); if (!o) continue; for (const k of ['dars', 'mashq', 'test']) if (o[k] && !(st[id] && st[id][k])) (kut[id] || (kut[id] = {}))[k] = 1; }
+    if (Object.keys(kut).length) Object.defineProperty(p, 'kut', { value: kut, enumerable: false, configurable: true }); }
   return p;
 };
 const yolHisob = (p, grade, eskiSum) => { // ball, yulduz, bo'limlar: faqat hisob. Mavzular ro'yxati topilmasa null (chaqiruvchi eski xulosani saqlaydi)
@@ -79,7 +91,7 @@ A['yol.get'] = (u, b) => {
   const kids = yolKids(u); if (!kids.length) return { kids: [], sid: 0, prog: null, sum: null };
   const k = kids.find(x => x.id === +b.student_id) || kids[0];
   let prog = yolProg(k.id);
-  if (yolObj(prog) && prog.v === 1) { const es = prog.sum; yolBirlash(prog, null, k.id); const h = yolHisob(prog, k.grade, es); if (h) prog.sum = h; } // o'qishda bazaga yozilmaydi
+  if (yolObj(prog) && prog.v === 1) { const es = prog.sum; yolBirlash(prog, null, k.id, true); const h = yolHisob(prog, k.grade, es); if (h) prog.sum = h; } // o'qishda bazaga yozilmaydi
   const sum = (prog && prog.sum) || null; if (sum && typeof sum === 'object') { const o = olovOf(sum); sum.streak = o.cur; sum.best = o.best; }
   return { kids: kids.map(x => ({ id: x.id, name: x.name, grade: x.grade, cls: x.cls })), sid: k.id, prog, sum };
 };
@@ -93,7 +105,7 @@ A['yol.yoz'] = (u, b) => {
   else if (yolObj(p.sum)) { p.sum.best = Math.max(olovOf(p.sum).best, Math.min(3660, Math.floor(+(es && es.best) || 0) || 0)); p.sum.ball = Math.max(Math.floor(+p.sum.ball || 0) || 0, Math.floor(+(es && es.ball) || 0) || 0); } // mavzular ro'yxati yo'q: eskicha, lekin kamaymaydi
   const data = JSON.stringify(p); if (data.length > 150000) bad('Ma’lumot juda katta');
   run('INSERT INTO yol_prog(student_id,data,at) VALUES(?,?,?) ON CONFLICT(student_id) DO UPDATE SET data=excluded.data, at=excluded.at', sid, data, now());
-  return { ok: true, sum: p.sum || null, st: p.st };
+  return { ok: true, sum: p.sum || null, st: p.st, kut: p.kut || null };
 };
 // Kelajak matematikasi natijasi (medallar): ilgari faqat qurilma xotirasida turardi, endi serverda — qaysi qurilmadan kirsa ham bir xil.
 db.exec("CREATE TABLE IF NOT EXISTS kj_prog(student_id INTEGER NOT NULL, grade INTEGER NOT NULL, data TEXT NOT NULL, at TEXT, PRIMARY KEY(student_id,grade))");

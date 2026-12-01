@@ -41,13 +41,27 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const MV = JSON.parse(fs.readFileSync(path.join(PUB, 'k', 'yol', 'mavzular.json'), 'utf8')), N = MV.d['2'].m.reduce((n, s) => n + s[1].length, 0), ul = 10000 / N;
     const test = async (f, sid, dars, javob) => { const seans = se(), bor = [];
       for (let n = 0; n < 10; n++) { const r = await f('mq.savol', { dars, rejim: 't', seans, n, bor, student_id: sid }); if (r.s !== 200) throw new Error('test: ' + r.s + ' ' + JSON.stringify(r.j)); const t = och(r.j.tok); bor.push(r.j.k); await f('mq.javob', { tok: r.j.tok, i: javob(t, n) }); } };
+    // server dalili: dars — 4 daqiqa ko'rilgan «tugadi» voqeasi; mashq — bazadan berilgan 5 pog'ona savoliga to'g'ri javob (server tekshiradi) va «mashq yakunlandi» voqeasi
+    const voqea = (dars, r, x) => ({ c: 'dv' + se() + '-' + r, d: dars, r, q: '', a: '', ok: 1, u: 1, lv: 0, se: 'dv1234567', t: Date.now(), s: kA, ...x });
+    const korildi = (f, dars) => f('jv.yoz', { student_id: kA, rows: [voqea(dars, 'k', { ms: 240000 })] });
+    const mashq = async (f, sid, dars) => { const seans = se(), bor = [];
+      for (let lv = 1; lv <= 5; lv++) { const r = await f('mq.savol', { dars, rejim: 'm', seans, daraja: lv, n: lv - 1, bor, student_id: sid }); if (r.s !== 200) throw new Error('mashq: ' + r.s + ' ' + JSON.stringify(r.j)); bor.push(r.j.k); await f('mq.javob', { tok: r.j.tok, i: och(r.j.tok).c }); }
+      await wait(1100); return f('jv.yoz', { student_id: sid, rows: [voqea(dars, 'y', { vn: 5, vk: 5 })] }); };
     const saqlangan = () => JSON.parse(baza('SELECT data FROM yol_prog WHERE student_id=?', kA)[0].data);
 
     console.log('1. Hisob serverda');
-    let r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1 } }, days: { '2026-11-01': 3 }, sum: { v: 1, ball: 9999, stars: 99, done: 50, total: 1 } } });
-    ok(r.s === 200 && r.j.sum && r.j.sum.hisob === 'server' && r.j.sum.ball === Math.round(ul * .2) && r.j.sum.stars === 1 && r.j.sum.done === 0 && r.j.sum.total === N, 'brauzer yuborgan tayyor ball (9 999) ishlatilmaydi: server o‘zi hisoblaydi (' + r.j.sum?.ball + ')');
-    r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1, mashq: 1, mn: 1 } }, days: { '2026-11-02': 5 } } });
-    ok(r.j.sum.ball === Math.round(ul * .7) && r.j.sum.stars === 2, 'qoida avvalgidek: dars 20 % + mashq 50 %');
+    let r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1, mashq: 1, test: 1, tb: 10, tn: 3, mn: 4 } }, days: { '2026-11-01': 3 }, sum: { v: 1, ball: 9999, stars: 99, done: 50, total: 1 } } });
+    ok(r.s === 200 && r.j.sum && r.j.sum.hisob === 'server' && r.j.sum.ball === 0 && r.j.sum.stars === 0 && r.j.sum.done === 0 && r.j.sum.total === N && !r.j.st['2A1'], 'sahifa aytgan «dars, mashq, test tugadi» serverda dalilsiz QABUL QILINMAYDI: ball 0, yulduz 0');
+    ok(r.j.kut && r.j.kut['2A1'] && r.j.kut['2A1'].dars === 1 && r.j.kut['2A1'].mashq === 1 && r.j.kut['2A1'].test === 1 && !('kut' in saqlangan()), 'dalili kelmagan belgilar javobda «kutilmoqda» bo‘lib qaytadi, bazaga yozilmaydi');
+    await otaA('jv.yoz', { student_id: kA, rows: [voqea('2A1', 'k', { ms: 5000 })] });
+    r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1 } }, days: {} } });
+    ok(r.j.sum.ball === 0 && !r.j.st['2A1'], '5 soniyada «tugagan» dars tasdiqlanmagan: belgi qo‘yilmaydi');
+    await korildi(otaA, '2A1');
+    r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } });
+    ok(r.j.sum.ball === Math.round(ul * .2) && r.j.sum.stars === 1 && r.j.st['2A1'].dars === 1 && !r.j.kut, 'dars oxirigacha ko‘rilgani serverda bor: sahifa aytmasa ham dars belgisi va 20 %');
+    await mashq(otaA, kA, '2A1');
+    r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: { '2026-11-02': 5 } } });
+    ok(r.j.sum.ball === Math.round(ul * .7) && r.j.sum.stars === 2 && r.j.st['2A1'].mashq === 1, 'qoida avvalgidek: dars 20 % + mashq 50 % (mashq — server tekshirgan javoblar bilan)');
     ok(r.j.sum.days['2026-11-01'] === 3 && r.j.sum.days['2026-11-02'] === 5, 'shug‘ullangan kunlar yo‘qolmaydi (eski kun ham joyida)');
     ok(saqlangan().sum.ball === r.j.sum.ball && (await otaA('yol.get', { student_id: kA })).j.sum.ball === r.j.sum.ball, 'bazada va qayta o‘qishda shu ball');
 
@@ -58,6 +72,12 @@ const se = () => crypto.randomBytes(6).toString('hex');
     r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1 } }, days: {} } });
     ok(r.j.sum.ball === 5000 && (await otaA('yol.get', { student_id: kA })).j.sum.ball === 5000, 'ilgari yig‘ilgan yuqori ball (5 000) kamaymaydi');
     d0.sum.ball = Math.round(ul * .7); baza('UPDATE yol_prog SET data=? WHERE student_id=?', JSON.stringify(saqlangan()).replace('"ball":5000', '"ball":' + d0.sum.ball), kA);
+
+    // tarixiy belgi: yangi qoidadan OLDIN bazaga yozilgan belgi (dalilsiz) joyida qoladi
+    const dT = saqlangan(); dT.st['2A9'] = { dars: 1, mashq: 1, test: 1, tb: 9, tn: 2, mn: 3, tl: 9 }; baza('UPDATE yol_prog SET data=? WHERE student_id=?', JSON.stringify(dT), kA);
+    r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } }); const g0 = (await otaA('yol.get', { student_id: kA })).j;
+    ok(r.j.st['2A9'] && r.j.st['2A9'].dars === 1 && r.j.st['2A9'].mashq === 1 && r.j.st['2A9'].test === 1 && r.j.st['2A9'].tb === 9 && g0.prog.st['2A9'].test === 1 && r.j.sum.ball === Math.round(ul * 1.7) && saqlangan().st['2A9'].mashq === 1, 'tarixiy natija saqlanadi: ilgari yozilgan dars, mashq va test belgisi (dalilsiz ham) joyida, bali bilan');
+    const dT2 = saqlangan(); delete dT2.st['2A9']; dT2.sum.ball = Math.round(ul * .7); baza('UPDATE yol_prog SET data=? WHERE student_id=?', JSON.stringify(dT2), kA);
 
     console.log('3. Test belgisi javoblar daftaridan');
     await test(otaA, kA, '2A1', t => t.c);
@@ -93,6 +113,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     ok(r.j.sum.hisob === 'server' && r.j.sum.ball === b1 && r.j.sum.done === 2, 'ro‘yxat qaytgach yana server hisobi');
 
     console.log('6. Dars va mashq tugashi serverda');
+    const dv0 = baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n;
     const vq = (r, i, x) => ({ c: 'sv' + se() + '-' + r + i, d: '2A4', r, q: '', a: '', ok: 1, u: 1, lv: 0, se: 'sv1234567', t: Date.now(), s: kA, ...x });
     r = await otaA('jv.yoz', { student_id: kA, rows: [vq('o', 1, { ms: 0 }), vq('k', 2, { ms: 5000 })] });
     let nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
@@ -104,16 +125,21 @@ const se = () => crypto.randomBytes(6).toString('hex');
     await otaA('jv.yoz', { student_id: kA, rows: [vq('y', 4, { vn: 12, vk: 9 })] });
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
     g = (await otaA('yol.get', { student_id: kA })).j;
-    ok(nq.mashq.son === 1 && nq.mashq.tasdiq === 0 && g.prog.st['2A4'].mashq === 1, 'javobsiz «mashq tugadi»: belgi qo‘yiladi, lekin tasdiqlanmagan deb turadi');
+    ok(nq.mashq.son === 1 && nq.mashq.tasdiq === 0 && !g.prog.st['2A4'].mashq, 'javobsiz «mashq tugadi»: voqea yoziladi, lekin tasdiqlanmagan — mashq belgisi QO‘YILMAYDI');
     await wait(1100);
     await otaA('jv.yoz', { student_id: kA, rows: [1, 2, 3, 4, 5, 5].map((lv, i) => ({ c: 'mj' + se() + i, d: '2A4', r: 'm', q: 'savol ' + i, a: '1', ok: 1, u: 1, lv, se: 'boshqa12345', t: Date.now(), s: kA })).concat([vq('y', 5, { vn: 6, vk: 6 })]) });
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
-    ok(nq.mashq.son === 2 && nq.mashq.tasdiq === 1, '5 pog‘onadan o‘tgan mashq tasdiqlanadi (javoblar daftaridagi dalil bilan)');
-    ok(baza("SELECT count(*) n FROM javoblar WHERE rejim IN ('o','k','y')")[0].n === 0 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === 5, 'voqealar javoblar daftariga aralashmaydi (alohida jadval)');
-    ok((await otaA('jv.yoz', { student_id: kA, rows: [vq('k', 3, { ms: 240000 })] })).s === 200 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === 6, 'yangi voqea qo‘shiladi');
+    g = (await otaA('yol.get', { student_id: kA })).j;
+    ok(nq.mashq.son === 2 && nq.mashq.tasdiq === 0 && !g.prog.st['2A4'].mashq, 'sahifaning o‘zi aytgan «5-pog‘onada to‘g‘ri» javoblar yetmaydi: 5-pog‘onani server tekshirgan bo‘lishi shart');
+    ok(baza("SELECT count(*) n FROM javoblar WHERE rejim IN ('o','k','y')")[0].n === 0 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 5, 'voqealar javoblar daftariga aralashmaydi (alohida jadval)');
+    ok((await otaA('jv.yoz', { student_id: kA, rows: [vq('k', 3, { ms: 240000 })] })).s === 200 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 6, 'yangi voqea qo‘shiladi');
     const tk = vq('k', 9, { ms: 99000 }); await otaA('jv.yoz', { student_id: kA, rows: [tk] }); await otaA('jv.yoz', { student_id: kA, rows: [tk] });
-    ok(baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === 7, 'takror yuborilgan voqea ikki marta yozilmaydi');
+    ok(baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 7, 'takror yuborilgan voqea ikki marta yozilmaydi');
     ok((await otaB('jv.yoz', { student_id: kA, rows: [vq('k', 8, { ms: 99000 })] })).s === 403, 'begona ota-ona voqea yoza olmaydi');
+
+    await mashq(otaA, kA, '2A4');
+    nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4'); g = (await otaA('yol.get', { student_id: kA })).j;
+    ok(nq.mashq.tasdiq === 1 && g.prog.st['2A4'].mashq === 1, 'bazadan berilgan 5 pog‘ona savolidan o‘tgan mashq tasdiqlanadi va mashq belgisi qo‘yiladi');
 
     console.log('7. Mukofot va bilim darajasi alohida');
     let h0 = (await otaA('holat.get', { student_id: kA })).j; const y0 = (await otaA('yol.get', { student_id: kA })).j;

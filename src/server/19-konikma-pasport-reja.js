@@ -82,7 +82,7 @@ const kxNatija = sid => {
 // to'liq testi. U yangi natijaga qarab o'zgaradi, pasayishi ham mumkin. Ikkalasi bir-biridan hisoblanmaydi: ball ko'p bo'lsa ham bilim past chiqishi mumkin.
 const kxHolat = (sid, grade) => {
   const prog = yolProg(sid); let sum = null;
-  if (yolObj(prog) && prog.v === 1) { const es = prog.sum; yolBirlash(prog, null, sid); sum = yolHisob(prog, grade, es) || yolObj(es); }
+  if (yolObj(prog) && prog.v === 1) { const es = prog.sum; yolBirlash(prog, null, sid, true); sum = yolHisob(prog, grade, es) || yolObj(es); }
   const o = sum ? olovOf(sum) : { cur: 0, best: 0 };
   const medal = {}; for (const r of all('SELECT grade,data FROM kj_prog WHERE student_id=?', sid)) { try { const P = yolObj((JSON.parse(r.data) || {}).P) || {}; medal[r.grade] = Object.values(P).reduce((n, v) => n + (Math.floor(+v) || 0), 0); } catch { } }
   const P = kxPasport(sid), son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 }; for (const h of P.H.values()) son[h]++;
@@ -102,7 +102,7 @@ const kxReja = (sid, grade) => {
   const out = [], P = kxPasport(sid), T = kxTavsiya(P), qosh = x => { if (out.length < REJA_MAX) out.push(x); };
   const tv = t => ({ tur: t.tur, konikma: t.konikma, nom: t.nom, sabab: t.sabab, dalil: { togri: t.togri, jami: t.jami }, darslar: t.darslar.slice(0, 2) });
   for (const t of T) if (t.tur !== 'mashq') qosh(tv(t));
-  const prog = yolProg(sid), M = yolMavzu(grade), p = yolObj(prog) && prog.v === 1 ? yolBirlash(prog, null, sid) : { st: {} };
+  const prog = yolProg(sid), M = yolMavzu(grade), p = yolObj(prog) && prog.v === 1 ? yolBirlash(prog, null, sid, true) : { st: {} };
   if (M) {
     const f = (c, k) => p.st[c] && p.st[c][k] ? 1 : 0;
     for (const t of M.main) { if (!f(t.id, 'dars') || f(t.id, 'known') || (f(t.id, 'mashq') && f(t.id, 'test'))) continue; // boshlangan, tugamagan
