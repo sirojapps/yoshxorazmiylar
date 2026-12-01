@@ -83,9 +83,9 @@ Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur ker
 
 | Bosqich | Nima |
 |---|---|
-| 5.2 | Ball, medal va dars tugallanganini serverda hisoblash. Eski ballar kamaymaydi. **30.11: o‘quv yo‘li bali, yulduz va test belgisi serverda (sinov saytida); qolgani: dars/mashq dalili va Kelajak matematikasi medallari** |
+| 5.2 | **Bajarildi (sinov saytida, 01.12):** ball, yulduz, test belgisi, dars va mashq tugashi serverda (dalil bilan), mukofot va bilim darajasi alohida (`holat.get`). «Kelajak matematikasi» sahifasi hozir «Tez orada», medallar serverda saqlanadi va kamaymaydi |
 | 6.7 | Bazadagi savollarga ovoz |
-| 7 | Diagnostika, bilim pasporti, individual yo‘l. Yetarli ma’lumot bo‘lmasa foiz ko‘rsatilmaydi |
+| 7 | Diagnostika, bilim pasporti, individual yo‘l. **Sinov saytida (01.12):** pasport, tavsiya, individual reja (`reja.get`), xato diagnostikasi mexanizmi. Qolgani: bog‘lanishlarni odam tasdiqlashi, xatoga mos tushuntirish tanlash (virtual ustoz), direktor ko‘rinishi |
 | 3 | Kirish telefon bo‘yicha, raqamlangan migratsiyalar, bog‘lanishlar va indekslar, zaxira qoidalari |
 | 4 | Kodni modullarga ajratish, sinov nusxalarini bitta kodga keltirish, fayllarni bazadan diskka, CEO ma’lumotini to‘liq sahifalash |
 | 8 | Imtihon: qayta hisoblash tarixi, apellyatsiya, savol statistikasi. To‘lov: Click/Payme shartnomasidan keyin |
@@ -93,7 +93,7 @@ Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur ker
 | 10 | Kuzatuv, katta yuklama sinovi, yakuniy audit |
 | — | Zaxirani tiklashda parolni qayta so‘rash (2.4 ning qolgan qismi) |
 | — | O‘quvchi va o‘qituvchi konspektlari uchun kontent maydonlari (tahrirlanadigan, ko‘p tilli, PDF ga mos). Mazmunini Siroj jamoasi tayyorlaydi |
-| — | Xato turlari iyerarxiyasi: umumiy tur, aniq matematik xato, ehtimoliy sabab, «sababi noma’lum» |
+| — | Xato turlari: **katalog tuzilishi tasdiqlandi (01.12), server mexanizmi sinov saytida.** Qolgani: 7 320 xato javobni odam ko‘rib tasdiqlashi (hozir tasdiqlangani 0; taxminlar faylda) |
 | — | Bola kabinetidagi sahifa, tugma va medallarni ovozli tushuntirish (Siroj: «keyin») |
 | — | 3-sinf darslarini yagona 7 qadamli qolipga o‘tkazish (Siroj: «keyin»; 7-bo‘lim, Z6) |
 | — | Mayda: 189 qolipda son yonidagi uzun chiziqcha, 331 qolipda ikki xato javobga bir xil izoh |
