@@ -12,6 +12,17 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 - **Pedagogik mexanizmlar o'zgarmagan:** 61 dars, 2 440 qolip, 214 ko'nikma, besh pog'onali mashq, mukofot va bilim darajasi alohida, bilim pasporti, individual reja.
 - **Tasdiq kutayotganlar** (texnik ishni to'xtatmaydi): xato tasnifi (6 927 taxminiy, 393 noma'lum; tasdiqlangani 0), katalogga 5 yangi tur loyihasi, konspekt mazmuni. Ro'yxat: `MASTER_PLAN.md` 5.1.
 
+## Mustaqil audit kamchiliklari (01.12.2026 18:26) — holat
+
+| № | Kamchilik | Holat | Dalil |
+|---|---|---|---|
+| 1 | Dars davomiyligi sahifa yuborgan `davom_ms` bilan tasdiqlanardi | Tuzatildi, testdan o'tgan: seans va vaqt server soati bilan; internet uzilishi hisobga olingan | `src/server/17-javoblar-daftari.js` (`dvDalil`), `tekshiruv/yol.js` |
+| 2 | Sahifa `mq-` kodli javob yoza olardi | Tuzatildi, testdan o'tgan: `javoblar.manba='srv'` ni faqat server yozadi; mashq, test, `kxNatija`, pasport, diagnostika va reja shu belgi bilan | 17, 18, 19, 20-modullar; `tekshiruv/yol.js`, `tarix.js` |
+| 3 | Arxivlar ro'yxati commitga bog'lanmagan edi | Tuzatildi, testdan o'tgan: `kontent.kalit` 2-qator, `install.sh`, `arxiv.yml` | `tekshiruv/arxiv-ornatish.js`, `yangilanish.js` |
+| 4 | Salbiy sinovlar; `tarix.js` CI da | Bajarilgan: 15 salbiy sinov; `tarix.js` har yuklashda yuritiladi | `chiqarish.yml` |
+
+Sinov: 29 to'plam (CI dagi hammasi, `tarix.js` bilan), xato yo'q. O'zgargan sonlar: `yol.js` 38 → 46, `tarix.js` 15 → 17, `arxiv-ornatish.js` 16 → 22, `yangilanish.js` 17 → 18. Tarixiy ball (4 321), belgilar, medallar va test natijalari saqlangan (`tarix.js`).
+
 ## 8 qaror (01.12.2026 16:40) — holat
 
 | № | Qaror | Holat | Dalil |
