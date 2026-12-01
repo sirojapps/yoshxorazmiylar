@@ -195,6 +195,26 @@ const se = () => crypto.randomBytes(6).toString('hex');
     ok((await rah('pasport.get', { student_id: kA })).s === 200, 'sinf rahbari o‘z o‘quvchisining pasportini ko‘radi');
     ok((await mk()('pasport.get', { student_id: kA })).s === 401, 'saytga kirmagan odam ko‘ra olmaydi');
     ok((await ceo('pasport.get', { student_id: kA })).s === 200, 'CEO ko‘radi');
+    {
+    console.log('8. Begona sinf va begona maktab (yangi funksiyalarning hammasi)');
+    const sB = (await ceo('school.save', { num: 202, name: 'Beta maktab', director_name: 'Valiyev Direktor', director_phone: '911000001' })).j.id;
+    const cB = (await ceo('class.save', { school_id: sB, name: '2-A', teacher_name: 'Valiyeva Ustoz', teacher_phone: '911000002' })).j.id;
+    const cA2 = (await ceo('class.save', { school_id: sA, name: '2-B', teacher_name: 'Qodirova Ustoz', teacher_phone: '901000009' })).j.id;
+    const dirA = await kir('901000001', 'direktor', sA), dirB = await kir('911000001', 'direktor', sB), rahB = await kir('911000002', 'rahbar', cB), rahA2 = await kir('901000009', 'rahbar', cA2);
+    const BOLA = ['pasport.get', 'natija.get', 'holat.get', 'reja.get'], kod = async (f, a, b) => (await f(a, b)).s;
+    const hamma = async (f, kutilgan) => { const y = []; for (const a of BOLA) if (await kod(f, a, { student_id: kA }) !== kutilgan) y.push(a); if (await kod(f, 'pasport.sinf', { class_id: cA }) !== kutilgan) y.push('pasport.sinf'); return y; };
+    let yq = await hamma(rahA2, 403); ok(!yq.length, 'o‘sha maktabning BOSHQA sinf rahbari bu sinf o‘quvchisini ko‘ra olmaydi' + (yq.length ? ': ' + yq : ''));
+    yq = await hamma(rahB, 403); ok(!yq.length, 'boshqa maktab o‘qituvchisi ko‘ra olmaydi' + (yq.length ? ': ' + yq : ''));
+    yq = await hamma(dirB, 403); ok(!yq.length, 'boshqa maktab direktori ko‘ra olmaydi' + (yq.length ? ': ' + yq : ''));
+    yq = await hamma(dirA, 200); ok(!yq.length, 'o‘z maktabi direktori ko‘radi' + (yq.length ? ': ' + yq : ''));
+    yq = await hamma(rah, 200); ok(!yq.length, 'o‘z sinfi rahbari ko‘radi' + (yq.length ? ': ' + yq : ''));
+    yq = []; for (const a of BOLA) if (await kod(otaB, a, { student_id: kA }) !== 403 || await kod(otaA, a, { student_id: kA }) !== 200) yq.push(a); if (await kod(otaA, 'pasport.sinf', { class_id: cA }) !== 403) yq.push('pasport.sinf');
+    ok(!yq.length, 'ota-ona faqat o‘z farzandini ko‘radi; sinf ro‘yxatini ko‘rmaydi' + (yq.length ? ': ' + yq : ''));
+    yq = []; for (const f of [otaA, rah, dirA]) for (const [a, b] of [['xk.get', {}], ['xk.royxat', { dars: '2A1' }], ['xk.boglash', { dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' }], ['xk.yukla', { rows: [{ dars: '2A1', qolip: 1, variant: 1, asosiy: 'X-E1', holat: 'tasdiqlangan' }] }], ['xk.sozla', { chegara: 1 }], ['konspekt.yoz', { dars: '2A1', tur: 'oquvchi', bolim: 'varaq-1', matn: 'x' }], ['konspekt.tasdiq', { dars: '2A1', tur: 'oquvchi' }], ['konspekt.royxat', {}], ['konspekt.tarix', { dars: '2A1', tur: 'oquvchi' }]]) if (await kod(f, a, b) !== 403) yq.push(a);
+    ok(!yq.length, 'xato katalogi va konspektni ota-ona, o‘qituvchi, direktor o‘zgartira olmaydi (faqat jamoa)' + (yq.length ? ': ' + [...new Set(yq)] : ''));
+    ok((await rahB('jv.yoz', { student_id: kA, rows: [{ c: 'begona-0001', d: '2A1', r: 'k', ok: 1, se: 'begona1234', t: Date.now(), s: kA }] })).s === 403 && (await otaB('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } })).s === 403, 'begona odam bolaning natijasiga hech narsa yoza olmaydi');
+
+    }
   } catch (e) { xato++; console.log('  XATO (sinov to‘xtadi): ' + (e && e.stack || e)); }
   finally { if (P) P.kill(); try { fs.rmSync(DIR, { recursive: true, force: true }); } catch { } }
   console.log(xato ? '\nNATIJA: ' + xato + ' ta xato' : '\nNATIJA: hammasi to‘g‘ri');
