@@ -86,7 +86,7 @@ Amaliy dasturlash 30.11 16:21 da boshlandi (Siroj: «endi ishlaydigan dastur ker
 | 5.2 | **Bajarildi (sinov saytida, 01.12):** ball, yulduz, test belgisi, dars va mashq tugashi serverda (dalil bilan), mukofot va bilim darajasi alohida (`holat.get`). «Kelajak matematikasi» sahifasi hozir «Tez orada», medallar serverda saqlanadi va kamaymaydi |
 | 6.7 | Bazadagi savollarga ovoz |
 | 7 | Diagnostika, bilim pasporti, individual yo‘l. **Sinov saytida (01.12):** pasport, tavsiya, individual reja (`reja.get`), xato diagnostikasi mexanizmi. Qolgani: bog‘lanishlarni odam tasdiqlashi, xatoga mos tushuntirish tanlash (virtual ustoz), direktor ko‘rinishi |
-| 3 | Kirish telefon bo‘yicha, raqamlangan migratsiyalar, bog‘lanishlar va indekslar, zaxira qoidalari |
+| 3 | Kirish telefon bo‘yicha, bog‘lanishlar (FK), zaxira qoidalari — **Siroj ruxsati kerak** (kirish tartibi va haqiqiy baza tuzilishi o‘zgaradi; zaxira uchun serverda ish). Tayyor: migratsiyalar jurnali (`migrate`), indekslar (01.12 da 6 ta qo‘shildi) |
 | 4 | Kodni modullarga ajratish, sinov nusxalarini bitta kodga keltirish, fayllarni bazadan diskka, CEO ma’lumotini to‘liq sahifalash |
 | 8 | Imtihon: qayta hisoblash tarixi, apellyatsiya, savol statistikasi. To‘lov: Click/Payme shartnomasidan keyin |
 | 9 | Kabinetlar va yagona dizayn, Siroj ko‘rsatgan tartibda |
