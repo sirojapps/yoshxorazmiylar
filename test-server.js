@@ -4768,7 +4768,7 @@ A['ustoz.get'] = (u, b) => {
       cur: sm && sm.cur ? String(sm.cur.name || '').slice(0, 90) : '', in: phones.some(x => inSet.has(x)), tel: phones.length > 0, qiyin: jvQiyin(s.id, sm), kp: kxQisqa(s.id), ...(s.ozi === 1 ? { yangi: 1, pat: s.patronymic || '' } : {}) };
   });
   let holat = null; try { holat = JSON.parse(one('SELECT data FROM uholat WHERE class_id=?', c.id)?.data || 'null'); } catch { }
-  return { me: { name: u.name, demo: !!u._demo, jins: u.jins === 'a' || u.jins === 'e' ? u.jins : '' }, cls: { name: c.name, grade: c.grade }, school: { num: c.num, nom: mkNumQ(c.num) }, kids, holat };
+  return { me: { name: u.name, demo: !!u._demo, jins: u.jins === 'a' || u.jins === 'e' ? u.jins : '' }, cls: { id: c.id, name: c.name, grade: c.grade }, school: { num: c.num, nom: mkNumQ(c.num) }, kids, holat };
 };
 // ---------------- Yangi direktor kabineti (/a/k/direktor.html): o'z maktabining sinflari, ustozlari, o'quvchilari va sinf rahbarlari olgan testlar natijasi. Faqat o'qish.
 A['dir.get'] = u => {

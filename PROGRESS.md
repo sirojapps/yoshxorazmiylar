@@ -239,3 +239,15 @@ Yangi reja yaratilmadi: ish `MASTER_PLAN.md` 4-bo‘lim va 5.2 (7-bosqich) doira
 - **Mashq natijasi uchga ajratildi** (`reja.natija`, server hisobi): bugungi mashq — o‘zi topgani, izohdan keyin topgani, Ustoz yordami bilan; alohida — umumiy bilim holati (pasport, faqat birinchi urinish). Baholash qoidalari o‘zgarmagan.
 - **Telefon ekrani:** mashq oynasida savol, izoh, «Ustoz yechimi» va natija sarlavha ostida qolmaydi (`scroll-margin`); `tekshiruv/reja-brauzer.js` 360×640 va 320×568 da tekshiradi (CI ga qo‘shildi).
 - Holat: faqat `main` (sinov sayti).
+
+## 01.12.2026 (tun, 3) — kabinetlar mavjud mexanizmga ulandi
+
+Yangi funksiya qo‘shilmadi: serverda tayyor turgan, lekin hech bir sahifa so‘ramagan `pasport.sinf` hisobi ko‘rsatildi.
+
+- **O‘qituvchi kabineti** («O‘quvchilar» bo‘limi): «Sinf bilim pasporti» — qaysi ko‘nikmada nechta o‘quvchi qiynalmoqda, kimlar va qaysi dars yordam beradi. `ustoz.get` endi sinf raqamini ham beradi (`cls.id`). Sahifa `?v=102`.
+- **Direktor kabineti** (sinf ichida): shu hisob, eng ko‘p bola qiynalayotgan 10 ta ko‘nikma. Sahifa `?v=7`.
+- Ikkalasida ham hisob serverda; ma’lumot bo‘lmasa bo‘lim chiqmaydi; alohida so‘rov, kabinet ochilishini sekinlashtirmaydi.
+- **Tasdiqlanmagan tasniflar:** `xato_bog` bo‘sh, tashxis faqat «tasdiqlangan» yozuvni oladi; bo‘sh holatda dars, mashq, test, pasport va shaxsiy reja ishlaydi (sinovda tekshiriladi).
+- **Bir xil izoh:** 11 qolip — umumiy pedagogik yordam (Siroj qarori); Q-2A1-28 uchun taklif tayyor, Siroj tasdig‘ini kutadi (mazmun o‘zgartirilmagan).
+- Sinov: `pasport.js` 6d ga ikki tekshiruv qo‘shildi; brauzerda telefon (360) va kompyuter (1280) ekranida 2-, 3-, 4-sinf sinov o‘quvchilari bilan ko‘rildi.
+- Holat: faqat `main` (sinov sayti). Asosiy sayt va haqiqiy baza o‘zgarmagan.

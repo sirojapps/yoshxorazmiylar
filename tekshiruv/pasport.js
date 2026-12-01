@@ -208,6 +208,9 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const qy = ps.konikmalar.filter(x => x.qiynalmoqda > 0), bE = ps.bolalar.find(x => x.id === kE);
     ok(ps.oquvchilar >= 4 && ps.bolalar.length === ps.oquvchilar && bE && bE.son.qiynalmoqda === pE.son.qiynalmoqda && bE.son.egallagan === pE.son.egallagan, 'sinf rahbari: har o‘quvchining holati shaxsiy pasport bilan bir xil');
     ok(qy.length > 0 && ps.konikmalar[0].qiynalmoqda >= ps.konikmalar[ps.konikmalar.length - 1].qiynalmoqda && qy[0].qiynalayotganlar.length === qy[0].qiynalmoqda, 'ko‘nikmalar: eng ko‘p o‘quvchi qiynalayotgani birinchi, kimlar ekani bilan');
+    { const ug = (await rah('ustoz.get')).j, fs2 = require('fs'), path2 = require('path'), K = path2.join(__dirname, '..', 'kontent', 'a', 'k');
+      ok(ug.cls && ug.cls.id === cA && typeof qy[0].qiynalayotganlar[0] === 'string' && qy[0].nom && Array.isArray(qy[0].darslar), 'o‘qituvchi kabineti: o‘z sinfining raqamini oladi, sinf pasporti sahifa kutgan ko‘rinishda');
+      ok(/apiU\('pasport\.sinf'/.test(fs2.readFileSync(path2.join(K, 'ustoz.html'), 'utf8')) && /api\('pasport\.sinf'/.test(fs2.readFileSync(path2.join(K, 'direktor.html'), 'utf8')), 'o‘qituvchi va direktor kabineti sinf pasportini serverdan so‘raydi (o‘zi hisoblamaydi)'); }
     ok((await otaA('pasport.sinf', { class_id: cA })).s === 403 && (await mk()('pasport.sinf', { class_id: cA })).s === 401 && (await ceo('pasport.sinf', { class_id: cA })).s === 200, 'ota-ona va begona ko‘rmaydi; jamoa ko‘radi');
     }
     console.log('6e. Shaxsiy reja: zaif ko‘nikmaga mos mashq va qayta baholash');
