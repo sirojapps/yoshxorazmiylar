@@ -1,3 +1,12 @@
+'use strict';
+// MODUL: 06-misollar-bazasi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, now, one, run } = require('./01-baza-sxema');
+const { HttpErr, bad, isTeam, need, perms, str } = require('./02-yordamchi');
+const { A, canKey, inList } = require('./05-maktab-sinf-oquvchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const getSet = (...a) => require('./09-ota-ona-sozlama').getSet(...a);
 // ================================================================ MISOLLAR BAZASI (rasmli misollar, mavzular daraxti, test tuzish)
 // Rasmlar va PDF fayllar bazaning o'zida saqlanadi — kunlik zaxira nusxaga ular ham kiradi.
 db.exec(`CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, size INTEGER, by INTEGER, at TEXT);
@@ -144,3 +153,5 @@ function probRow(r) { const o = JSON.parse(r.o); return { id: r.id, grade: r.gra
 const dmOchiq = () => { try { const a = JSON.parse(getSet('dm_ochiq') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } };
 A['dm.get'] = u => { need(isTeam(u)); return { ochiq: dmOchiq() }; };
 
+
+module.exports = { DARS_MAVZU, PB_KIND, PB_LOCKED, PB_SRC, PB_TOPIC, PB_TOPICS, canTF, cleanProb, darsMavzu, dmOchiq, famOf, mediaOk, mediaPut, mediaType, pbAddSrcCounts, pbScope, probNsig, probRow, probSig };

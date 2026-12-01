@@ -1,3 +1,14 @@
+'use strict';
+// MODUL: 14-tuman-namuna-kabinet. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const { BACKUPS, db } = require('./00-bosh');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { PERMS, bad, clsName, fixName, gradeOf, need, oldinNom, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const sesT = (...a) => require('./25-kirish-sessiya').sesT(...a);
 // ======== TUMAN RO'YXATI: rasmiy ro'yxatdan 1–4-sinflarni bir martada kiritish (faqat CEO) ========
 // Faqat familiya, ism, otasining ismi, sinf va ID saqlanadi. JShShIR, hujjat, tug'ilgan sana, millat va telefonlar KIRITILMAYDI.
 try { db.exec("ALTER TABLE students ADD COLUMN patronymic TEXT DEFAULT ''"); } catch (e) { }
@@ -145,7 +156,7 @@ function demoWipe() {
   setSet('demo_school', ''); setSet('demo_users', '');
 }
 // namuna kabinetda ham ishlatib bo'lmaydigan (haqiqiy odamlarga yoki butun saytga ta'sir qiladigan) amallar
-const DEMO_BLOCK = new Set(['school.wipe', 'royxat.act', 'ustoz.kid.tasdiq', 'pin.issue', 'pin.revoke', 'team.save', 'team.remove', 'backup.restore', 'settings.save', 'tg.approve', 'push.sub', 'certs.revoke', 'certs.assign', 'mcerts.save', 'approve', 'unapprove', 'results.import', 'students.import', 'school.delete', 'thread.forward']);
+const DEMO_BLOCK = new Set(['migratsiya.ruxsat', 'school.wipe', 'royxat.act', 'ustoz.kid.tasdiq', 'pin.issue', 'pin.revoke', 'team.save', 'team.remove', 'backup.restore', 'settings.save', 'tg.approve', 'push.sub', 'certs.revoke', 'certs.assign', 'mcerts.save', 'approve', 'unapprove', 'results.import', 'students.import', 'school.delete', 'thread.forward']);
 A['demo.info'] = u => { need(u.role === 'ceo' && !u._demo); const D = demoIds();
   const pj = id => { const x = id ? one('SELECT perms FROM users WHERE id=?', id) : null; try { return JSON.parse(x?.perms || '{}'); } catch { return {}; } };
   const all1 = Object.fromEntries(PERMS.map(k => [k, true]));
@@ -158,3 +169,5 @@ A['demo.enter'] = (u, b, req) => {
   return { ok: true };
 };
 A['demo.reset'] = u => { need(u.role === 'ceo' && !u._demo); demoWipe(); demoEnsure(); return { ok: true }; };
+
+module.exports = { DEMO_BLOCK, DEMO_ROLES, demoIds, isDemoUser };

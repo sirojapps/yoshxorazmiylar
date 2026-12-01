@@ -1,3 +1,15 @@
+'use strict';
+// MODUL: 15-bildirishnoma. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { bad, isTeam, need, perms, phone9, schoolOfClass, str } = require('./02-yordamchi');
+const { announced } = require('./03-imtihon-bali');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { directorsOf, getSet, kidsOfPhone, parentsOf, rahbarsOf, setSet, siteUrl, studentInfo } = require('./09-ota-ona-sozlama');
+const { mkNum, notifyUsers } = require('./11-telegram-bot');
+const { PRIVATE_KINDS, recipients, threadAccess, threadTitle, visibleThreads } = require('./13-sertifikat-xabar');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const liveSend = (...a) => require('./25-kirish-sessiya').liveSend(...a);
 // ======== Telefon bildirishnomalari (Web Push, tashqi kutubxonasiz) ========
 const b64u = b => Buffer.from(b).toString('base64url');
 function vapid() {
@@ -212,3 +224,5 @@ A['thread.forward'] = (u, b) => {
   return { id: nt.id };
 };
 
+
+module.exports = { cleanImage, pushUsers };

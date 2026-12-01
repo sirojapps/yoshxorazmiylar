@@ -1,3 +1,17 @@
+'use strict';
+// MODUL: 12-sozlama-zaxira. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { DatabaseSync } = require('node:sqlite');
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, db } = require('./00-bosh');
+const { MIG_KUT, all, log, migBajar, now, one, runHk } = require('./01-baza-sxema');
+const { HttpErr, PIN_KEY, bad, ceoRow, need, oldinNom, passOk, phone9, pinH, pinH1 } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { DEFAULT_TEXTS, getSet, setSet, siteUrl } = require('./09-ota-ona-sozlama');
+const { TG_API, chatsOfPhone, notifyUsers, sleep, tgLoop } = require('./11-telegram-bot');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const failBlocked = (...a) => require('./25-kirish-sessiya').failBlocked(...a);
+const failBump = (...a) => require('./25-kirish-sessiya').failBump(...a);
 // ---------------------------------------------------------------- settings (CEO)
 const SET_KEYS = ['bot_token', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
   'sch_name', 'sch_about', 'sch_address', 'sch_phone', 'sch_telegram', 'sch_instagram', 'sch_facebook', 'sch_youtube', 'sch_site',
@@ -195,6 +209,23 @@ const BAZA_BOG = [ // [bola jadval, ustun, ota jadval, ota ustuni]
   ['itests', 'school_id', 'schools', 'id'], ['itests', 'class_id', 'classes', 'id'], ['iresults', 'itest_id', 'itests', 'id'], ['iresults', 'student_id', 'students', 'id'],
   ['utests', 'class_id', 'classes', 'id'], ['uholat', 'class_id', 'classes', 'id'], ['exercises', 'user_id', 'users', 'id'], ['ex_answers', 'exercise_id', 'exercises', 'id'], ['ex_answers', 'student_id', 'students', 'id'],
 ];
+// BOG'LANISH QOIDALARI BAZANING O'ZIDA (01.12.2026, Siroj qarori). Yuqoridagi har bog'lanish uchun bazaga ikki qoida (trigger) qo'yiladi:
+// bola jadvalga yozuv qo'shilganda yoki bog'lovchi ustuni o'zgarganda ota yozuv mavjud bo'lmasa — yozuv RAD etiladi (egasiz yozuv paydo bo'lmaydi).
+// Bo'sh, 0, NULL va manfiy qiymat «bog'lanmagan» degani — ularga tegilmaydi (kod shunday ishlatadi: masalan savatdagi o'quvchining javoblari manfiy raqam bilan turadi). Jadval qayta qurilmaydi, mavjud yozuvlar o'zgarmaydi.
+// Hozircha faqat SINOV muhitida yoqilgan (YX_TEST=1) va avtomatik sinovlarda (YX_BOG=1). Asosiy saytda yoqish — Siroj qarori bilan (MIGRATION.md):
+// avval `baza.tekshir` haqiqiy bazadagi egasiz yozuvlar sonini ko'rsatishi kerak. O'chirilgan holatda qoidalar bazadan olib tashlanadi.
+const BOG_QATTIQ = process.env.YX_TEST === '1' || process.env.YX_BOG === '1';
+function bogOrnat() {
+  const jad = new Set(all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name)); let n = 0;
+  for (const [b, c, o, oc] of BAZA_BOG) {
+    const nom = `bog_${b}_${c}`;
+    if (!BOG_QATTIQ || !jad.has(b) || !jad.has(o)) { db.exec(`DROP TRIGGER IF EXISTS ${nom}_i; DROP TRIGGER IF EXISTS ${nom}_u;`); continue; }
+    const shart = `NEW.${c} IS NOT NULL AND NEW.${c}<>'' AND NEW.${c}>0 AND NOT EXISTS(SELECT 1 FROM ${o} WHERE ${oc}=NEW.${c})`, xabar = `bog‘lanish buzildi: ${b}.${c} → ${o}.${oc}`;
+    db.exec(`CREATE TRIGGER IF NOT EXISTS ${nom}_i BEFORE INSERT ON ${b} WHEN ${shart} BEGIN SELECT RAISE(ABORT, '${xabar}'); END;
+      CREATE TRIGGER IF NOT EXISTS ${nom}_u BEFORE UPDATE OF ${c} ON ${b} WHEN ${shart} BEGIN SELECT RAISE(ABORT, '${xabar}'); END;`); n++;
+  }
+  return n;
+}
 function bazaHolat() {
   const jad = new Set(all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name)), ust = t => new Set(all(`PRAGMA table_info(${t})`).map(c => c.name));
   const ixBosh = t => all(`PRAGMA index_list(${t})`).map(i => (all(`PRAGMA index_info(${i.name})`)[0] || {}).name); // har indeksning birinchi ustuni
@@ -202,27 +233,44 @@ function bazaHolat() {
   const egasiz = [], indekssiz = [];
   for (const [b, c, o, oc] of BAZA_BOG) {
     if (!jad.has(b) || !jad.has(o) || !ust(b).has(c)) continue;
-    const n = one(`SELECT count(*) n FROM ${b} x WHERE x.${c} IS NOT NULL AND x.${c}<>0 AND x.${c}<>'' AND NOT EXISTS(SELECT 1 FROM ${o} y WHERE y.${oc}=x.${c})`).n;
+    const n = one(`SELECT count(*) n FROM ${b} x WHERE x.${c} IS NOT NULL AND x.${c}<>'' AND x.${c}>0 AND NOT EXISTS(SELECT 1 FROM ${o} y WHERE y.${oc}=x.${c})`).n;
     if (n) egasiz.push({ jadval: b, ustun: c, ota: o, son: n });
     if (pkBosh(b) !== c && !ixBosh(b).includes(c)) indekssiz.push(b + '(' + c + ')');
   }
   const ic = all('PRAGMA integrity_check').map(r => Object.values(r)[0]), fk = all('PRAGMA foreign_key_check');
   return { butun: ic.length === 1 && ic[0] === 'ok', butun_xabar: ic.slice(0, 5), fk_yoqilgan: one('PRAGMA foreign_keys').foreign_keys === 1, fk_buzilgan: fk.length,
+    bog_qattiq: BOG_QATTIQ, bog_qoida: one("SELECT count(*) n FROM sqlite_master WHERE type='trigger' AND name LIKE 'bog\\_%' ESCAPE '\\'").n, kutmoqda: [...MIG_KUT].map(([id, x]) => ({ id, izoh: x.izoh })),
     jadvallar: jad.size, indekslar: one("SELECT count(*) n FROM sqlite_master WHERE type='index'").n, bog: BAZA_BOG.length, egasiz, indekssiz,
     migratsiyalar: all('SELECT id,at FROM migrations ORDER BY id'), jurnal: one('PRAGMA journal_mode').journal_mode, hajm_mb: Math.round((one('PRAGMA page_count').page_count * one('PRAGMA page_size').page_size) / 1048576 * 10) / 10 };
 }
 A['baza.tekshir'] = u => { need(u.role === 'ceo', 'Baza holatini faqat CEO ko‘radi'); return bazaHolat(); };
 A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f), ...bkCheck(b.f) }; };
+// Xavfli amal oldidan CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA so'rash. 5 ta xato urinish — 15 daqiqa to'xtam; rad etilgani tarixga yoziladi.
+function sirQayta(u, sir0, ish, radAmal) {
+  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
+  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(sir0 == null ? '' : sir0).slice(0, 128);
+  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
+  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, radAmal, {}); } bad(me.pass ? ish + ' uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : ish + ' uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
+}
+// RUXSAT KUTAYOTGAN MIGRATSIYA (01.12.2026): asosiy saytda ma'lumotni o'zgartiradigan migratsiya faqat shu amal bilan, bittalab bajariladi.
+// Shartlar: faqat CEO; migratsiyaning aniq nomi; parol yoki PIN qayta; oldin hozirgi bazaning nusxasi olinadi («Zaxira nusxa» ro'yxatida ko'rinadi).
+A['migratsiya.ruxsat'] = (u, b) => {
+  need(u.role === 'ceo', 'Migratsiyaga faqat CEO ruxsat beradi'); need(!u._demo, 'Namuna kabinetda migratsiya bajarilmaydi');
+  const id = String(b.id || ''), m = MIG_KUT.get(id); if (!m) bad('Bunday ruxsat kutayotgan migratsiya yo‘q');
+  if (b.confirm !== id) bad('Tasdiqlash uchun migratsiya nomini aynan yozing');
+  sirQayta(u, b.sir, 'Migratsiya', 'migratsiya.rad');
+  const safe = oldinNom(); fs.mkdirSync(BACKUPS, { recursive: true }); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`); try { fs.chmodSync(safe, 0o600); } catch { }
+  if (!migBajar(id, m.fn)) bad('Migratsiya bajarilmadi: baza o‘zgarmadi. Sababi server jurnalida');
+  MIG_KUT.delete(id); log(u.id, 'migratsiya.ruxsat', { id, nusxa: path.basename(safe) });
+  return { ok: true, nusxa: path.basename(safe), info: one('SELECT info FROM migrations WHERE id=?', id).info };
+};
 A['backup.restore'] = (u, b) => {
   need(u.role === 'ceo', 'Bazani faqat CEO tiklaydi');
   if (b.confirm !== 'TIKLASH') bad('Tasdiqlash uchun TIKLASH deb yozing');
   // QO'SHIMCHA TASDIQ (01.12.2026, AUDIT Y4 ning qolgan qismi): ochiq qolgan kabinetdan yoki o'g'irlangan kirish belgisi bilan bazani
   // almashtirib bo'lmasin — CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA kiritadi. 5 ta xato urinish — 15 daqiqa to'xtam.
   need(!u._demo, 'Namuna kabinetda bazani tiklab bo‘lmaydi');
-  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
-  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(b.sir == null ? '' : b.sir).slice(0, 128);
-  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
-  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, 'zaxira.tiklash.rad', {}); } bad(me.pass ? 'Tiklash uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : 'Tiklash uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
+  sirQayta(u, b.sir, 'Tiklash', 'zaxira.tiklash.rad');
   const x = bkFind(b.f), c = bkCheck(x.f); if (!c.ok) bad('Bu nusxa buzilgan — undan tiklab bo‘lmaydi. Boshqa kunni tanlang');
   // hozirgi baza yo'qolmasin: avval uning o'zi alohida nusxaga olinadi
   const safe = oldinNom();
@@ -266,3 +314,5 @@ A['settings.save'] = async (u, b) => {
 };
 A['cert.assets'] = () => ({ logo: getSet('logo'), imzo: getSet('imzo'), muhr: getSet('muhr'), signer: getSet('signer') || 'Abdurashidov G‘ulom O‘ktamovich', signer_role: getSet('signer_role') || 'Loyiha rahbari', site: siteUrl(), ...certTexts() });
 
+
+module.exports = { bogOrnat, tzChats, zipEnc };

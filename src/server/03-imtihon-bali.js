@@ -1,3 +1,9 @@
+'use strict';
+// MODUL: 03-imtihon-bali. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { all, one, run } = require('./01-baza-sxema');
+const { perms } = require('./02-yordamchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
 // ---------------------------------------------------------------- scoring
 const VARS = ['A', 'B', 'C', 'D'];
 const varOf = v => VARS.includes(String(v || '').toUpperCase()) ? String(v).toUpperCase() : '';
@@ -91,3 +97,5 @@ function approvedState(testId, schoolId) {
 const announced = (testId, schoolId) => !!one('SELECT 1 FROM announcements WHERE test_id=? AND school_id=?', testId, schoolId);
 const finished = testId => announced(testId, 0);
 
+
+module.exports = { VARS, announced, approvedState, ballOfCount, cleanW, defW, finished, gradeLocked, keyFor, resCmp, rescoreTest, sardorIds, score, varInfo, varOf };

@@ -1,3 +1,13 @@
+'use strict';
+// MODUL: 22-tarjima. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { KX } = require('./19-konikma-pasport-reja');
+const { XK } = require('./20-xato-katalogi');
 // KO'P TILLILIK UCHUN TARJIMA MEXANIZMI (01.12.2026, Siroj: «kelajakda ko'p tillilikni qo'shish uchun tayyorla; hozircha kontentni tarjima qilma»).
 // FAQAT MEXANIZM: bu yerda birorta tarjima matni yo'q. Asosiy til — o'zbekcha (uz); hamma asl matn o'z joyida, o'zgarmaydi.
 // Tuzilishi:
@@ -109,3 +119,5 @@ function yukla(sohalar){return api('til.get').then(function(r){T.til=r.til;T.aso
 function tanla(til,sohalar){return api('til.tanla',{til:til}).then(function(){return yukla(sohalar)})}
 window.yxTil={t:t,qolla:qolla,yukla:yukla,tanla:tanla,holat:function(){return T}}})();`;
 const TIL_TAG = crypto.createHash('sha256').update(TIL_JS).digest('hex').slice(0, 16);
+
+module.exports = { TIL_JS, TIL_TAG };

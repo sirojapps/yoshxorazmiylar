@@ -1,3 +1,11 @@
+'use strict';
+// MODUL: 20-xato-katalogi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, now, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { KP_QATOR, KX, KX_NOM, kxSha } = require('./19-konikma-pasport-reja');
 // XATO TURLARI KATALOGI VA DIAGNOSTIKA (Siroj tasdiqladi 01.12.2026 06:54). Katalog: umumiy tur → aniq matematik xato; «X-Z0» — sababi noma'lum.
 // Kengayadi: yangi kod qo'shiladi, mavjud kod o'zgarmaydi va o'chirilmaydi. XK.t: [kod, nom, umumiy tur kodi (umumiy turning o'zida null)].
 // BOG'LANISH — qolipning bitta xato javobi (dars, qolip raqami 1…40, xato javob raqami) qaysi xato turini ko'rsatadi. Uch holat ALOHIDA saqlanadi:
@@ -49,3 +57,5 @@ const kxXato = sid => {
     holat: g.q.size >= min ? 'ehtimoliy_qiyinchilik' : 'kuzatuvda' }; }).sort((a, b) => b.misollar - a.misollar || (a.kod < b.kod ? -1 : 1));
   return { chegara: min, turlar, qiyinchilik: turlar.filter(t => t.holat === 'ehtimoliy_qiyinchilik').map(t => ({ kod: t.kod, nom: t.nom, misollar: t.misollar })), javoblar: son, eslatma: 'Bu ehtimoliy qiyinchilik, tashxis emas.' };
 };
+
+module.exports = { XK, kxXato };

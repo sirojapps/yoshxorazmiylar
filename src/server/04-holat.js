@@ -1,3 +1,19 @@
+'use strict';
+// MODUL: 04-holat. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { SANOQ, all, one } = require('./01-baza-sxema');
+const { PERMS, isTeam, perms, phone9 } = require('./02-yordamchi');
+const { announced, approvedState, finished, resCmp, varInfo } = require('./03-imtihon-bali');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const bankList = (...a) => require('./05-maktab-sinf-oquvchi').bankList(...a);
+const kidPh = (...a) => require('./05-maktab-sinf-oquvchi').kidPh(...a);
+const extraPhones = (...a) => require('./09-ota-ona-sozlama').extraPhones(...a);
+const hintsMap = (...a) => require('./09-ota-ona-sozlama').hintsMap(...a);
+const kidsOfPhone = (...a) => require('./09-ota-ona-sozlama').kidsOfPhone(...a);
+const extras = (...a) => require('./10-obuna').extras(...a);
+const manbaOf = (...a) => require('./11-telegram-bot').manbaOf(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ---------------------------------------------------------------- state (what each role may see)
 // ---------------- BO'LAKLAB YUKLASH (30.11.2026, miqyos). CEO va jamoa sahifasi avval hamma o'quvchi va natijani bitta javobda olardi
 // (100 000 o'quvchida 50 MB, 5 soniya, shu paytda butun sayt kutib turardi). Endi: state faqat har bo'lakning versiyasini beradi —
@@ -10,13 +26,13 @@ const BK_CERT_COLS = 'c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.rea
 let bkKesh = { sn: -1, rn: -1, cn: -1, sa: 0, ra: 0, ca: 0, st: {}, res: {}, cert: {} };
 function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hisoblanmaydi (100 000 o'quvchida hisob ~0,3–0,7 s)
   const t = Date.now(), k = bkKesh; // tashqaridan (masalan, zaxiradan tiklash) o'zgarsa ham 30 daqiqada yangilanadi
-  if (k.sn !== BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = BK_ST_N; k.sa = t;
+  if (k.sn !== SANOQ.BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = SANOQ.BK_ST_N; k.sa = t;
     for (const r of all(`SELECT c.school_id k, count(*) n, total(yxh(${BK_ST_COLS.replace(/ avatar,/, ',')})) h FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 GROUP BY c.school_id`)) st[r.k] = r.n + '.' + r.h;
     k.st = st; }
-  if (k.rn !== BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = BK_RES_N; k.ra = t;
+  if (k.rn !== SANOQ.BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = SANOQ.BK_RES_N; k.ra = t;
     for (const r of all(`SELECT test_id k, count(*) n, total(yxh(${BK_RES_COLS})) h FROM results GROUP BY test_id`)) res[r.k] = r.n + '.' + r.h;
     k.res = res; }
-  if (k.cn !== BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = BK_CERT_N; k.ca = t;
+  if (k.cn !== SANOQ.BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = SANOQ.BK_CERT_N; k.ca = t;
     for (const r of all(`SELECT c.test_id k, count(*) n, total(yxh(${BK_CERT_COLS})) h FROM certificates c LEFT JOIN cert_log l ON l.code=c.code GROUP BY c.test_id`)) cert[r.k] = r.n + '.' + r.h;
     k.cert = cert; }
   return k;
@@ -137,3 +153,5 @@ function giftedIds(t, schoolId) {
   const DSg = demoIds().school; return rows.filter(r => (DSg && schoolId === DSg) || r.school_id !== DSg).filter(r => r.qn > 0 && r.score / r.qn * 100 >= t.gifted_min - 1e-9).map(r => r.student_id);
 }
 
+
+module.exports = { BK_CERT_COLS, BK_RES_COLS, BK_ST_COLS, bkBelgi, bkVer, giftedIds, state };

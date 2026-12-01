@@ -1,3 +1,17 @@
+'use strict';
+// MODUL: 11-telegram-bot. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, clsHarf, clsName, fixName, gradeOf, isTeam, need, phone9, str } = require('./02-yordamchi');
+const { announced, sardorIds } = require('./03-imtihon-bali');
+const { A, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { PB_TOPIC } = require('./06-misollar-bazasi');
+const { ensurePin, pinTarget, pinTargetsOfPhone } = require('./08-imtihon-pin-jamoa-tarix');
+const { MAX_KIDS, ceoId, checkPhone, extraPhones, getSet, kidsOfPhone, rahbarsOf, setSet, siteUrl, studentInfo, today } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const pushUsers = (...a) => require('./15-bildirishnoma').pushUsers(...a);
 // ---------------------------------------------------------------- telegram
 const TG_API = process.env.TG_API || 'https://api.telegram.org';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -539,3 +553,5 @@ A['tg.approve'] = async (u, b) => {
   log(u.id, 'bot.tasdiq', { student_id: s.id, child: r.child }); return { sent: got.length };
 };
 
+
+module.exports = { TG_API, botManba, chatsOfPhone, kunOldin, manbaOf, mkNum, mkNumQ, notifyAnnounce, notifyUsers, olovOf, rxClass, rxFixRaqam, rxSchool, sleep, tgLoop, tgSend };

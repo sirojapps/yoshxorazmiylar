@@ -8,8 +8,9 @@ const vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = +process.env.PORT || 3000;
-const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const PUBLIC = path.join(__dirname, 'public');
+const ILDIZ = process.env.YX_ILDIZ || __dirname; // yig'ilgan server.js turgan papka; modullar alohida yuklanganda (sinov) YX_ILDIZ bilan beriladi
+const DATA = process.env.DATA_DIR || path.join(ILDIZ, 'data');
+const PUBLIC = path.join(ILDIZ, 'public');
 fs.mkdirSync(DATA, { recursive: true });
 const BACKUPS = process.env.BACKUP_DIR || path.join(DATA, '..', 'backups');
 // Zaxiradan tiklash: CEO tanlagan nusxa restore.db ga qo'yilgan bo'lsa, ishga tushishda bazaning o'rniga o'tadi
@@ -22,3 +23,5 @@ const BACKUPS = process.env.BACKUP_DIR || path.join(DATA, '..', 'backups');
 const db = new DatabaseSync(path.join(DATA, 'yx.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 
+
+module.exports = { BACKUPS, DATA, PORT, PUBLIC, db };

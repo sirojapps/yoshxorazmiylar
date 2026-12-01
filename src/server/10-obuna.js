@@ -1,3 +1,17 @@
+'use strict';
+// MODUL: 10-obuna. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { bad, can, ceoRow, isTeam, need, phone9, str } = require('./02-yordamchi');
+const { sardorIds } = require('./03-imtihon-bali');
+const { A, canKey, inList, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_SRC, PB_TOPIC, probRow } = require('./06-misollar-bazasi');
+const { MAVZU, ceoId, getSet, itestsFor, kidsOfPhone, parentsOf, rahbarExtras, setSet, siteUrl, studentInfo, text, today } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const notifyUsers = (...a) => require('./11-telegram-bot').notifyUsers(...a);
+const visibleThreads = (...a) => require('./13-sertifikat-xabar').visibleThreads(...a);
+const pushUsers = (...a) => require('./15-bildirishnoma').pushUsers(...a);
 // ================= HAR BOLA UCHUN OBUNA (kod auditi 8-band, 24.11.2026; Siroj qarorlari 12.11 va 14.11.2026)
 // Kim to'lasa — O'SHA BOLAGA ochiladi; o'qituvchi (rahbar, direktor) bepul. Oylik: shu oy oxirigacha; yillik: O'QUV YILI oxirigacha (25-avgust).
 // Narx QOLGAN KUNLARGA qarab: oylik = oy narxi × qolgan kun / oydagi kun; yillik = 25-avgustgacha oyma-oy summasi − 20% (birdaniga to'lagani uchun).
@@ -172,3 +186,5 @@ function extras(u, out) {
   return ex;
 }
 
+
+module.exports = { extras, faolObunaSet, obMajburiy, obunaBor };

@@ -1,3 +1,10 @@
+'use strict';
+// MODUL: 02-yordamchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, db } = require('./00-bosh');
+const { now, one, run } = require('./01-baza-sxema');
 // ---------------------------------------------------------------- helpers
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
@@ -126,3 +133,5 @@ const ceoRow = () => one("SELECT * FROM users WHERE role='ceo' ORDER BY id LIMIT
 })();
 // O'zgarishdan oldingi baza nusxasi uchun nom: shu soniyada boshqa nusxa olingan bo'lsa ham to'qnashmaydi (01.12.2026: bir soniyada ikkinchi nusxa «fayl bor» deb yiqilardi)
 function oldinNom() { const b = 'oldin-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'); let f = b + '.db'; for (let i = 2; fs.existsSync(path.join(BACKUPS, f)); i++) f = `${b}-${i}.db`; return path.join(BACKUPS, f); }
+
+module.exports = { HttpErr, KUZ_MSG, KUZ_OFF, KUZ_READ, PERMS, PIN_KEY, bad, can, ceoRow, clsHarf, clsName, fixName, gradeOf, isKuz, isTeam, need, newPin, oldinNom, ownsSchool, passHash, passOk, passWeak, perms, phone9, pinH, pinH1, pinOchiq, pinOchir, schoolOfClass, schoolOfStudent, str };

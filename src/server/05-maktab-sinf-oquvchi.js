@@ -1,3 +1,19 @@
+'use strict';
+// MODUL: 05-maktab-sinf-oquvchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, chg, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, clsName, fixName, gradeOf, isTeam, need, ownsSchool, phone9, schoolOfClass, schoolOfStudent, str } = require('./02-yordamchi');
+const { cleanW, defW, finished, gradeLocked, keyFor, rescoreTest, varOf } = require('./03-imtihon-bali');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const bankUsed = (...a) => require('./08-imtihon-pin-jamoa-tarix').bankUsed(...a);
+const checkPhone = (...a) => require('./09-ota-ona-sozlama').checkPhone(...a);
+const kidsOfPhone = (...a) => require('./09-ota-ona-sozlama').kidsOfPhone(...a);
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const rxFixRaqam = (...a) => require('./11-telegram-bot').rxFixRaqam(...a);
+const rxSchool = (...a) => require('./11-telegram-bot').rxSchool(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const jvQaytar = (...a) => require('./17-javoblar-daftari').jvQaytar(...a);
+const jvYashir = (...a) => require('./17-javoblar-daftari').jvYashir(...a);
 // ---------------------------------------------------------------- actions
 const A = {};
 // ---------------------------------------------------------------- avatarlar: tayyor rasm ('p:kalit') yoki o'z rasmi (kichik JPEG/PNG)
@@ -446,3 +462,5 @@ A['test.useBank'] = (u, b) => {
     return {};
   });
 };
+
+module.exports = { A, bankList, canKey, inList, kidPh, nameKey, toTrash };

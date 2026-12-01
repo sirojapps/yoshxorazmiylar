@@ -1,3 +1,18 @@
+'use strict';
+// MODUL: 07-tekshiruvchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { PUBLIC, db } = require('./00-bosh');
+const { all, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, ceoRow, fixName, need, newPin, phone9, pinH, str } = require('./02-yordamchi');
+const { A, canKey, inList, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { DARS_MAVZU, PB_KIND, PB_LOCKED, PB_TOPIC, PB_TOPICS, canTF, cleanProb, dmOchiq, famOf, pbAddSrcCounts, pbScope, probNsig, probRow, probSig } = require('./06-misollar-bazasi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const setSet = (...a) => require('./09-ota-ona-sozlama').setSet(...a);
+const siteUrl = (...a) => require('./09-ota-ona-sozlama').siteUrl(...a);
+const notifyUsers = (...a) => require('./11-telegram-bot').notifyUsers(...a);
+const liveSend = (...a) => require('./25-kirish-sessiya').liveSend(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ================= TEKSHIRUVCHI (metodist, 25.11.2026): faqat misollar bazasi va darslarni ko'radi, izoh yozadi.
 // O'quvchi, maktab, telefon, to'lov — hech narsa unga yuborilmaydi (state bo'sh, faqat tk.* amallari ochiq).
 // Izohlar CEO'ga Telegram orqali boradi; CEO javob yozadi, tekshiruvchi javobni kabinetida ko'radi.
@@ -191,3 +206,5 @@ A['pb.pick'] = (u, b) => {
   return { rows: take, short: n - take.length, pool: pool.length };
 };
 
+
+module.exports = { TK_ACTS, rnd, shuffle };

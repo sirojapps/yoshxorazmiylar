@@ -1,3 +1,20 @@
+'use strict';
+// MODUL: 08-imtihon-pin-jamoa-tarix. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { MINOR_ACTS, all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { KUZ_OFF, PERMS, bad, can, clsName, fixName, isTeam, need, newPin, perms, phone9, pinH, pinOchir, schoolOfStudent, str } = require('./02-yordamchi');
+const { VARS, announced, approvedState, ballOfCount, cleanW, defW, keyFor, score, varOf } = require('./03-imtihon-bali');
+const { A, canKey, inList, nameKey, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_TOPIC, canTF, mediaOk, mediaType, probRow } = require('./06-misollar-bazasi');
+const { rnd, shuffle } = require('./07-tekshiruvchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const studentInfo = (...a) => require('./09-ota-ona-sozlama').studentInfo(...a);
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const notifyAnnounce = (...a) => require('./11-telegram-bot').notifyAnnounce(...a);
+const assignCerts = (...a) => require('./13-sertifikat-xabar').assignCerts(...a);
+const logCert = (...a) => require('./13-sertifikat-xabar').logCert(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ---- variantlar: savollar to'rtta blok ichida aralashadi (osondan qiyinga tartib saqlanadi), javoblar o'rni ham almashadi
 function makeVariant(qs, seed) {
   const r = rnd(seed), n = qs.length, B = 5, order = []; // ball guruhlari ichida aralashadi — har savol bali hamma variantda bir xil
@@ -382,3 +399,5 @@ A['audit.clean'] = u => { need(u.role === 'ceo', 'Tarixni faqat CEO tozalaydi');
 A['audit.minor'] = u => { need(u.role === 'ceo'); return { n: one(`SELECT count(*) n FROM audit WHERE action IN (${MINOR_ACTS.map(() => '?').join(',')})`, ...MINOR_ACTS).n }; };
 setInterval(() => { try { run(`DELETE FROM audit WHERE at<? AND action IN (${MINOR_ACTS.map(() => '?').join(',')})`, new Date(Date.now() - 90 * 864e5).toISOString(), ...MINOR_ACTS); } catch (e) { } }, 12 * 36e5);
 
+
+module.exports = { bankUsed, ensurePin, pinTarget, pinTargetsOfPhone };

@@ -1,3 +1,14 @@
+'use strict';
+// MODUL: 09-ota-ona-sozlama. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need, ownsSchool, phone9, schoolOfStudent, str } = require('./02-yordamchi');
+const { A, inList, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_TOPICS, pbAddSrcCounts } = require('./06-misollar-bazasi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
 // ================================================================ v2: parents' phones, settings, messages, bot, certificates, exercises
 const today = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
 const getSet = k => one('SELECT value FROM settings WHERE key=?', k)?.value ?? '';
@@ -199,3 +210,5 @@ const MAVZU = {}; // 16.11.2026: mavzu tushuntirishlari olib tashlandi (Siroj qa
 try { db.exec('ALTER TABLE classes ADD COLUMN obuna INTEGER DEFAULT 0'); } catch (e) { }
 A['class.obuna'] = (u, b) => { need(u.role === 'ceo', 'Obunani faqat CEO yoqadi'); const c = one('SELECT id,name FROM classes WHERE id=?', +b.id); if (!c) bad('Sinf topilmadi');
   run('UPDATE classes SET obuna=? WHERE id=?', b.on ? 1 : 0, c.id); log(u.id, b.on ? 'obuna.yoqish' : 'obuna.ochirish', { sinf: c.name }); return {}; };
+
+module.exports = { DEFAULT_TEXTS, MAVZU, MAX_KIDS, bolaRaqamlari, ceoId, checkPhone, directorsOf, extraPhones, getSet, hintsMap, itestsFor, kidInSchool, kidsOfPhone, kirganOtalar, misolTozalash, otalarRaqamda, parentsOf, rahbarExtras, rahbarsOf, rahbarsOfSchool, setSet, siteUrl, studentInfo, text, today };

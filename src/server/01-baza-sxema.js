@@ -1,3 +1,7 @@
+'use strict';
+// MODUL: 01-baza-sxema. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
 // ---------------------------------------------------------------- schema
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(
@@ -83,8 +87,17 @@ db.exec('CREATE TABLE IF NOT EXISTS msg_hidden(msg_id INTEGER NOT NULL, user_id 
 // bajarilgan ishning nomi va mazmuni keyin o'zgartirilmaydi. Jurnal bazaning o'zida turadi: eski zaxira nusxa tiklansa,
 // unda bajarilmagan ishlar qaytadan bajariladi. Ko'rish: sqlite3 yx.db "SELECT * FROM migrations"
 db.exec("CREATE TABLE IF NOT EXISTS migrations(id TEXT PRIMARY KEY, at TEXT, info TEXT DEFAULT '')");
-function migrate(id, fn) {
+// XAVFSIZ MIGRATSIYA (01.12.2026, MASTER_PLAN 9-bo'lim, 3-qadam). Mavjud ma'lumotni o'zgartiradigan yangi migratsiya { ruxsat: true } bilan yoziladi.
+// Sinov saytida (YX_TEST=1) u o'zi bajariladi — niqoblangan nusxada sinab ko'riladi. Asosiy saytda u BAJARILMAYDI: ro'yxatda «ruxsat kutmoqda»
+// bo'lib turadi va faqat CEO shu migratsiyaning nomini ko'rsatib, parolini qayta kiritib ruxsat berganda ishlaydi (migratsiya.ruxsat; oldin nusxa olinadi).
+// Yangi jadval, ustun va indeks (qo'shimcha, mavjud ma'lumotga tegmaydi) ruxsatsiz, odatdagidek qo'shiladi.
+const MIG_KUT = new Map(), MIG_OZI = process.env.YX_TEST === '1'; // id -> { fn, izoh }
+function migrate(id, fn, opt) {
   if (db.prepare('SELECT 1 FROM migrations WHERE id=?').get(id)) return false;
+  if (opt && opt.ruxsat && !MIG_OZI) { MIG_KUT.set(id, { fn, izoh: String(opt.izoh || '').slice(0, 300) }); console.log('Migratsiya ruxsat kutmoqda (asosiy saytda CEO ruxsati bilan bajariladi):', id); return false; }
+  return migBajar(id, fn);
+}
+function migBajar(id, fn) {
   db.exec('BEGIN');
   try {
     const info = JSON.stringify(fn() ?? {});
@@ -118,19 +131,22 @@ try { db.exec("ALTER TABLE tests ADD COLUMN scoring TEXT DEFAULT ''"); } catch (
 const now = () => new Date().toISOString();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
-let WRITES = 0; // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
-let BK_ST_N = 0, BK_RES_N = 0, BK_CERT_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
-const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) BK_CERT_N++; return db.prepare(sql).run(...a); };
+const SANOQ = { WRITES: 0, BK_ST_N: 0, BK_RES_N: 0, BK_CERT_N: 0, HK: 0 }; // modullar orasida umumiy sanoqlar (bitta obyekt: har modul shu obyektning o'zini ko'radi)
+// WRITES: // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
+// BK_*_N: // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
+const run = (sql, ...a) => { SANOQ.WRITES++; if (/\b(students|classes)\b/.test(sql)) SANOQ.BK_ST_N++; if (/\bresults\b/.test(sql)) SANOQ.BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) SANOQ.BK_CERT_N++; return db.prepare(sql).run(...a); };
 // Har so'rovdagi xizmat yozuvlari (sessiya "oxirgi harakat", "oxirgi kirish", kunlik tashrif): ular sahifa ma'lumotini o'zgartirmaydi,
 // shuning uchun "ma'lumot o'zgardimi" hisobiga (stateVer) kirmaydi. 100 000 odam onlayn bo'lsa ham bo'sh yangilanish arzon bo'lsin.
-let HK = 0;
-const runHk = (sql, ...a) => { WRITES++; const r = db.prepare(sql).run(...a); HK += Number(r.changes) || 0; return r; };
+// HK: sahifa versiyasiga ta'sir qilmaydigan yozuvlar soni
+const runHk = (sql, ...a) => { SANOQ.WRITES++; const r = db.prepare(sql).run(...a); SANOQ.HK += Number(r.changes) || 0; return r; };
 // Sahifa ma'lumoti versiyasi: bazadagi haqiqiy o'zgarishlar soni + odam + 5 daqiqalik oraliq (vaqtga bog'liq ko'rsatkichlar uchun).
 // Fon yangilanishida versiya o'zgarmagan bo'lsa server butun ma'lumotni qayta tuzmaydi va yubormaydi.
-const stateVer = u => `${Number(one('SELECT total_changes() n').n) - HK}.${u.id}.${u._demo ? 'd' : ''}${Math.floor(Date.now() / 300e3)}`;
+const stateVer = u => `${Number(one('SELECT total_changes() n').n) - SANOQ.HK}.${u.id}.${u._demo ? 'd' : ''}${Math.floor(Date.now() / 300e3)}`;
 const tx = fn => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 // O'zgarishlar tarixi: faqat muhim ishlar yoziladi. Mayda ishlar (kirishda telefon biriktirish, rozilik, sozlama, yuklab olish,
 // telefon raqami, xabar tahriri, sertifikat sanasi) yozilmaydi — tarix o'qib bo'lmaydigan darajada to'lib ketmasin
 const MINOR_ACTS = ['telefon.biriktirish', 'rozilik', 'sozlama', 'misol.yuklab_olish', 'oquvchi.telefon', 'xabar.tahrir', 'sertifikat.sana', 'test.ballar', 'test.variant'];
 const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; run('INSERT INTO audit(at,user_id,action,detail) VALUES(?,?,?,?)', now(), uid, action, JSON.stringify(detail ?? {})); };
 
+
+module.exports = { MIG_KUT, MINOR_ACTS, SANOQ, all, chg, log, migBajar, migrate, now, one, run, runHk, stateVer, tx };

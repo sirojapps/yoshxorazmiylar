@@ -1,3 +1,14 @@
+'use strict';
+// MODUL: 25-kirish-sessiya. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { all, now, one, run, runHk } = require('./01-baza-sxema');
+const { HttpErr } = require('./02-yordamchi');
+const { getSet, today } = require('./09-ota-ona-sozlama');
+const { tzChats } = require('./12-sozlama-zaxira');
+const { isDemoUser } = require('./14-tuman-namuna-kabinet');
 // ---------------------------------------------------------------- http
 // CEO KIRISHIDA IKKINCHI HIMOYA (29.11.2026, AUDIT Y4): PIN yoki parol to'g'ri bo'lsa ham, YANGI qurilmadan kirishda CEO'ning Telegramiga
 // 6 xonali kod yuboriladi (5 daqiqa, 5 urinish). Kod bilan kirilgan qurilma 30 kun "ishonchli" (cookie yxq, bazada faqat xeshi).
@@ -104,3 +115,5 @@ const CSP = CSP_OF("'none'"), CSP_FRAME = CSP_OF("'self'"); // CSP_FRAME: o'z sa
 const isLocal = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''));
 const isHttps = req => req.headers['x-forwarded-proto'] === 'https';
 
+
+module.exports = { CSP, CSP_FRAME, FONTS, LIVE, SEC, TFA, failBlocked, failBump, isHttps, liveOpen, liveSend, readBody, saytda, send, sesT, sessiyaBer, siteVersion, tfaH, tfaKerak, userOf };

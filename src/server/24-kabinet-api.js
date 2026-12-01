@@ -1,3 +1,16 @@
+'use strict';
+// MODUL: 24-kabinet-api. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, fixName, isTeam, need, phone9 } = require('./02-yordamchi');
+const { announced } = require('./03-imtihon-bali');
+const { A, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { ensurePin, pinTarget } = require('./08-imtihon-pin-jamoa-tarix');
+const { bolaRaqamlari, checkPhone, kidsOfPhone, kirganOtalar, studentInfo, today } = require('./09-ota-ona-sozlama');
+const { mkNum, mkNumQ, olovOf, tgSend } = require('./11-telegram-bot');
+const { EX_NORM } = require('./16-oquv-yoli');
+const { jvQiyin } = require('./17-javoblar-daftari');
+const { kxQisqa } = require('./19-konikma-pasport-reja');
 // ---------------- Yangi ota-ona kabineti (/a/k/ota.html): har farzandning o'quv yo'lidagi holati va sinf rahbari olgan testlardagi natijasi. Faqat o'qish.
 // Boshqa bolalarning ismi va natijasi berilmaydi: faqat sinf o'rtachasi (nechta to'g'ri javob).
 A['ota.get'] = u => {

@@ -1,3 +1,17 @@
+'use strict';
+// MODUL: 16-oquv-yoli. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { PUBLIC, db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, need, phone9, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { kidsOfPhone, studentInfo, today } = require('./09-ota-ona-sozlama');
+const { olovOf } = require('./11-telegram-bot');
+const { cleanImage } = require('./15-bildirishnoma');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const dvDalil = (...a) => require('./17-javoblar-daftari').dvDalil(...a);
+const kxNatija = (...a) => require('./19-konikma-pasport-reja').kxNatija(...a);
 // ---------------------------------------------------------------- exercises (mashg'ulotlar)
 A['ex.save'] = (u, b) => {
   need(can(u, 'mashq'), 'Mashq qo‘shish huquqi kerak');
@@ -121,3 +135,5 @@ A['kj.yoz'] = (u, b) => {
   run('INSERT INTO kj_prog(student_id,grade,data,at) VALUES(?,?,?,?) ON CONFLICT(student_id,grade) DO UPDATE SET data=excluded.data, at=excluded.at', sid, g, data, now());
   return { ok: true };
 };
+
+module.exports = { EX_NORM, yolBirlash, yolHisob, yolKids, yolMavzu, yolObj, yolProg };

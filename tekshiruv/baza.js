@@ -16,7 +16,7 @@ const tuzilish = () => { const d = new DatabaseSync(DBF, { readOnly: true }); co
 (async () => {
   try {
     fs.mkdirSync(path.join(DIR, 'public'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js')); fs.writeFileSync(path.join(DIR, 'public', 'index.html'), '<title>x</title>');
-    const env = { ...process.env, DATA_DIR: path.join(DIR, 'data'), PORT: String(PORT), NO_BOT: '1' };
+    const env = { ...process.env, DATA_DIR: path.join(DIR, 'data'), PORT: String(PORT), NO_BOT: '1', YX_BOG: '', YX_TEST: '', YX_MIG_SINOV: '' }; // avval qoidalarsiz (hozirgi asosiy sayt tartibi); qoidalar pastda alohida yoqiladi
     const start = async () => { LOG = ''; P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env }); P.stdout.on('data', d => LOG += d); P.stderr.on('data', d => LOG += d);
       for (let i = 0; i < 100; i++) { await wait(150); if (P.exitCode !== null) throw new Error('server ishga tushmadi: ' + LOG.slice(-400)); try { const r = await fetch(B + '/api/me', { method: 'POST' }); if (r.status) return; } catch { } } throw new Error('server javob bermadi'); };
     const stop = async () => { if (!P || P.exitCode !== null) return; const e = new Promise(r => P.once('exit', r)); P.kill(); await Promise.race([e, wait(10000)]); };
@@ -61,6 +61,31 @@ const tuzilish = () => { const d = new DatabaseSync(DBF, { readOnly: true }); co
     await stop(); { const d = new DatabaseSync(DBF); d.exec('PRAGMA foreign_keys=OFF'); d.prepare("INSERT INTO student_phones(student_id,phone) VALUES(99999,'900000000')").run(); d.close(); } await start();
     const c2 = (await post('login', { phone: '909999999', pin: PIN })).yx || ceo; const h2 = (await post('baza.tekshir', {}, c2)).j;
     ok(h2.egasiz.length === 1 && h2.egasiz[0].jadval === 'student_phones' && h2.egasiz[0].son === 1, 'ataylab qo‘yilgan egasiz yozuvni tekshiruv topdi');
+
+    console.log('Bog‘lanish qoidalari bazaning o‘zida (sinov muhitida yoqilgan)');
+    const sinab = sql => { const d = new DatabaseSync(DBF); try { d.prepare(sql).run(); return 'yozildi'; } catch (e) { return String(e.message); } finally { d.close(); } };
+    await stop(); env.YX_BOG = '1'; env.YX_MIG_SINOV = '1'; await start();
+    let c3 = (await post('login', { phone: '909999999', pin: PIN })).yx, h3 = (await post('baza.tekshir', {}, c3)).j;
+    ok(h3.bog_qattiq === true && h3.bog_qoida === h3.bog * 2 && h3.bog >= 40, 'har bog‘lanishga bazada ikki qoida qo‘yilgan (' + h3.bog_qoida + ' ta qoida, ' + h3.bog + ' ta bog‘lanish)');
+    ok(/bog‘lanish buzildi: student_phones\.student_id/.test(sinab("INSERT INTO student_phones(student_id,phone) VALUES(88888,'900000001')")), 'egasiz yozuv qo‘shib bo‘lmaydi: baza rad etadi');
+    ok(/bog‘lanish buzildi: results\.student_id/.test(sinab('UPDATE results SET student_id=77777 WHERE id=(SELECT min(id) FROM results)')), 'mavjud yozuvni yo‘q o‘quvchiga bog‘lab bo‘lmaydi');
+    ok(sinab("INSERT INTO student_phones(student_id,phone) VALUES((SELECT min(id) FROM students),'900000002')") === 'yozildi', 'to‘g‘ri bog‘langan yozuv odatdagidek qo‘shiladi');
+    const m3 = (await post('school.save', { num: 55, name: 'Qoida maktab', director_name: 'Aliyev Direktor', director_phone: '905550001' }, c3)), k3 = (await post('class.save', { school_id: m3.j.id, name: '3-A', teacher_name: 'Aliyeva Ustoz', teacher_phone: '905550002' }, c3));
+    ok(m3.s === 200 && k3.s === 200 && (await post('student.save', { class_id: k3.j.id, name: 'Qoidayev Bola', phone: '905550003' }, c3)).s === 200, 'sayt amallari qoidalar bilan ham ishlaydi (maktab, sinf, o‘quvchi qo‘shildi)');
+
+    console.log('Ruxsat kutadigan migratsiya (asosiy sayt tartibi)');
+    const MID = '0000-00-00-sinov-ruxsat', bormi = () => { const d = new DatabaseSync(DBF, { readOnly: true }); const r = { m: !!d.prepare('SELECT 1 FROM migrations WHERE id=?').get(MID), s: !!d.prepare("SELECT 1 FROM settings WHERE key='mig_sinov'").get(), rad: d.prepare("SELECT count(*) n FROM audit WHERE action='migratsiya.rad'").get().n, ok: d.prepare("SELECT count(*) n FROM audit WHERE action='migratsiya.ruxsat'").get().n }; d.close(); return r; };
+    ok(h3.kutmoqda.length === 1 && h3.kutmoqda[0].id === MID && !bormi().m && !bormi().s && /ruxsat kutmoqda/.test(LOG), 'ma’lumotni o‘zgartiradigan migratsiya asosiy saytda o‘zi BAJARILMAYDI: ruxsat kutadi');
+    ok((await post('migratsiya.ruxsat', { id: MID, confirm: MID, sir: PIN })).s === 401, 'saytga kirmagan odam ruxsat bera olmaydi');
+    ok((await post('migratsiya.ruxsat', { id: MID, confirm: 'ha', sir: PIN }, c3)).s === 400 && (await post('migratsiya.ruxsat', { id: MID, confirm: MID }, c3)).s === 400 && !bormi().m, 'nomi aynan yozilmasa yoki parol qayta kiritilmasa bajarilmaydi');
+    ok((await post('migratsiya.ruxsat', { id: MID, confirm: MID, sir: '000000' }, c3)).s === 400 && !bormi().m && bormi().rad === 1, 'noto‘g‘ri PIN bilan bajarilmaydi; urinish tarixga yoziladi');
+    const nOld = fs.readdirSync(path.join(DIR, 'backups')).filter(x => x.startsWith('oldin-')).length, r3 = await post('migratsiya.ruxsat', { id: MID, confirm: MID, sir: PIN }, c3);
+    ok(r3.s === 200 && bormi().m && bormi().s && bormi().ok === 1 && fs.readdirSync(path.join(DIR, 'backups')).filter(x => x.startsWith('oldin-')).length === nOld + 1 && fs.existsSync(path.join(DIR, 'backups', r3.j.nusxa)), 'CEO ruxsati bilan bajarildi: oldin nusxa olindi, jurnalga va tarixga yozildi');
+    ok((await post('migratsiya.ruxsat', { id: MID, confirm: MID, sir: PIN }, c3)).s === 400 && (await post('baza.tekshir', {}, c3)).j.kutmoqda.length === 0, 'bajarilgan migratsiya ikkinchi marta bajarilmaydi');
+    await stop(); { const d = new DatabaseSync(DBF); d.prepare('DELETE FROM migrations WHERE id=?').run(MID); d.prepare("DELETE FROM settings WHERE key='mig_sinov'").run(); d.close(); } env.YX_TEST = '1'; await start();
+    ok(/Migratsiya bajarildi: 0000-00-00-sinov-ruxsat/.test(LOG) && bormi().m && bormi().s, 'sinov saytida (YX_TEST=1) shu migratsiya o‘zi bajariladi — asosiy saytdan oldin sinab ko‘riladi');
+    await stop(); delete env.YX_TEST; delete env.YX_BOG; delete env.YX_MIG_SINOV; await start();
+    { const d = new DatabaseSync(DBF, { readOnly: true }); ok(d.prepare("SELECT count(*) n FROM sqlite_master WHERE type='trigger' AND name LIKE 'bog%'").get().n === 0, 'qoidalar o‘chirilgan muhitda (hozirgi asosiy sayt tartibi) bazadan olib tashlanadi'); d.close(); }
   } catch (e) { xato++; console.log('  XATO (istisno): ' + (e && e.stack || e)); }
   finally { try { if (P && P.exitCode === null) P.kill(); } catch { } try { fs.rmSync(DIR, { recursive: true, force: true }); } catch { } }
   console.log(xato ? `NATIJA: ${xato} ta xato` : 'NATIJA: hammasi to‘g‘ri'); process.exit(xato ? 1 : 0);

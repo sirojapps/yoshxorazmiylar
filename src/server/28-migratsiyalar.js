@@ -1,3 +1,16 @@
+'use strict';
+// MODUL: 28-migratsiyalar. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, PORT, db } = require('./00-bosh');
+const { all, chg, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { PERMS, clsName, fixName, gradeOf, phone9, pinH, pinOchiq } = require('./02-yordamchi');
+const { nameKey } = require('./05-maktab-sinf-oquvchi');
+const { getSet, kidsOfPhone, misolTozalash, setSet } = require('./09-ota-ona-sozlama');
+const { botManba } = require('./11-telegram-bot');
+const { bogOrnat } = require('./12-sozlama-zaxira');
+const { assignCerts } = require('./13-sertifikat-xabar');
+const { server } = require('./27-http-server');
 setInterval(() => { try { run('DELETE FROM sessions WHERE expires<?', now()); } catch {} }, 36e5);
 // e'lon qilingan maktablar uchun sertifikatlar (eski holatda faqat yakunlanganda berilardi)
 try { for (const a of all('SELECT test_id,school_id FROM announcements WHERE school_id>0')) assignCerts(a.test_id, a.school_id); } catch (e) { console.error('Sertifikat berishda xato:', e.message); }
@@ -215,5 +228,10 @@ migrate('2026-11-28-01-botdan-ulangan-manba', () => {
   for (const id of ids) if (Number(botManba(id).changes)) { n++; const s = one('SELECT name FROM students WHERE id=?', id); if (s && ism.length < 20) ism.push(s.name); }
   return { tekshirildi: ids.size, platformaga: n, ismlar: ism };
 });
+
+// Avtomatik sinov uchun namuna (faqat YX_MIG_SINOV=1 bilan): ruxsat kutadigan migratsiya mexanizmini tekshirish (tekshiruv/baza.js)
+if (process.env.YX_MIG_SINOV === '1') migrate('0000-00-00-sinov-ruxsat', () => { setSet('mig_sinov', now()); return { sinov: 1 }; }, { ruxsat: true, izoh: 'Avtomatik sinov uchun namuna' });
+// Bog'lanish qoidalari hamma jadval yaratilgandan keyin qo'yiladi (yoki o'chirilgan bo'lsa olib tashlanadi)
+try { const n = bogOrnat(); if (n) console.log('Bog‘lanish qoidalari bazada: ' + n + ' ta bog‘lanish'); } catch (e) { console.error('Bog‘lanish qoidalari qo‘yilmadi:', e.message); }
 
 server.listen(PORT, '127.0.0.1', () => console.log('Yosh Xorazmiylar: http://127.0.0.1:' + PORT));

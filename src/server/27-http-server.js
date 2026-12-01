@@ -1,3 +1,29 @@
+'use strict';
+// MODUL: 27-http-server. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { DatabaseSync } = require('node:sqlite');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { SANOQ, log, now, one, run, stateVer } = require('./01-baza-sxema');
+const { HttpErr, KUZ_MSG, KUZ_READ, PIN_KEY, bad, can, ceoRow, isKuz, isTeam, need, passHash, passOk, passWeak, phone9, pinH, pinH1 } = require('./02-yordamchi');
+const { state } = require('./04-holat');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { dmOchiq, mediaPut } = require('./06-misollar-bazasi');
+const { TK_ACTS } = require('./07-tekshiruvchi');
+const { getSet, kidsOfPhone, setSet, studentInfo } = require('./09-ota-ona-sozlama');
+const { obMajburiy, obunaBor } = require('./10-obuna');
+const { tgSend } = require('./11-telegram-bot');
+const { tzChats, zipEnc } = require('./12-sozlama-zaxira');
+const { verifyCert } = require('./13-sertifikat-xabar');
+const { DEMO_BLOCK, DEMO_ROLES, demoIds } = require('./14-tuman-namuna-kabinet');
+const { JV_JS, JV_TAG } = require('./17-javoblar-daftari');
+const { MQ_DIR, mqBor, mqYukla } = require('./18-mashq-test');
+const { TIL_JS, TIL_TAG } = require('./22-tarjima');
+const { MQ_JS, MQ_TAG, SRV_MT } = require('./23-pasport-api-bolak');
+const { CSP, CSP_FRAME, FONTS, SEC, TFA, failBlocked, failBump, isHttps, liveOpen, liveSend, readBody, send, sesT, sessiyaBer, siteVersion, tfaH, tfaKerak, userOf } = require('./25-kirish-sessiya');
+const { pwa } = require('./26-pwa-ceo-korsatkich');
 // ---- GOOGLE QOIDASI (19.11.2026, Siroj: "bunaqa kamchiliklarga boshqa yo'l qo'yma").
 // Asosiy sayt: Google bosh sahifani ochib ko'ra olishi SHART. Bosh sahifa ochilganda /api/ver va /api/state chaqiriladi —
 // ular robots.txt da yopiq bo'lsa, Google sahifani "Server bilan aloqa yo'q" xatosi bilan ko'radi va Search Console
@@ -188,8 +214,8 @@ const server = http.createServer(async (req, res) => {
       if (u._demo && (DEMO_BLOCK.has(act) || (isTeam(u) && !KUZ_READ.has(act)))) return send(res, 403, { error: 'Namuna kabinet: bu amal bu yerda bloklangan (faqat ko‘rish uchun)' });
       let b; try { b = JSON.parse(await readBody(req) || '{}'); } catch { bad('Noto‘g‘ri so‘rov'); }
       if (!b || typeof b !== 'object' || Array.isArray(b)) b = {};
-      const w0 = WRITES, out = (await fn(u, b, req)) || {};
-      if (WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
+      const w0 = SANOQ.WRITES, out = (await fn(u, b, req)) || {};
+      if (SANOQ.WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
       return send(res, 200, out);
     }
     if (url.pathname === '/darslar/mq.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === MQ_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(MQ_JS); } // mashq va test serverdan (dars sahifasiga ulanadi)
@@ -254,3 +280,5 @@ const server = http.createServer(async (req, res) => {
     console.error(e); send(res, 500, { error: 'Serverda xatolik. Qaytadan urinib ko‘ring.' });
   }
 });
+
+module.exports = { server };

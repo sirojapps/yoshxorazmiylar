@@ -1,3 +1,10 @@
+'use strict';
+// MODUL: 21-konspekt. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { KX } = require('./19-konikma-pasport-reja');
 // KONSPEKTLAR UCHUN KONTENT MAYDONLARI (01.12.2026; Siroj qarori 30.11: tahrirlanadigan, ko'p tilli, PDF ga mos). FAQAT MEXANIZM: mazmunni Siroj jamoasi
 // tayyorlaydi, bu yerda hech qanday matn yo'q. Har dars uchun ikki tur: o'quvchi konspekti (varaqlar soni mavzuga qarab, varaq-1 … varaq-20) va
 // o'qituvchi konspekti (standartning 5-bandi: maqsad, metodika, vizual tushuntirish, savollar, ehtimoliy xatolar, individual yondashuv, baholash, javoblar).

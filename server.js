@@ -1,4 +1,9 @@
 // Yosh Xorazmiylar — server. Faqat Node.js 22+ (qo'shimcha paket kerak emas).
+// BU FAYL YIG'ILGAN: tahrir qilinmaydi. Manba — src/server/NN-nom.js modullari; yig'uvchi — asbob/yig.js.
+'use strict';
+const __yx = { f: {}, m: {} };
+__yx.f["00-bosh"] = function (module, exports, require, __dirname, __filename) {
+// Yosh Xorazmiylar — server. Faqat Node.js 22+ (qo'shimcha paket kerak emas).
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -8,8 +13,9 @@ const vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
 
 const PORT = +process.env.PORT || 3000;
-const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
-const PUBLIC = path.join(__dirname, 'public');
+const ILDIZ = process.env.YX_ILDIZ || __dirname; // yig'ilgan server.js turgan papka; modullar alohida yuklanganda (sinov) YX_ILDIZ bilan beriladi
+const DATA = process.env.DATA_DIR || path.join(ILDIZ, 'data');
+const PUBLIC = path.join(ILDIZ, 'public');
 fs.mkdirSync(DATA, { recursive: true });
 const BACKUPS = process.env.BACKUP_DIR || path.join(DATA, '..', 'backups');
 // Zaxiradan tiklash: CEO tanlagan nusxa restore.db ga qo'yilgan bo'lsa, ishga tushishda bazaning o'rniga o'tadi
@@ -22,6 +28,14 @@ const BACKUPS = process.env.BACKUP_DIR || path.join(DATA, '..', 'backups');
 const db = new DatabaseSync(path.join(DATA, 'yx.db'));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
 
+
+module.exports = { BACKUPS, DATA, PORT, PUBLIC, db };
+};
+__yx.f["01-baza-sxema"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 01-baza-sxema. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
 // ---------------------------------------------------------------- schema
 db.exec(`
 CREATE TABLE IF NOT EXISTS users(
@@ -107,8 +121,17 @@ db.exec('CREATE TABLE IF NOT EXISTS msg_hidden(msg_id INTEGER NOT NULL, user_id 
 // bajarilgan ishning nomi va mazmuni keyin o'zgartirilmaydi. Jurnal bazaning o'zida turadi: eski zaxira nusxa tiklansa,
 // unda bajarilmagan ishlar qaytadan bajariladi. Ko'rish: sqlite3 yx.db "SELECT * FROM migrations"
 db.exec("CREATE TABLE IF NOT EXISTS migrations(id TEXT PRIMARY KEY, at TEXT, info TEXT DEFAULT '')");
-function migrate(id, fn) {
+// XAVFSIZ MIGRATSIYA (01.12.2026, MASTER_PLAN 9-bo'lim, 3-qadam). Mavjud ma'lumotni o'zgartiradigan yangi migratsiya { ruxsat: true } bilan yoziladi.
+// Sinov saytida (YX_TEST=1) u o'zi bajariladi — niqoblangan nusxada sinab ko'riladi. Asosiy saytda u BAJARILMAYDI: ro'yxatda «ruxsat kutmoqda»
+// bo'lib turadi va faqat CEO shu migratsiyaning nomini ko'rsatib, parolini qayta kiritib ruxsat berganda ishlaydi (migratsiya.ruxsat; oldin nusxa olinadi).
+// Yangi jadval, ustun va indeks (qo'shimcha, mavjud ma'lumotga tegmaydi) ruxsatsiz, odatdagidek qo'shiladi.
+const MIG_KUT = new Map(), MIG_OZI = process.env.YX_TEST === '1'; // id -> { fn, izoh }
+function migrate(id, fn, opt) {
   if (db.prepare('SELECT 1 FROM migrations WHERE id=?').get(id)) return false;
+  if (opt && opt.ruxsat && !MIG_OZI) { MIG_KUT.set(id, { fn, izoh: String(opt.izoh || '').slice(0, 300) }); console.log('Migratsiya ruxsat kutmoqda (asosiy saytda CEO ruxsati bilan bajariladi):', id); return false; }
+  return migBajar(id, fn);
+}
+function migBajar(id, fn) {
   db.exec('BEGIN');
   try {
     const info = JSON.stringify(fn() ?? {});
@@ -142,22 +165,34 @@ try { db.exec("ALTER TABLE tests ADD COLUMN scoring TEXT DEFAULT ''"); } catch (
 const now = () => new Date().toISOString();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
-let WRITES = 0; // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
-let BK_ST_N = 0, BK_RES_N = 0, BK_CERT_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
-const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) BK_CERT_N++; return db.prepare(sql).run(...a); };
+const SANOQ = { WRITES: 0, BK_ST_N: 0, BK_RES_N: 0, BK_CERT_N: 0, HK: 0 }; // modullar orasida umumiy sanoqlar (bitta obyekt: har modul shu obyektning o'zini ko'radi)
+// WRITES: // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
+// BK_*_N: // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
+const run = (sql, ...a) => { SANOQ.WRITES++; if (/\b(students|classes)\b/.test(sql)) SANOQ.BK_ST_N++; if (/\bresults\b/.test(sql)) SANOQ.BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) SANOQ.BK_CERT_N++; return db.prepare(sql).run(...a); };
 // Har so'rovdagi xizmat yozuvlari (sessiya "oxirgi harakat", "oxirgi kirish", kunlik tashrif): ular sahifa ma'lumotini o'zgartirmaydi,
 // shuning uchun "ma'lumot o'zgardimi" hisobiga (stateVer) kirmaydi. 100 000 odam onlayn bo'lsa ham bo'sh yangilanish arzon bo'lsin.
-let HK = 0;
-const runHk = (sql, ...a) => { WRITES++; const r = db.prepare(sql).run(...a); HK += Number(r.changes) || 0; return r; };
+// HK: sahifa versiyasiga ta'sir qilmaydigan yozuvlar soni
+const runHk = (sql, ...a) => { SANOQ.WRITES++; const r = db.prepare(sql).run(...a); SANOQ.HK += Number(r.changes) || 0; return r; };
 // Sahifa ma'lumoti versiyasi: bazadagi haqiqiy o'zgarishlar soni + odam + 5 daqiqalik oraliq (vaqtga bog'liq ko'rsatkichlar uchun).
 // Fon yangilanishida versiya o'zgarmagan bo'lsa server butun ma'lumotni qayta tuzmaydi va yubormaydi.
-const stateVer = u => `${Number(one('SELECT total_changes() n').n) - HK}.${u.id}.${u._demo ? 'd' : ''}${Math.floor(Date.now() / 300e3)}`;
+const stateVer = u => `${Number(one('SELECT total_changes() n').n) - SANOQ.HK}.${u.id}.${u._demo ? 'd' : ''}${Math.floor(Date.now() / 300e3)}`;
 const tx = fn => { db.exec('BEGIN'); try { const r = fn(); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } };
 // O'zgarishlar tarixi: faqat muhim ishlar yoziladi. Mayda ishlar (kirishda telefon biriktirish, rozilik, sozlama, yuklab olish,
 // telefon raqami, xabar tahriri, sertifikat sanasi) yozilmaydi — tarix o'qib bo'lmaydigan darajada to'lib ketmasin
 const MINOR_ACTS = ['telefon.biriktirish', 'rozilik', 'sozlama', 'misol.yuklab_olish', 'oquvchi.telefon', 'xabar.tahrir', 'sertifikat.sana', 'test.ballar', 'test.variant'];
 const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; run('INSERT INTO audit(at,user_id,action,detail) VALUES(?,?,?,?)', now(), uid, action, JSON.stringify(detail ?? {})); };
 
+
+module.exports = { MIG_KUT, MINOR_ACTS, SANOQ, all, chg, log, migBajar, migrate, now, one, run, runHk, stateVer, tx };
+};
+__yx.f["02-yordamchi"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 02-yordamchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, db } = require('./00-bosh');
+const { now, one, run } = require('./01-baza-sxema');
 // ---------------------------------------------------------------- helpers
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
@@ -286,6 +321,16 @@ const ceoRow = () => one("SELECT * FROM users WHERE role='ceo' ORDER BY id LIMIT
 })();
 // O'zgarishdan oldingi baza nusxasi uchun nom: shu soniyada boshqa nusxa olingan bo'lsa ham to'qnashmaydi (01.12.2026: bir soniyada ikkinchi nusxa «fayl bor» deb yiqilardi)
 function oldinNom() { const b = 'oldin-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'); let f = b + '.db'; for (let i = 2; fs.existsSync(path.join(BACKUPS, f)); i++) f = `${b}-${i}.db`; return path.join(BACKUPS, f); }
+
+module.exports = { HttpErr, KUZ_MSG, KUZ_OFF, KUZ_READ, PERMS, PIN_KEY, bad, can, ceoRow, clsHarf, clsName, fixName, gradeOf, isKuz, isTeam, need, newPin, oldinNom, ownsSchool, passHash, passOk, passWeak, perms, phone9, pinH, pinH1, pinOchiq, pinOchir, schoolOfClass, schoolOfStudent, str };
+};
+__yx.f["03-imtihon-bali"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 03-imtihon-bali. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { all, one, run } = require('./01-baza-sxema');
+const { perms } = require('./02-yordamchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
 // ---------------------------------------------------------------- scoring
 const VARS = ['A', 'B', 'C', 'D'];
 const varOf = v => VARS.includes(String(v || '').toUpperCase()) ? String(v).toUpperCase() : '';
@@ -379,6 +424,26 @@ function approvedState(testId, schoolId) {
 const announced = (testId, schoolId) => !!one('SELECT 1 FROM announcements WHERE test_id=? AND school_id=?', testId, schoolId);
 const finished = testId => announced(testId, 0);
 
+
+module.exports = { VARS, announced, approvedState, ballOfCount, cleanW, defW, finished, gradeLocked, keyFor, resCmp, rescoreTest, sardorIds, score, varInfo, varOf };
+};
+__yx.f["04-holat"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 04-holat. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { SANOQ, all, one } = require('./01-baza-sxema');
+const { PERMS, isTeam, perms, phone9 } = require('./02-yordamchi');
+const { announced, approvedState, finished, resCmp, varInfo } = require('./03-imtihon-bali');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const bankList = (...a) => require('./05-maktab-sinf-oquvchi').bankList(...a);
+const kidPh = (...a) => require('./05-maktab-sinf-oquvchi').kidPh(...a);
+const extraPhones = (...a) => require('./09-ota-ona-sozlama').extraPhones(...a);
+const hintsMap = (...a) => require('./09-ota-ona-sozlama').hintsMap(...a);
+const kidsOfPhone = (...a) => require('./09-ota-ona-sozlama').kidsOfPhone(...a);
+const extras = (...a) => require('./10-obuna').extras(...a);
+const manbaOf = (...a) => require('./11-telegram-bot').manbaOf(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ---------------------------------------------------------------- state (what each role may see)
 // ---------------- BO'LAKLAB YUKLASH (30.11.2026, miqyos). CEO va jamoa sahifasi avval hamma o'quvchi va natijani bitta javobda olardi
 // (100 000 o'quvchida 50 MB, 5 soniya, shu paytda butun sayt kutib turardi). Endi: state faqat har bo'lakning versiyasini beradi —
@@ -391,13 +456,13 @@ const BK_CERT_COLS = 'c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.rea
 let bkKesh = { sn: -1, rn: -1, cn: -1, sa: 0, ra: 0, ca: 0, st: {}, res: {}, cert: {} };
 function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hisoblanmaydi (100 000 o'quvchida hisob ~0,3–0,7 s)
   const t = Date.now(), k = bkKesh; // tashqaridan (masalan, zaxiradan tiklash) o'zgarsa ham 30 daqiqada yangilanadi
-  if (k.sn !== BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = BK_ST_N; k.sa = t;
+  if (k.sn !== SANOQ.BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = SANOQ.BK_ST_N; k.sa = t;
     for (const r of all(`SELECT c.school_id k, count(*) n, total(yxh(${BK_ST_COLS.replace(/ avatar,/, ',')})) h FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 GROUP BY c.school_id`)) st[r.k] = r.n + '.' + r.h;
     k.st = st; }
-  if (k.rn !== BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = BK_RES_N; k.ra = t;
+  if (k.rn !== SANOQ.BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = SANOQ.BK_RES_N; k.ra = t;
     for (const r of all(`SELECT test_id k, count(*) n, total(yxh(${BK_RES_COLS})) h FROM results GROUP BY test_id`)) res[r.k] = r.n + '.' + r.h;
     k.res = res; }
-  if (k.cn !== BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = BK_CERT_N; k.ca = t;
+  if (k.cn !== SANOQ.BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = SANOQ.BK_CERT_N; k.ca = t;
     for (const r of all(`SELECT c.test_id k, count(*) n, total(yxh(${BK_CERT_COLS})) h FROM certificates c LEFT JOIN cert_log l ON l.code=c.code GROUP BY c.test_id`)) cert[r.k] = r.n + '.' + r.h;
     k.cert = cert; }
   return k;
@@ -518,6 +583,26 @@ function giftedIds(t, schoolId) {
   const DSg = demoIds().school; return rows.filter(r => (DSg && schoolId === DSg) || r.school_id !== DSg).filter(r => r.qn > 0 && r.score / r.qn * 100 >= t.gifted_min - 1e-9).map(r => r.student_id);
 }
 
+
+module.exports = { BK_CERT_COLS, BK_RES_COLS, BK_ST_COLS, bkBelgi, bkVer, giftedIds, state };
+};
+__yx.f["05-maktab-sinf-oquvchi"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 05-maktab-sinf-oquvchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, chg, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, clsName, fixName, gradeOf, isTeam, need, ownsSchool, phone9, schoolOfClass, schoolOfStudent, str } = require('./02-yordamchi');
+const { cleanW, defW, finished, gradeLocked, keyFor, rescoreTest, varOf } = require('./03-imtihon-bali');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const bankUsed = (...a) => require('./08-imtihon-pin-jamoa-tarix').bankUsed(...a);
+const checkPhone = (...a) => require('./09-ota-ona-sozlama').checkPhone(...a);
+const kidsOfPhone = (...a) => require('./09-ota-ona-sozlama').kidsOfPhone(...a);
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const rxFixRaqam = (...a) => require('./11-telegram-bot').rxFixRaqam(...a);
+const rxSchool = (...a) => require('./11-telegram-bot').rxSchool(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const jvQaytar = (...a) => require('./17-javoblar-daftari').jvQaytar(...a);
+const jvYashir = (...a) => require('./17-javoblar-daftari').jvYashir(...a);
 // ---------------------------------------------------------------- actions
 const A = {};
 // ---------------------------------------------------------------- avatarlar: tayyor rasm ('p:kalit') yoki o'z rasmi (kichik JPEG/PNG)
@@ -966,6 +1051,19 @@ A['test.useBank'] = (u, b) => {
     return {};
   });
 };
+
+module.exports = { A, bankList, canKey, inList, kidPh, nameKey, toTrash };
+};
+__yx.f["06-misollar-bazasi"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 06-misollar-bazasi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, now, one, run } = require('./01-baza-sxema');
+const { HttpErr, bad, isTeam, need, perms, str } = require('./02-yordamchi');
+const { A, canKey, inList } = require('./05-maktab-sinf-oquvchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const getSet = (...a) => require('./09-ota-ona-sozlama').getSet(...a);
 // ================================================================ MISOLLAR BAZASI (rasmli misollar, mavzular daraxti, test tuzish)
 // Rasmlar va PDF fayllar bazaning o'zida saqlanadi — kunlik zaxira nusxaga ular ham kiradi.
 db.exec(`CREATE TABLE IF NOT EXISTS media(id TEXT PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL, size INTEGER, by INTEGER, at TEXT);
@@ -1112,6 +1210,25 @@ function probRow(r) { const o = JSON.parse(r.o); return { id: r.id, grade: r.gra
 const dmOchiq = () => { try { const a = JSON.parse(getSet('dm_ochiq') || '[]'); return Array.isArray(a) ? a.filter(x => typeof x === 'string') : []; } catch { return []; } };
 A['dm.get'] = u => { need(isTeam(u)); return { ochiq: dmOchiq() }; };
 
+
+module.exports = { DARS_MAVZU, PB_KIND, PB_LOCKED, PB_SRC, PB_TOPIC, PB_TOPICS, canTF, cleanProb, darsMavzu, dmOchiq, famOf, mediaOk, mediaPut, mediaType, pbAddSrcCounts, pbScope, probNsig, probRow, probSig };
+};
+__yx.f["07-tekshiruvchi"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 07-tekshiruvchi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { PUBLIC, db } = require('./00-bosh');
+const { all, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, ceoRow, fixName, need, newPin, phone9, pinH, str } = require('./02-yordamchi');
+const { A, canKey, inList, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { DARS_MAVZU, PB_KIND, PB_LOCKED, PB_TOPIC, PB_TOPICS, canTF, cleanProb, dmOchiq, famOf, pbAddSrcCounts, pbScope, probNsig, probRow, probSig } = require('./06-misollar-bazasi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const setSet = (...a) => require('./09-ota-ona-sozlama').setSet(...a);
+const siteUrl = (...a) => require('./09-ota-ona-sozlama').siteUrl(...a);
+const notifyUsers = (...a) => require('./11-telegram-bot').notifyUsers(...a);
+const liveSend = (...a) => require('./25-kirish-sessiya').liveSend(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ================= TEKSHIRUVCHI (metodist, 25.11.2026): faqat misollar bazasi va darslarni ko'radi, izoh yozadi.
 // O'quvchi, maktab, telefon, to'lov — hech narsa unga yuborilmaydi (state bo'sh, faqat tk.* amallari ochiq).
 // Izohlar CEO'ga Telegram orqali boradi; CEO javob yozadi, tekshiruvchi javobni kabinetida ko'radi.
@@ -1305,6 +1422,27 @@ A['pb.pick'] = (u, b) => {
   return { rows: take, short: n - take.length, pool: pool.length };
 };
 
+
+module.exports = { TK_ACTS, rnd, shuffle };
+};
+__yx.f["08-imtihon-pin-jamoa-tarix"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 08-imtihon-pin-jamoa-tarix. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { MINOR_ACTS, all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { KUZ_OFF, PERMS, bad, can, clsName, fixName, isTeam, need, newPin, perms, phone9, pinH, pinOchir, schoolOfStudent, str } = require('./02-yordamchi');
+const { VARS, announced, approvedState, ballOfCount, cleanW, defW, keyFor, score, varOf } = require('./03-imtihon-bali');
+const { A, canKey, inList, nameKey, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_TOPIC, canTF, mediaOk, mediaType, probRow } = require('./06-misollar-bazasi');
+const { rnd, shuffle } = require('./07-tekshiruvchi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const studentInfo = (...a) => require('./09-ota-ona-sozlama').studentInfo(...a);
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const notifyAnnounce = (...a) => require('./11-telegram-bot').notifyAnnounce(...a);
+const assignCerts = (...a) => require('./13-sertifikat-xabar').assignCerts(...a);
+const logCert = (...a) => require('./13-sertifikat-xabar').logCert(...a);
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const saytda = (...a) => require('./25-kirish-sessiya').saytda(...a);
 // ---- variantlar: savollar to'rtta blok ichida aralashadi (osondan qiyinga tartib saqlanadi), javoblar o'rni ham almashadi
 function makeVariant(qs, seed) {
   const r = rnd(seed), n = qs.length, B = 5, order = []; // ball guruhlari ichida aralashadi — har savol bali hamma variantda bir xil
@@ -1689,6 +1827,21 @@ A['audit.clean'] = u => { need(u.role === 'ceo', 'Tarixni faqat CEO tozalaydi');
 A['audit.minor'] = u => { need(u.role === 'ceo'); return { n: one(`SELECT count(*) n FROM audit WHERE action IN (${MINOR_ACTS.map(() => '?').join(',')})`, ...MINOR_ACTS).n }; };
 setInterval(() => { try { run(`DELETE FROM audit WHERE at<? AND action IN (${MINOR_ACTS.map(() => '?').join(',')})`, new Date(Date.now() - 90 * 864e5).toISOString(), ...MINOR_ACTS); } catch (e) { } }, 12 * 36e5);
 
+
+module.exports = { bankUsed, ensurePin, pinTarget, pinTargetsOfPhone };
+};
+__yx.f["09-ota-ona-sozlama"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 09-ota-ona-sozlama. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need, ownsSchool, phone9, schoolOfStudent, str } = require('./02-yordamchi');
+const { A, inList, toTrash } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_TOPICS, pbAddSrcCounts } = require('./06-misollar-bazasi');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
 // ================================================================ v2: parents' phones, settings, messages, bot, certificates, exercises
 const today = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
 const getSet = k => one('SELECT value FROM settings WHERE key=?', k)?.value ?? '';
@@ -1890,6 +2043,24 @@ const MAVZU = {}; // 16.11.2026: mavzu tushuntirishlari olib tashlandi (Siroj qa
 try { db.exec('ALTER TABLE classes ADD COLUMN obuna INTEGER DEFAULT 0'); } catch (e) { }
 A['class.obuna'] = (u, b) => { need(u.role === 'ceo', 'Obunani faqat CEO yoqadi'); const c = one('SELECT id,name FROM classes WHERE id=?', +b.id); if (!c) bad('Sinf topilmadi');
   run('UPDATE classes SET obuna=? WHERE id=?', b.on ? 1 : 0, c.id); log(u.id, b.on ? 'obuna.yoqish' : 'obuna.ochirish', { sinf: c.name }); return {}; };
+
+module.exports = { DEFAULT_TEXTS, MAVZU, MAX_KIDS, bolaRaqamlari, ceoId, checkPhone, directorsOf, extraPhones, getSet, hintsMap, itestsFor, kidInSchool, kidsOfPhone, kirganOtalar, misolTozalash, otalarRaqamda, parentsOf, rahbarExtras, rahbarsOf, rahbarsOfSchool, setSet, siteUrl, studentInfo, text, today };
+};
+__yx.f["10-obuna"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 10-obuna. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { bad, can, ceoRow, isTeam, need, phone9, str } = require('./02-yordamchi');
+const { sardorIds } = require('./03-imtihon-bali');
+const { A, canKey, inList, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { PB_LOCKED, PB_SRC, PB_TOPIC, probRow } = require('./06-misollar-bazasi');
+const { MAVZU, ceoId, getSet, itestsFor, kidsOfPhone, parentsOf, rahbarExtras, setSet, siteUrl, studentInfo, text, today } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
+const notifyUsers = (...a) => require('./11-telegram-bot').notifyUsers(...a);
+const visibleThreads = (...a) => require('./13-sertifikat-xabar').visibleThreads(...a);
+const pushUsers = (...a) => require('./15-bildirishnoma').pushUsers(...a);
 // ================= HAR BOLA UCHUN OBUNA (kod auditi 8-band, 24.11.2026; Siroj qarorlari 12.11 va 14.11.2026)
 // Kim to'lasa — O'SHA BOLAGA ochiladi; o'qituvchi (rahbar, direktor) bepul. Oylik: shu oy oxirigacha; yillik: O'QUV YILI oxirigacha (25-avgust).
 // Narx QOLGAN KUNLARGA qarab: oylik = oy narxi × qolgan kun / oydagi kun; yillik = 25-avgustgacha oyma-oy summasi − 20% (birdaniga to'lagani uchun).
@@ -2064,6 +2235,24 @@ function extras(u, out) {
   return ex;
 }
 
+
+module.exports = { extras, faolObunaSet, obMajburiy, obunaBor };
+};
+__yx.f["11-telegram-bot"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 11-telegram-bot. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, clsHarf, clsName, fixName, gradeOf, isTeam, need, phone9, str } = require('./02-yordamchi');
+const { announced, sardorIds } = require('./03-imtihon-bali');
+const { A, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { PB_TOPIC } = require('./06-misollar-bazasi');
+const { ensurePin, pinTarget, pinTargetsOfPhone } = require('./08-imtihon-pin-jamoa-tarix');
+const { MAX_KIDS, ceoId, checkPhone, extraPhones, getSet, kidsOfPhone, rahbarsOf, setSet, siteUrl, studentInfo, today } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
+const pushUsers = (...a) => require('./15-bildirishnoma').pushUsers(...a);
 // ---------------------------------------------------------------- telegram
 const TG_API = process.env.TG_API || 'https://api.telegram.org';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -2605,6 +2794,24 @@ A['tg.approve'] = async (u, b) => {
   log(u.id, 'bot.tasdiq', { student_id: s.id, child: r.child }); return { sent: got.length };
 };
 
+
+module.exports = { TG_API, botManba, chatsOfPhone, kunOldin, manbaOf, mkNum, mkNumQ, notifyAnnounce, notifyUsers, olovOf, rxClass, rxFixRaqam, rxSchool, sleep, tgLoop, tgSend };
+};
+__yx.f["12-sozlama-zaxira"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 12-sozlama-zaxira. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { DatabaseSync } = require('node:sqlite');
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, db } = require('./00-bosh');
+const { MIG_KUT, all, log, migBajar, now, one, runHk } = require('./01-baza-sxema');
+const { HttpErr, PIN_KEY, bad, ceoRow, need, oldinNom, passOk, phone9, pinH, pinH1 } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { DEFAULT_TEXTS, getSet, setSet, siteUrl } = require('./09-ota-ona-sozlama');
+const { TG_API, chatsOfPhone, notifyUsers, sleep, tgLoop } = require('./11-telegram-bot');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const failBlocked = (...a) => require('./25-kirish-sessiya').failBlocked(...a);
+const failBump = (...a) => require('./25-kirish-sessiya').failBump(...a);
 // ---------------------------------------------------------------- settings (CEO)
 const SET_KEYS = ['bot_token', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
   'sch_name', 'sch_about', 'sch_address', 'sch_phone', 'sch_telegram', 'sch_instagram', 'sch_facebook', 'sch_youtube', 'sch_site',
@@ -2802,6 +3009,23 @@ const BAZA_BOG = [ // [bola jadval, ustun, ota jadval, ota ustuni]
   ['itests', 'school_id', 'schools', 'id'], ['itests', 'class_id', 'classes', 'id'], ['iresults', 'itest_id', 'itests', 'id'], ['iresults', 'student_id', 'students', 'id'],
   ['utests', 'class_id', 'classes', 'id'], ['uholat', 'class_id', 'classes', 'id'], ['exercises', 'user_id', 'users', 'id'], ['ex_answers', 'exercise_id', 'exercises', 'id'], ['ex_answers', 'student_id', 'students', 'id'],
 ];
+// BOG'LANISH QOIDALARI BAZANING O'ZIDA (01.12.2026, Siroj qarori). Yuqoridagi har bog'lanish uchun bazaga ikki qoida (trigger) qo'yiladi:
+// bola jadvalga yozuv qo'shilganda yoki bog'lovchi ustuni o'zgarganda ota yozuv mavjud bo'lmasa — yozuv RAD etiladi (egasiz yozuv paydo bo'lmaydi).
+// Bo'sh, 0, NULL va manfiy qiymat «bog'lanmagan» degani — ularga tegilmaydi (kod shunday ishlatadi: masalan savatdagi o'quvchining javoblari manfiy raqam bilan turadi). Jadval qayta qurilmaydi, mavjud yozuvlar o'zgarmaydi.
+// Hozircha faqat SINOV muhitida yoqilgan (YX_TEST=1) va avtomatik sinovlarda (YX_BOG=1). Asosiy saytda yoqish — Siroj qarori bilan (MIGRATION.md):
+// avval `baza.tekshir` haqiqiy bazadagi egasiz yozuvlar sonini ko'rsatishi kerak. O'chirilgan holatda qoidalar bazadan olib tashlanadi.
+const BOG_QATTIQ = process.env.YX_TEST === '1' || process.env.YX_BOG === '1';
+function bogOrnat() {
+  const jad = new Set(all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name)); let n = 0;
+  for (const [b, c, o, oc] of BAZA_BOG) {
+    const nom = `bog_${b}_${c}`;
+    if (!BOG_QATTIQ || !jad.has(b) || !jad.has(o)) { db.exec(`DROP TRIGGER IF EXISTS ${nom}_i; DROP TRIGGER IF EXISTS ${nom}_u;`); continue; }
+    const shart = `NEW.${c} IS NOT NULL AND NEW.${c}<>'' AND NEW.${c}>0 AND NOT EXISTS(SELECT 1 FROM ${o} WHERE ${oc}=NEW.${c})`, xabar = `bog‘lanish buzildi: ${b}.${c} → ${o}.${oc}`;
+    db.exec(`CREATE TRIGGER IF NOT EXISTS ${nom}_i BEFORE INSERT ON ${b} WHEN ${shart} BEGIN SELECT RAISE(ABORT, '${xabar}'); END;
+      CREATE TRIGGER IF NOT EXISTS ${nom}_u BEFORE UPDATE OF ${c} ON ${b} WHEN ${shart} BEGIN SELECT RAISE(ABORT, '${xabar}'); END;`); n++;
+  }
+  return n;
+}
 function bazaHolat() {
   const jad = new Set(all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name)), ust = t => new Set(all(`PRAGMA table_info(${t})`).map(c => c.name));
   const ixBosh = t => all(`PRAGMA index_list(${t})`).map(i => (all(`PRAGMA index_info(${i.name})`)[0] || {}).name); // har indeksning birinchi ustuni
@@ -2809,27 +3033,44 @@ function bazaHolat() {
   const egasiz = [], indekssiz = [];
   for (const [b, c, o, oc] of BAZA_BOG) {
     if (!jad.has(b) || !jad.has(o) || !ust(b).has(c)) continue;
-    const n = one(`SELECT count(*) n FROM ${b} x WHERE x.${c} IS NOT NULL AND x.${c}<>0 AND x.${c}<>'' AND NOT EXISTS(SELECT 1 FROM ${o} y WHERE y.${oc}=x.${c})`).n;
+    const n = one(`SELECT count(*) n FROM ${b} x WHERE x.${c} IS NOT NULL AND x.${c}<>'' AND x.${c}>0 AND NOT EXISTS(SELECT 1 FROM ${o} y WHERE y.${oc}=x.${c})`).n;
     if (n) egasiz.push({ jadval: b, ustun: c, ota: o, son: n });
     if (pkBosh(b) !== c && !ixBosh(b).includes(c)) indekssiz.push(b + '(' + c + ')');
   }
   const ic = all('PRAGMA integrity_check').map(r => Object.values(r)[0]), fk = all('PRAGMA foreign_key_check');
   return { butun: ic.length === 1 && ic[0] === 'ok', butun_xabar: ic.slice(0, 5), fk_yoqilgan: one('PRAGMA foreign_keys').foreign_keys === 1, fk_buzilgan: fk.length,
+    bog_qattiq: BOG_QATTIQ, bog_qoida: one("SELECT count(*) n FROM sqlite_master WHERE type='trigger' AND name LIKE 'bog\\_%' ESCAPE '\\'").n, kutmoqda: [...MIG_KUT].map(([id, x]) => ({ id, izoh: x.izoh })),
     jadvallar: jad.size, indekslar: one("SELECT count(*) n FROM sqlite_master WHERE type='index'").n, bog: BAZA_BOG.length, egasiz, indekssiz,
     migratsiyalar: all('SELECT id,at FROM migrations ORDER BY id'), jurnal: one('PRAGMA journal_mode').journal_mode, hajm_mb: Math.round((one('PRAGMA page_count').page_count * one('PRAGMA page_size').page_size) / 1048576 * 10) / 10 };
 }
 A['baza.tekshir'] = u => { need(u.role === 'ceo', 'Baza holatini faqat CEO ko‘radi'); return bazaHolat(); };
 A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f), ...bkCheck(b.f) }; };
+// Xavfli amal oldidan CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA so'rash. 5 ta xato urinish — 15 daqiqa to'xtam; rad etilgani tarixga yoziladi.
+function sirQayta(u, sir0, ish, radAmal) {
+  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
+  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(sir0 == null ? '' : sir0).slice(0, 128);
+  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
+  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, radAmal, {}); } bad(me.pass ? ish + ' uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : ish + ' uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
+}
+// RUXSAT KUTAYOTGAN MIGRATSIYA (01.12.2026): asosiy saytda ma'lumotni o'zgartiradigan migratsiya faqat shu amal bilan, bittalab bajariladi.
+// Shartlar: faqat CEO; migratsiyaning aniq nomi; parol yoki PIN qayta; oldin hozirgi bazaning nusxasi olinadi («Zaxira nusxa» ro'yxatida ko'rinadi).
+A['migratsiya.ruxsat'] = (u, b) => {
+  need(u.role === 'ceo', 'Migratsiyaga faqat CEO ruxsat beradi'); need(!u._demo, 'Namuna kabinetda migratsiya bajarilmaydi');
+  const id = String(b.id || ''), m = MIG_KUT.get(id); if (!m) bad('Bunday ruxsat kutayotgan migratsiya yo‘q');
+  if (b.confirm !== id) bad('Tasdiqlash uchun migratsiya nomini aynan yozing');
+  sirQayta(u, b.sir, 'Migratsiya', 'migratsiya.rad');
+  const safe = oldinNom(); fs.mkdirSync(BACKUPS, { recursive: true }); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`); try { fs.chmodSync(safe, 0o600); } catch { }
+  if (!migBajar(id, m.fn)) bad('Migratsiya bajarilmadi: baza o‘zgarmadi. Sababi server jurnalida');
+  MIG_KUT.delete(id); log(u.id, 'migratsiya.ruxsat', { id, nusxa: path.basename(safe) });
+  return { ok: true, nusxa: path.basename(safe), info: one('SELECT info FROM migrations WHERE id=?', id).info };
+};
 A['backup.restore'] = (u, b) => {
   need(u.role === 'ceo', 'Bazani faqat CEO tiklaydi');
   if (b.confirm !== 'TIKLASH') bad('Tasdiqlash uchun TIKLASH deb yozing');
   // QO'SHIMCHA TASDIQ (01.12.2026, AUDIT Y4 ning qolgan qismi): ochiq qolgan kabinetdan yoki o'g'irlangan kirish belgisi bilan bazani
   // almashtirib bo'lmasin — CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA kiritadi. 5 ta xato urinish — 15 daqiqa to'xtam.
   need(!u._demo, 'Namuna kabinetda bazani tiklab bo‘lmaydi');
-  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
-  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(b.sir == null ? '' : b.sir).slice(0, 128);
-  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
-  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, 'zaxira.tiklash.rad', {}); } bad(me.pass ? 'Tiklash uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : 'Tiklash uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
+  sirQayta(u, b.sir, 'Tiklash', 'zaxira.tiklash.rad');
   const x = bkFind(b.f), c = bkCheck(x.f); if (!c.ok) bad('Bu nusxa buzilgan — undan tiklab bo‘lmaydi. Boshqa kunni tanlang');
   // hozirgi baza yo'qolmasin: avval uning o'zi alohida nusxaga olinadi
   const safe = oldinNom();
@@ -2873,6 +3114,22 @@ A['settings.save'] = async (u, b) => {
 };
 A['cert.assets'] = () => ({ logo: getSet('logo'), imzo: getSet('imzo'), muhr: getSet('muhr'), signer: getSet('signer') || 'Abdurashidov G‘ulom O‘ktamovich', signer_role: getSet('signer_role') || 'Loyiha rahbari', site: siteUrl(), ...certTexts() });
 
+
+module.exports = { bogOrnat, tzChats, zipEnc };
+};
+__yx.f["13-sertifikat-xabar"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 13-sertifikat-xabar. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, isTeam, need, perms, phone9, schoolOfClass } = require('./02-yordamchi');
+const { sardorIds } = require('./03-imtihon-bali');
+const { giftedIds } = require('./04-holat');
+const { A, inList } = require('./05-maktab-sinf-oquvchi');
+const { bolaRaqamlari, ceoId, directorsOf, kidInSchool, kidsOfPhone, otalarRaqamda, rahbarsOf, rahbarsOfSchool, studentInfo } = require('./09-ota-ona-sozlama');
+const { mkNum } = require('./11-telegram-bot');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
 // ---------------------------------------------------------------- certificates
 // BERILGAN SERTIFIKATLAR DAFTARI (cert_log). Qoidalar:
 //  1) Bir marta berilgan sertifikat daftardan HECH QACHON o'chmaydi — maktab, sinf, bola, sinov o'chirilsa ham, savat tozalansa ham.
@@ -3043,6 +3300,21 @@ function recipients(t, fromId) {
   if (t.kind === 'dotalar') ids = otalarRaqamda(t.class_id ? bolaRaqamlari(t.class_id) : bolaRaqamlari(0, t.school_id)).filter(x => kidInSchool(x, t.school_id, t.class_id)).map(x => x.id);
   return [...new Set(ids)].filter(id => id !== fromId);
 }
+
+module.exports = { PRIVATE_KINDS, assignCerts, logCert, recipients, threadAccess, threadTitle, verifyCert, visibleThreads };
+};
+__yx.f["14-tuman-namuna-kabinet"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 14-tuman-namuna-kabinet. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const { BACKUPS, db } = require('./00-bosh');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { PERMS, bad, clsName, fixName, gradeOf, need, oldinNom, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const sesT = (...a) => require('./25-kirish-sessiya').sesT(...a);
 // ======== TUMAN RO'YXATI: rasmiy ro'yxatdan 1–4-sinflarni bir martada kiritish (faqat CEO) ========
 // Faqat familiya, ism, otasining ismi, sinf va ID saqlanadi. JShShIR, hujjat, tug'ilgan sana, millat va telefonlar KIRITILMAYDI.
 try { db.exec("ALTER TABLE students ADD COLUMN patronymic TEXT DEFAULT ''"); } catch (e) { }
@@ -3190,7 +3462,7 @@ function demoWipe() {
   setSet('demo_school', ''); setSet('demo_users', '');
 }
 // namuna kabinetda ham ishlatib bo'lmaydigan (haqiqiy odamlarga yoki butun saytga ta'sir qiladigan) amallar
-const DEMO_BLOCK = new Set(['school.wipe', 'royxat.act', 'ustoz.kid.tasdiq', 'pin.issue', 'pin.revoke', 'team.save', 'team.remove', 'backup.restore', 'settings.save', 'tg.approve', 'push.sub', 'certs.revoke', 'certs.assign', 'mcerts.save', 'approve', 'unapprove', 'results.import', 'students.import', 'school.delete', 'thread.forward']);
+const DEMO_BLOCK = new Set(['migratsiya.ruxsat', 'school.wipe', 'royxat.act', 'ustoz.kid.tasdiq', 'pin.issue', 'pin.revoke', 'team.save', 'team.remove', 'backup.restore', 'settings.save', 'tg.approve', 'push.sub', 'certs.revoke', 'certs.assign', 'mcerts.save', 'approve', 'unapprove', 'results.import', 'students.import', 'school.delete', 'thread.forward']);
 A['demo.info'] = u => { need(u.role === 'ceo' && !u._demo); const D = demoIds();
   const pj = id => { const x = id ? one('SELECT perms FROM users WHERE id=?', id) : null; try { return JSON.parse(x?.perms || '{}'); } catch { return {}; } };
   const all1 = Object.fromEntries(PERMS.map(k => [k, true]));
@@ -3203,6 +3475,22 @@ A['demo.enter'] = (u, b, req) => {
   return { ok: true };
 };
 A['demo.reset'] = u => { need(u.role === 'ceo' && !u._demo); demoWipe(); demoEnsure(); return { ok: true }; };
+
+module.exports = { DEMO_BLOCK, DEMO_ROLES, demoIds, isDemoUser };
+};
+__yx.f["15-bildirishnoma"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 15-bildirishnoma. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { all, log, now, one, run } = require('./01-baza-sxema');
+const { bad, isTeam, need, perms, phone9, schoolOfClass, str } = require('./02-yordamchi');
+const { announced } = require('./03-imtihon-bali');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { directorsOf, getSet, kidsOfPhone, parentsOf, rahbarsOf, setSet, siteUrl, studentInfo } = require('./09-ota-ona-sozlama');
+const { mkNum, notifyUsers } = require('./11-telegram-bot');
+const { PRIVATE_KINDS, recipients, threadAccess, threadTitle, visibleThreads } = require('./13-sertifikat-xabar');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const liveSend = (...a) => require('./25-kirish-sessiya').liveSend(...a);
 // ======== Telefon bildirishnomalari (Web Push, tashqi kutubxonasiz) ========
 const b64u = b => Buffer.from(b).toString('base64url');
 function vapid() {
@@ -3417,6 +3705,24 @@ A['thread.forward'] = (u, b) => {
   return { id: nt.id };
 };
 
+
+module.exports = { cleanImage, pushUsers };
+};
+__yx.f["16-oquv-yoli"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 16-oquv-yoli. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { PUBLIC, db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, need, phone9, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { kidsOfPhone, studentInfo, today } = require('./09-ota-ona-sozlama');
+const { olovOf } = require('./11-telegram-bot');
+const { cleanImage } = require('./15-bildirishnoma');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const dvDalil = (...a) => require('./17-javoblar-daftari').dvDalil(...a);
+const kxNatija = (...a) => require('./19-konikma-pasport-reja').kxNatija(...a);
 // ---------------------------------------------------------------- exercises (mashg'ulotlar)
 A['ex.save'] = (u, b) => {
   need(can(u, 'mashq'), 'Mashq qo‘shish huquqi kerak');
@@ -3540,6 +3846,20 @@ A['kj.yoz'] = (u, b) => {
   run('INSERT INTO kj_prog(student_id,grade,data,at) VALUES(?,?,?,?) ON CONFLICT(student_id,grade) DO UPDATE SET data=excluded.data, at=excluded.at', sid, g, data, now());
   return { ok: true };
 };
+
+module.exports = { EX_NORM, yolBirlash, yolHisob, yolKids, yolMavzu, yolObj, yolProg };
+};
+__yx.f["17-javoblar-daftari"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 17-javoblar-daftari. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { SANOQ, all, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need, phone9, str } = require('./02-yordamchi');
+const { A, inList } = require('./05-maktab-sinf-oquvchi');
+const { darsMavzu } = require('./06-misollar-bazasi');
+const { kidsOfPhone } = require('./09-ota-ona-sozlama');
+const { yolKids } = require('./16-oquv-yoli');
 // ---------------- JAVOBLAR DAFTARI (29.11.2026, AUDIT.md Y1; MASTER_PLAN 5-bosqich, 1-bo'lak).
 // Shu paytgacha server bolaning faqat YAKUNIY holatini (yol_prog — bitta JSON) bilardi: qaysi savolga nima javob bergani hech qayerda
 // saqlanmasdi. Endi dars ichidagi HAR javob alohida qator bo'lib yoziladi: bola, dars, rejim, savol, javob, to'g'riligi, nechanchi urinish,
@@ -3588,9 +3908,9 @@ A['jv.yoz'] = (u, b) => {
     if (!r || typeof r !== 'object') continue;
     const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue;
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
-    if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; HK += c; WRITES += c; continue; }
+    if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);
-    const c = Number(x.changes) || 0; n += c; HK += c; WRITES += c; // sahifa ma'lumoti versiyasiga ta'sir qilmaydi: minglab bola javob yozganda hammaning sahifasi qayta yuklanmasin
+    const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; // sahifa ma'lumoti versiyasiga ta'sir qilmaydi: minglab bola javob yozganda hammaning sahifasi qayta yuklanmasin
   } });
   return { n };
 };
@@ -3629,6 +3949,25 @@ const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar S
 setInterval(() => { try { run('DELETE FROM javoblar WHERE student_id<0 AND ochgan<?', new Date(Date.now() - 31 * 864e5).toISOString()); } catch (e) { } }, 6 * 36e5).unref();
 const JV_JS = "// JAVOBLAR DAFTARI (29.11.2026): dars ichidagi har javob serverga yoziladi. Dars fayli o'zgarmaydi — server shu faylni dars oxiriga ulaydi.\n// Internet uzilsa javoblar qurilmada navbatda turadi va ulanib yuboriladi. Darsning ko'rinishi va ishlashiga ta'sir qilmaydi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KOD=m[1],NK='yx-jv',TK='yx-jv-toxta',SE=Math.random().toString(36).slice(2,10)+Date.now().toString(36),n=0,band=false,tm=0;\ntry{if(sessionStorage.getItem(TK))return}catch(e){}\nvar sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar qis=function(el,mx){return el?String(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,mx):''};\nvar oqi=function(){try{var a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};\nvar yoz=function(a){try{localStorage.setItem(NK,JSON.stringify(a.slice(-400)))}catch(e){}};\nvar hol=null,savolT=Date.now(),xatoN=0,savolK='';\nvar tur=function(b){var qz=b.closest('#qz');if(qz){if(!b.closest('.qo')||b.dataset.i==null)return null;var rj=document.body.dataset.rj;return rj==='m'?'m':rj==='t'?'t':'s'}return b.closest('.opts')?'d':null};\n// 1-qadam (dars kodidan OLDIN): tugmaning bosilishdan oldingi holati\ndocument.addEventListener('click',function(e){hol=null;var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;var r=tur(b);if(!r)return;\n if(b.disabled||b.classList.contains('ok')||b.classList.contains('no'))return;\n var k,sv;if(r==='d'){var all=[].slice.call(document.querySelectorAll('.opts')),o=b.closest('.opts');k='d'+all.indexOf(o);sv='Dars savoli '+(all.indexOf(o)+1)}\n else{var qv=document.querySelector('#qz .qv');sv=qis(qv,300);k=r+'|'+sv}\n if(k!==savolK){savolK=k;xatoN=0}\n var lv=document.querySelector('#qz .lv b');hol={b:b,r:r,sv:sv,lv:r==='m'&&lv?parseInt(lv.textContent,10)||0:0}},true);\n// 2-qadam (dars kodidan KEYIN): dars tugmani to'g'ri ('ok') yoki xato ('no') deb belgiladimi\ndocument.addEventListener('click',function(){var h=hol;hol=null;if(!h)return;var ok=h.b.classList.contains('ok'),no=h.b.classList.contains('no');if(!ok&&!no)return;\n var t=Date.now(),row={c:SE+'-'+(++n),d:KOD,r:h.r,q:h.sv,a:qis(h.b,120),ok:ok?1:0,u:xatoN+1,lv:h.lv,ms:Math.max(0,Math.min(3600000,t-savolT)),se:SE,t:t,s:sid};\n if(ok)xatoN=0;else xatoN++;var a=oqi();a.push(row);yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)},false);\n// savol almashganda vaqt hisobi yangidan\ntry{var qz=document.getElementById('qz');if(qz)new MutationObserver(function(){savolT=Date.now()}).observe(qz,{childList:true})}catch(e){}\nfunction yubor(){if(band)return;var a=oqi();if(!a.length)return;band=true;var S=a[0].s||0,qism=a.filter(function(x){return(x.s||0)===S}).slice(0,50); // har bolaning javobi o'z nomiga\n fetch('/api/jv.yoz',{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify({student_id:S,rows:qism})}).then(function(r){\n  if(r.ok||r.status===400){var s={};qism.forEach(function(x){s[x.c]=1});yoz(oqi().filter(function(x){return!s[x.c]}))} // 400 — yaroqsiz yozuv: qayta yuborilmaydi\n  else if(r.status===401||r.status===403){try{sessionStorage.setItem(TK,'1')}catch(e){}yoz([])} // bola kabineti emas (ustoz, CEO) — yozilmaydi\n  band=false;if(r.ok&&oqi().length)setTimeout(yubor,300)}).catch(function(){band=false;setTimeout(yubor,20000)})}\naddEventListener('online',yubor);\naddEventListener('pagehide',function(){var a=oqi();if(!a.length)return;try{var S=a[0].s||0;navigator.sendBeacon('/api/jv.yoz',new Blob([JSON.stringify({student_id:S,rows:a.filter(function(x){return(x.s||0)===S}).slice(0,50)})],{type:'application/json'}))}catch(e){}});\n// DARS VA MASHQ TUGASHI SERVERDA (01.12.2026): dars ochilgani ('o'), oxirigacha ko'rilgani ('k') va mashq yakunlangani ('y') ham shu navbat bilan yuboriladi.\n// Dars fayli tugaganini qurilma xotirasiga yozadi (yx-dars-/yx-jonli-/yx-mashq-<kod>) — o'sha yozuvni ushlaymiz, dars kodi o'zgarmaydi.\nvar T0=Date.now(),vq=function(r,x){try{var t=Date.now(),a=oqi();a.push({c:SE+'-'+r+(++n),d:KOD,r:r,q:'',a:'',ok:1,u:1,lv:0,ms:Math.max(0,Math.min(3600000,t-T0)),se:SE,t:t,s:sid,vn:x&&+x.n||0,vk:x&&+x.ok||0});yoz(a);clearTimeout(tm);tm=setTimeout(yubor,r==='o'?1500:0)}catch(e){}};\ntry{var si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){si.apply(this,arguments);try{if(this===localStorage){var r=k==='yx-dars-'+KOD||k==='yx-jonli-'+KOD?'k':k==='yx-mashq-'+KOD?'y':'';if(r){var x=null;try{x=JSON.parse(v)}catch(e){}vq(r,x)}}}catch(e){}}}catch(e){}\nvq('o',null);\nsetTimeout(yubor,2500);\n}catch(e){}\n})();\n";
 const JV_TAG = crypto.createHash('sha256').update(JV_JS).digest('hex').slice(0, 16);
+
+module.exports = { JV_JS, JV_TAG, dvDalil, jvKora, jvQaytar, jvQiyin, jvYashir };
+};
+__yx.f["18-mashq-test"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 18-mashq-test. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { SANOQ, all, now } = require('./01-baza-sxema');
+const { HttpErr, bad, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { yolKids } = require('./16-oquv-yoli');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const kxPasport = (...a) => require('./19-konikma-pasport-reja').kxPasport(...a);
+const kxTur = (...a) => require('./19-konikma-pasport-reja').kxTur(...a);
+const kxOl = () => require('./19-konikma-pasport-reja').KX; // ko'nikmalar xaritasi keyingi modulda: kerak paytda olinadi
 // ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
 // Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
 // Har dars sahifasiga /darslar/mq.js ulanadi: mashqning 3–5-pog'onasi va testning hamma savoli misollar bazasidagi qoliplardan
@@ -3720,7 +4059,7 @@ A['mq.savol'] = (u, b) => {
   for (const [i, t] of Q.yomon) if (t0 - t > 600e3) Q.yomon.delete(i); // ishlamay qolgan qolip 10 daqiqa chetda turadi
   let ishlar = Q.lv.map((l, i) => [l, i]).filter(([, i]) => !Q.yomon.has(i));
   // (30.11) Xarita bo'yicha: ruxsat etilgan qoliplar (H; shartlisi — bola shu ko'nikmani egallagani pasportda ko'rinsa).
-  const kx = KX.d[dars] && KX.d[dars][3].length === Q.n ? KX.d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
+  const kx = kxOl().d[dars] && kxOl().d[dars][3].length === Q.n ? kxOl().d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
   const eg = kx && bola && kx[3].includes('S') ? kxPasport(bola).H : null;
   const rux = i => !!kx && (kx[3][i] === 'H' || (kx[3][i] === 'S' && !!eg && eg.get(kx[2][i]) === 'egallagan'));
   const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x));
@@ -3759,8 +4098,8 @@ A['mq.javob'] = (u, b) => {
     ur = rows.length + 1;
     if (ur <= 9) {
       const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && KX.s[t.ki] ? KX.s[t.ki][0] : null, t.m ? 1 : 0);
-      HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
+        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0);
+      SANOQ.HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
     }
   }
   if (ok) return { ok: true, r: t.c };
@@ -3786,6 +4125,21 @@ A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan be
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };
+
+module.exports = { MQ_DIR, MQ_TEST, mqBor, mqYukla };
+};
+__yx.f["19-konikma-pasport-reja"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 19-konikma-pasport-reja. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { all } = require('./01-baza-sxema');
+const { today } = require('./09-ota-ona-sozlama');
+const { kunOldin, olovOf } = require('./11-telegram-bot');
+const { yolBirlash, yolHisob, yolMavzu, yolObj, yolProg } = require('./16-oquv-yoli');
+const { dvDalil } = require('./17-javoblar-daftari');
+const { MQ_TEST } = require('./18-mashq-test');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const kxXato = (...a) => require('./20-xato-katalogi').kxXato(...a);
 // ---------------- KO'NIKMALAR XARITASI, DARS TESTI QOIDALARI, BILIM PASPORTI (30.11.2026; MASTER_PLAN.md 8 va 10-bo'lim).
 // Xarita (v6) faqat o'qiladi; `python3 -I tekshiruv/kx-yoz.py` bilan yoziladi. KX.s: [kod, nom, yo'nalish, ilk sinf, majburiy oldingi ko'nikmalar,
 // o'rgatadigan darslar, ota]. KX.d[dars]: [nom, sinf, har qolipning ko'nikmasi, holati (H ruxsat etilgan, S shartli, C chiqarilgan,
@@ -3900,6 +4254,18 @@ const kxReja = (sid, grade) => {
   if (M) { const yangi = M.main.find(t => !(p.st[t.id] && (p.st[t.id].dars || p.st[t.id].known))); if (yangi) qosh({ tur: 'yangi', qadam: 'dars', darslar: [{ dars: yangi.id, nom: yangi.n }], dalil: null }); }
   return out;
 };
+
+module.exports = { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KP_QATOR, KX, KX_NOM, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxQisqa, kxReja, kxSha, kxTavsiya, kxTur };
+};
+__yx.f["20-xato-katalogi"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 20-xato-katalogi. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, now, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { KP_QATOR, KX, KX_NOM, kxSha } = require('./19-konikma-pasport-reja');
 // XATO TURLARI KATALOGI VA DIAGNOSTIKA (Siroj tasdiqladi 01.12.2026 06:54). Katalog: umumiy tur → aniq matematik xato; «X-Z0» — sababi noma'lum.
 // Kengayadi: yangi kod qo'shiladi, mavjud kod o'zgarmaydi va o'chirilmaydi. XK.t: [kod, nom, umumiy tur kodi (umumiy turning o'zida null)].
 // BOG'LANISH — qolipning bitta xato javobi (dars, qolip raqami 1…40, xato javob raqami) qaysi xato turini ko'rsatadi. Uch holat ALOHIDA saqlanadi:
@@ -3951,6 +4317,17 @@ const kxXato = sid => {
     holat: g.q.size >= min ? 'ehtimoliy_qiyinchilik' : 'kuzatuvda' }; }).sort((a, b) => b.misollar - a.misollar || (a.kod < b.kod ? -1 : 1));
   return { chegara: min, turlar, qiyinchilik: turlar.filter(t => t.holat === 'ehtimoliy_qiyinchilik').map(t => ({ kod: t.kod, nom: t.nom, misollar: t.misollar })), javoblar: son, eslatma: 'Bu ehtimoliy qiyinchilik, tashxis emas.' };
 };
+
+module.exports = { XK, kxXato };
+};
+__yx.f["21-konspekt"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 21-konspekt. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { KX } = require('./19-konikma-pasport-reja');
 // KONSPEKTLAR UCHUN KONTENT MAYDONLARI (01.12.2026; Siroj qarori 30.11: tahrirlanadigan, ko'p tilli, PDF ga mos). FAQAT MEXANIZM: mazmunni Siroj jamoasi
 // tayyorlaydi, bu yerda hech qanday matn yo'q. Har dars uchun ikki tur: o'quvchi konspekti (varaqlar soni mavzuga qarab, varaq-1 … varaq-20) va
 // o'qituvchi konspekti (standartning 5-bandi: maqsad, metodika, vizual tushuntirish, savollar, ehtimoliy xatolar, individual yondashuv, baholash, javoblar).
@@ -3981,6 +4358,18 @@ A['konspekt.tasdiq'] = (u, b) => { need(isTeam(u)); const { dars, tur, til } = k
   const r = run('UPDATE konspekt SET holat=? WHERE dars=? AND tur=? AND til=?', holat, dars, tur, til); return { ok: true, n: Number(r.changes) || 0, holat }; };
 A['konspekt.royxat'] = u => { need(isTeam(u)); return { rows: all("SELECT dars,tur,til,count(*) maydon,sum(holat='tasdiqlangan') tasdiqlangan,max(at) at FROM konspekt GROUP BY dars,tur,til ORDER BY dars,tur,til"), maydonlar: KS_BOLIM, asosiy_til: KS_ASOSIY }; };
 A['konspekt.tarix'] = (u, b) => { need(isTeam(u)); const { dars, tur, til } = ksKalit(b); return { rows: all('SELECT bolim,matn,v,at FROM konspekt_tarix WHERE dars=? AND tur=? AND til=? ORDER BY id DESC LIMIT 200', dars, tur, til) }; };
+};
+__yx.f["22-tarjima"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 22-tarjima. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, isTeam, need, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { KX } = require('./19-konikma-pasport-reja');
+const { XK } = require('./20-xato-katalogi');
 // KO'P TILLILIK UCHUN TARJIMA MEXANIZMI (01.12.2026, Siroj: «kelajakda ko'p tillilikni qo'shish uchun tayyorla; hozircha kontentni tarjima qilma»).
 // FAQAT MEXANIZM: bu yerda birorta tarjima matni yo'q. Asosiy til — o'zbekcha (uz); hamma asl matn o'z joyida, o'zgarmaydi.
 // Tuzilishi:
@@ -4092,6 +4481,23 @@ function yukla(sohalar){return api('til.get').then(function(r){T.til=r.til;T.aso
 function tanla(til,sohalar){return api('til.tanla',{til:til}).then(function(){return yukla(sohalar)})}
 window.yxTil={t:t,qolla:qolla,yukla:yukla,tanla:tanla,holat:function(){return T}}})();`;
 const TIL_TAG = crypto.createHash('sha256').update(TIL_JS).digest('hex').slice(0, 16);
+
+module.exports = { TIL_JS, TIL_TAG };
+};
+__yx.f["23-pasport-api-bolak"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 23-pasport-api-bolak. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const { all, one } = require('./01-baza-sxema');
+const { bad, isTeam, need, perms } = require('./02-yordamchi');
+const { BK_CERT_COLS, BK_RES_COLS, BK_ST_COLS, bkBelgi, bkVer } = require('./04-holat');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { studentInfo } = require('./09-ota-ona-sozlama');
+const { demoIds } = require('./14-tuman-namuna-kabinet');
+const { jvKora } = require('./17-javoblar-daftari');
+const { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KX, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxReja, kxTavsiya } = require('./19-konikma-pasport-reja');
+const { kxXato } = require('./20-xato-katalogi');
 // SINF BO'YICHA BILIM PASPORTI (o'qituvchi va direktor uchun; faqat hisob, ko'rinish yo'q). Alohida so'rov — kabinet ochilishini sekinlashtirmaydi.
 // Qaysi ko'nikmada nechta o'quvchi qiynalmoqda (ko'pidan boshlab) va har o'quvchining qisqa holati. Kam javobli bolada foiz ham, xulosa ham yo'q.
 A['pasport.sinf'] = (u, b) => {
@@ -4135,6 +4541,23 @@ A['bolak.res'] = (u, b) => { // bitta imtihonning natijalari (faqat CEO va jamoa
   if (!P.ceo && !P.kalit) for (const r of rows) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers;
   return { v: (bkVer().res[tid] || '0') + bkBelgi(u), rows };
 };
+
+module.exports = { MQ_JS, MQ_TAG, SRV_MT };
+};
+__yx.f["24-kabinet-api"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 24-kabinet-api. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, fixName, isTeam, need, phone9 } = require('./02-yordamchi');
+const { announced } = require('./03-imtihon-bali');
+const { A, nameKey } = require('./05-maktab-sinf-oquvchi');
+const { ensurePin, pinTarget } = require('./08-imtihon-pin-jamoa-tarix');
+const { bolaRaqamlari, checkPhone, kidsOfPhone, kirganOtalar, studentInfo, today } = require('./09-ota-ona-sozlama');
+const { mkNum, mkNumQ, olovOf, tgSend } = require('./11-telegram-bot');
+const { EX_NORM } = require('./16-oquv-yoli');
+const { jvQiyin } = require('./17-javoblar-daftari');
+const { kxQisqa } = require('./19-konikma-pasport-reja');
 // ---------------- Yangi ota-ona kabineti (/a/k/ota.html): har farzandning o'quv yo'lidagi holati va sinf rahbari olgan testlardagi natijasi. Faqat o'qish.
 // Boshqa bolalarning ismi va natijasi berilmaydi: faqat sinf o'rtachasi (nechta to'g'ri javob).
 A['ota.get'] = u => {
@@ -4390,6 +4813,19 @@ A['ex.answer'] = (u, b) => {
   return { choice: p.choice, correct: !!p.correct, answer: e.answer, explain: e.explain };
 };
 
+};
+__yx.f["25-kirish-sessiya"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 25-kirish-sessiya. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { all, now, one, run, runHk } = require('./01-baza-sxema');
+const { HttpErr } = require('./02-yordamchi');
+const { getSet, today } = require('./09-ota-ona-sozlama');
+const { tzChats } = require('./12-sozlama-zaxira');
+const { isDemoUser } = require('./14-tuman-namuna-kabinet');
 // ---------------------------------------------------------------- http
 // CEO KIRISHIDA IKKINCHI HIMOYA (29.11.2026, AUDIT Y4): PIN yoki parol to'g'ri bo'lsa ham, YANGI qurilmadan kirishda CEO'ning Telegramiga
 // 6 xonali kod yuboriladi (5 daqiqa, 5 urinish). Kod bilan kirilgan qurilma 30 kun "ishonchli" (cookie yxq, bazada faqat xeshi).
@@ -4496,6 +4932,22 @@ const CSP = CSP_OF("'none'"), CSP_FRAME = CSP_OF("'self'"); // CSP_FRAME: o'z sa
 const isLocal = req => /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.headers.host || ''));
 const isHttps = req => req.headers['x-forwarded-proto'] === 'https';
 
+
+module.exports = { CSP, CSP_FRAME, FONTS, LIVE, SEC, TFA, failBlocked, failBump, isHttps, liveOpen, liveSend, readBody, saytda, send, sesT, sessiyaBer, siteVersion, tfaH, tfaKerak, userOf };
+};
+__yx.f["26-pwa-ceo-korsatkich"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 26-pwa-ceo-korsatkich. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { all, one } = require('./01-baza-sxema');
+const { bad, isTeam, need, phone9 } = require('./02-yordamchi');
+const { announced } = require('./03-imtihon-bali');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { kidsOfPhone, studentInfo, today } = require('./09-ota-ona-sozlama');
+const { faolObunaSet } = require('./10-obuna');
+const { manbaOf, mkNum, mkNumQ, rxClass, rxSchool } = require('./11-telegram-bot');
+const { visibleThreads } = require('./13-sertifikat-xabar');
+const { demoIds } = require('./14-tuman-namuna-kabinet');
+const { LIVE, SEC, saytda } = require('./25-kirish-sessiya');
 // ---- Telefonga ilova sifatida o'rnatish (PWA) ----
 const ICONS = {
   '/icon-512.png': Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAMAAADDpiTIAAADAFBMVEXw1p/bqFrcoybcq1vGaw7m15m3YAfx16DOaw6fGALOiSvr1yTy3KqnahjHbg3Riy25ZgrGbhDbsWXh3cvs0Wr259mtVgjViyzdqFwziKkVapu2syiRmK/juJJMgZ20l2T6sb1EUHt4sca82eGxZVp/f3/pxHVSAACxsbHxB1hBfaG5pDGlrsPqwml/vz+0PgCdd0C/f7/MZmbxYn//f///v//mwH39+OwAAACxdgKlawGZYwGNWQHzOXLEiAXQlw0BW4m8ggTaoxX91zH8xxX3twr820nrqQv94094RwDyKmgHY5D85m70RXn999P+/v77yif3V4VoOAD16M7Mdwf46ej81RZUKADu2K776oz+4zP6uMf+9q/557HoyI3qmAnFaAP3Zo77x9L519fTplHXpirMlzHmqiXx1ZOCTAD4l7D2dpn3iKbNhyz+9ZHPmUsCU3zYtnD5prq2hy7nuXDqiAW2WwDX5ujtxnIHJmdcMgDQqWr+83D22G7//rOQt8cATHkBF1jxyU8vdpmsyNH0uSv82+JMiabZtFFzpLnst1JYk67bxJBom7LVuon2Un3sqU+50tmsein+/vbI2dv+/OvK2+L2TYH+/vnIeiT+/fH//wD+/fQka5L6rMLkzKb+5BX468kHIlv//3/89tbulynXtDP89te8lU3+8VL99dT+/e0AG2L+qlR9UQP/AAD/fwD25bdHHQDku4W6lBD468eqVQH89tU7GQCxi0ncyaa8kjDYtRH36cgATYEzfKLzHGODrcE6g6W9fj74fKHjrWj5vH1qdZjx2Kz79NF1qsKsusjMjUP2gZ767cZhLQD55LEAClEZcZlJWYV8AADyGVqPp7r/qgD45rcnOW2bcg2ZwdD/qqpVZo/dwk8ZMmp5hqa3ZwO/fwKqqlXbw3bU4tzz6cyLl7Hlm0bqyJX02JN/fwCPsry4WgTzJ1z/v7/67cj/VQD/f3/ryo/25Lb9+NE2R3lIe5m/v3/AXQDifAG2PAGrRgDLeBfInWPz2rAhGJjcAAABAHRSTlOgoBNfrBFgXR0Tnv/J51tYpdAa5BEfI+DJ//8E/wv///////8GAqEHA/////9WBFb/BAX/AgTR/gD+/v////7+///+/v7+/v7+/////v/9BP7///7+/////f7///7+/f79/////v7+/v7//////f79//7//v3+/f/+///9/v4D/////v///v///v/+/////v/+//5O/87//zH+jwFn///+/2b/As7+/4v//6+w/wP/AQIu//3/UQVw//////80//////8F//4F/xNP///+/43/Ff///wT//wNP////A//////LBAP//xX//w8PAv+J/wSuAwLLsw///wT9/wxGjv8lH5QIewAAnBpJREFUeNrt/QdgXNd1NoqO5N7i3tL/JH+/97137yuDc2Ywg8F0lAEwBRiUGbQBiEI0AiQhghBJsHeRYhHVY3XLKpZkOZZkS3KvcbdjOy5xiR07cRLHsdPz1trlnH3qnHNmAIISt2USRB2c9e21vvWttdf2NbxAV8dd13/8Lb/1FfXfHZ98xUte8pJXv/oNr3776/7iL/5CJkuiC97C9/3FG97wN3/z8n/7t3971atepX7hQ9d+/+s/e+SF+px8L0jTX//Qo4rd3/qKV7zkmmteOpOX8vl8aHx8fK6ysFAul+8oFos5cZXgHcWJcnlpoTI3N/Pql77h5S9/+dte9RUFBx/5rRciDF5YAOj48+uvf5Rb/sY/9l3zjsr4eCgUmpmZqyyByXMZP1kZsgYMK8MXfkqpVCwvrcy9/dX//vKX/+t/Z9/12o88ectVAGxK23d0/O3PuOnf7/MtVMZnZmDDVxbKxRy3Oth4drYXVhtb4tvCgvfOMjzg1yEQrnn1b3AYdPzWQ48+chUAm8r41/+AvnHTrff5ypUK7HrY88zyaHdidcfLAAXiFXLF8gLA4G00KFz/Wz+45SoANofxf0Ftf+N9ry2vVGZC+Zm5BWJ6tDyxp7WBU8IycQTiPxgOShNL73j16ykKOj7+0C1XAXA5jX89N/6t7y6Cz0eSt4S256Y32j2VisLqjMVi8Xg82dwcZqu5uTkJ74nDB/ATzAGBmCAoyE0sXfP6V76KguAHj1wFwOWx/p+Tv268+e+K5RtC+fz4ArO90e4ptDvYPBkORSQ5EAym0+ksrh5Yn/98zy5Y5N/ZdDoYDMhSKBQGQCAY+kyg0AvOwA++4JprXk9B8FuPXgXABhu/g+38B4vLlVA+NPd4kfJ6veUTYHi0O5odjS5Ymq3JSeVNCgr8JMAFfB6AQYqEm8EvUKdg8AX+XPG/veTar1BHcMtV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', 'base64'),
@@ -4733,6 +5185,36 @@ A['user.card'] = (u, b) => {
   return { id: x.id, role: x.role, rol: RL[x.role] || '', name: x.role === 'ceo' ? (x.name || 'CEO') : x.name, phone: phone9(x.phone), avatar: String(x.avatar || '').startsWith('data:') ? x.avatar : '', last: x.last_login || '', ...saytda(x), since: x.created_at || '', active: x.active, school, cls, kids, th };
 };
 
+
+module.exports = { pwa };
+};
+__yx.f["27-http-server"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 27-http-server. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { DatabaseSync } = require('node:sqlite');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { SANOQ, log, now, one, run, stateVer } = require('./01-baza-sxema');
+const { HttpErr, KUZ_MSG, KUZ_READ, PIN_KEY, bad, can, ceoRow, isKuz, isTeam, need, passHash, passOk, passWeak, phone9, pinH, pinH1 } = require('./02-yordamchi');
+const { state } = require('./04-holat');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { dmOchiq, mediaPut } = require('./06-misollar-bazasi');
+const { TK_ACTS } = require('./07-tekshiruvchi');
+const { getSet, kidsOfPhone, setSet, studentInfo } = require('./09-ota-ona-sozlama');
+const { obMajburiy, obunaBor } = require('./10-obuna');
+const { tgSend } = require('./11-telegram-bot');
+const { tzChats, zipEnc } = require('./12-sozlama-zaxira');
+const { verifyCert } = require('./13-sertifikat-xabar');
+const { DEMO_BLOCK, DEMO_ROLES, demoIds } = require('./14-tuman-namuna-kabinet');
+const { JV_JS, JV_TAG } = require('./17-javoblar-daftari');
+const { MQ_DIR, mqBor, mqYukla } = require('./18-mashq-test');
+const { TIL_JS, TIL_TAG } = require('./22-tarjima');
+const { MQ_JS, MQ_TAG, SRV_MT } = require('./23-pasport-api-bolak');
+const { CSP, CSP_FRAME, FONTS, SEC, TFA, failBlocked, failBump, isHttps, liveOpen, liveSend, readBody, send, sesT, sessiyaBer, siteVersion, tfaH, tfaKerak, userOf } = require('./25-kirish-sessiya');
+const { pwa } = require('./26-pwa-ceo-korsatkich');
 // ---- GOOGLE QOIDASI (19.11.2026, Siroj: "bunaqa kamchiliklarga boshqa yo'l qo'yma").
 // Asosiy sayt: Google bosh sahifani ochib ko'ra olishi SHART. Bosh sahifa ochilganda /api/ver va /api/state chaqiriladi —
 // ular robots.txt da yopiq bo'lsa, Google sahifani "Server bilan aloqa yo'q" xatosi bilan ko'radi va Search Console
@@ -4923,8 +5405,8 @@ const server = http.createServer(async (req, res) => {
       if (u._demo && (DEMO_BLOCK.has(act) || (isTeam(u) && !KUZ_READ.has(act)))) return send(res, 403, { error: 'Namuna kabinet: bu amal bu yerda bloklangan (faqat ko‘rish uchun)' });
       let b; try { b = JSON.parse(await readBody(req) || '{}'); } catch { bad('Noto‘g‘ri so‘rov'); }
       if (!b || typeof b !== 'object' || Array.isArray(b)) b = {};
-      const w0 = WRITES, out = (await fn(u, b, req)) || {};
-      if (WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
+      const w0 = SANOQ.WRITES, out = (await fn(u, b, req)) || {};
+      if (SANOQ.WRITES !== w0 && !req.headers['x-yx-bg']) liveSend(u._real || u.id, sesT(req)); // amal nimadir o'zgartirdi → shu odamning boshqa qurilmalari yangilanadi (fon so'rovlari hisobga kirmaydi)
       return send(res, 200, out);
     }
     if (url.pathname === '/darslar/mq.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === MQ_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(MQ_JS); } // mashq va test serverdan (dars sahifasiga ulanadi)
@@ -4989,6 +5471,23 @@ const server = http.createServer(async (req, res) => {
     console.error(e); send(res, 500, { error: 'Serverda xatolik. Qaytadan urinib ko‘ring.' });
   }
 });
+
+module.exports = { server };
+};
+__yx.f["28-migratsiyalar"] = function (module, exports, require, __dirname, __filename) {
+'use strict';
+// MODUL: 28-migratsiyalar. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const fs = require('node:fs');
+const path = require('node:path');
+const { BACKUPS, DATA, PORT, db } = require('./00-bosh');
+const { all, chg, log, migrate, now, one, run, tx } = require('./01-baza-sxema');
+const { PERMS, clsName, fixName, gradeOf, phone9, pinH, pinOchiq } = require('./02-yordamchi');
+const { nameKey } = require('./05-maktab-sinf-oquvchi');
+const { getSet, kidsOfPhone, misolTozalash, setSet } = require('./09-ota-ona-sozlama');
+const { botManba } = require('./11-telegram-bot');
+const { bogOrnat } = require('./12-sozlama-zaxira');
+const { assignCerts } = require('./13-sertifikat-xabar');
+const { server } = require('./27-http-server');
 setInterval(() => { try { run('DELETE FROM sessions WHERE expires<?', now()); } catch {} }, 36e5);
 // e'lon qilingan maktablar uchun sertifikatlar (eski holatda faqat yakunlanganda berilardi)
 try { for (const a of all('SELECT test_id,school_id FROM announcements WHERE school_id>0')) assignCerts(a.test_id, a.school_id); } catch (e) { console.error('Sertifikat berishda xato:', e.message); }
@@ -5207,4 +5706,21 @@ migrate('2026-11-28-01-botdan-ulangan-manba', () => {
   return { tekshirildi: ids.size, platformaga: n, ismlar: ism };
 });
 
+// Avtomatik sinov uchun namuna (faqat YX_MIG_SINOV=1 bilan): ruxsat kutadigan migratsiya mexanizmini tekshirish (tekshiruv/baza.js)
+if (process.env.YX_MIG_SINOV === '1') migrate('0000-00-00-sinov-ruxsat', () => { setSet('mig_sinov', now()); return { sinov: 1 }; }, { ruxsat: true, izoh: 'Avtomatik sinov uchun namuna' });
+// Bog'lanish qoidalari hamma jadval yaratilgandan keyin qo'yiladi (yoki o'chirilgan bo'lsa olib tashlanadi)
+try { const n = bogOrnat(); if (n) console.log('Bog‘lanish qoidalari bazada: ' + n + ' ta bog‘lanish'); } catch (e) { console.error('Bog‘lanish qoidalari qo‘yilmadi:', e.message); }
+
 server.listen(PORT, '127.0.0.1', () => console.log('Yosh Xorazmiylar: http://127.0.0.1:' + PORT));
+};
+// Modullarni ulash: './NN-nom' — shu fayl ichidagi modul; qolgani (node:...) — Node.js ning o'zi.
+(() => {
+  const asl = require;
+  const ol = n => {
+    if (!n.startsWith('./')) return asl(n);
+    const k = n.slice(2).replace(/\.js$/, ''); let m = __yx.m[k];
+    if (!m) { if (!__yx.f[k]) throw new Error('modul topilmadi: ' + n); m = __yx.m[k] = { exports: {} }; __yx.f[k](m, m.exports, ol, __dirname, __filename); }
+    return m.exports;
+  };
+  for (const k of Object.keys(__yx.f)) ol('./' + k);
+})();

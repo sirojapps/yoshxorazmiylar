@@ -1,3 +1,16 @@
+'use strict';
+// MODUL: 23-pasport-api-bolak. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const { all, one } = require('./01-baza-sxema');
+const { bad, isTeam, need, perms } = require('./02-yordamchi');
+const { BK_CERT_COLS, BK_RES_COLS, BK_ST_COLS, bkBelgi, bkVer } = require('./04-holat');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { studentInfo } = require('./09-ota-ona-sozlama');
+const { demoIds } = require('./14-tuman-namuna-kabinet');
+const { jvKora } = require('./17-javoblar-daftari');
+const { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KX, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxReja, kxTavsiya } = require('./19-konikma-pasport-reja');
+const { kxXato } = require('./20-xato-katalogi');
 // SINF BO'YICHA BILIM PASPORTI (o'qituvchi va direktor uchun; faqat hisob, ko'rinish yo'q). Alohida so'rov — kabinet ochilishini sekinlashtirmaydi.
 // Qaysi ko'nikmada nechta o'quvchi qiynalmoqda (ko'pidan boshlab) va har o'quvchining qisqa holati. Kam javobli bolada foiz ham, xulosa ham yo'q.
 A['pasport.sinf'] = (u, b) => {
@@ -41,3 +54,5 @@ A['bolak.res'] = (u, b) => { // bitta imtihonning natijalari (faqat CEO va jamoa
   if (!P.ceo && !P.kalit) for (const r of rows) r.answers = r.answers ? r.answers.replace(/[A-E]/g, '•') : r.answers;
   return { v: (bkVer().res[tid] || '0') + bkBelgi(u), rows };
 };
+
+module.exports = { MQ_JS, MQ_TAG, SRV_MT };

@@ -1,3 +1,14 @@
+'use strict';
+// MODUL: 19-konikma-pasport-reja. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const { all } = require('./01-baza-sxema');
+const { today } = require('./09-ota-ona-sozlama');
+const { kunOldin, olovOf } = require('./11-telegram-bot');
+const { yolBirlash, yolHisob, yolMavzu, yolObj, yolProg } = require('./16-oquv-yoli');
+const { dvDalil } = require('./17-javoblar-daftari');
+const { MQ_TEST } = require('./18-mashq-test');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const kxXato = (...a) => require('./20-xato-katalogi').kxXato(...a);
 // ---------------- KO'NIKMALAR XARITASI, DARS TESTI QOIDALARI, BILIM PASPORTI (30.11.2026; MASTER_PLAN.md 8 va 10-bo'lim).
 // Xarita (v6) faqat o'qiladi; `python3 -I tekshiruv/kx-yoz.py` bilan yoziladi. KX.s: [kod, nom, yo'nalish, ilk sinf, majburiy oldingi ko'nikmalar,
 // o'rgatadigan darslar, ota]. KX.d[dars]: [nom, sinf, har qolipning ko'nikmasi, holati (H ruxsat etilgan, S shartli, C chiqarilgan,
@@ -112,3 +123,5 @@ const kxReja = (sid, grade) => {
   if (M) { const yangi = M.main.find(t => !(p.st[t.id] && (p.st[t.id].dars || p.st[t.id].known))); if (yangi) qosh({ tur: 'yangi', qadam: 'dars', darslar: [{ dars: yangi.id, nom: yangi.n }], dalil: null }); }
   return out;
 };
+
+module.exports = { KP_KUN, KP_MIN, KP_N, KP_OK, KP_PAST, KP_QATOR, KX, KX_NOM, REJA_MAX, kxDars, kxHolat, kxNatija, kxPasport, kxQisqa, kxReja, kxSha, kxTavsiya, kxTur };

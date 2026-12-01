@@ -1,3 +1,18 @@
+'use strict';
+// MODUL: 18-mashq-test. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { DATA, PUBLIC, db } = require('./00-bosh');
+const { SANOQ, all, now } = require('./01-baza-sxema');
+const { HttpErr, bad, str } = require('./02-yordamchi');
+const { A } = require('./05-maktab-sinf-oquvchi');
+const { yolKids } = require('./16-oquv-yoli');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const kxPasport = (...a) => require('./19-konikma-pasport-reja').kxPasport(...a);
+const kxTur = (...a) => require('./19-konikma-pasport-reja').kxTur(...a);
+const kxOl = () => require('./19-konikma-pasport-reja').KX; // ko'nikmalar xaritasi keyingi modulda: kerak paytda olinadi
 // ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
 // Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
 // Har dars sahifasiga /darslar/mq.js ulanadi: mashqning 3–5-pog'onasi va testning hamma savoli misollar bazasidagi qoliplardan
@@ -89,7 +104,7 @@ A['mq.savol'] = (u, b) => {
   for (const [i, t] of Q.yomon) if (t0 - t > 600e3) Q.yomon.delete(i); // ishlamay qolgan qolip 10 daqiqa chetda turadi
   let ishlar = Q.lv.map((l, i) => [l, i]).filter(([, i]) => !Q.yomon.has(i));
   // (30.11) Xarita bo'yicha: ruxsat etilgan qoliplar (H; shartlisi — bola shu ko'nikmani egallagani pasportda ko'rinsa).
-  const kx = KX.d[dars] && KX.d[dars][3].length === Q.n ? KX.d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
+  const kx = kxOl().d[dars] && kxOl().d[dars][3].length === Q.n ? kxOl().d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
   const eg = kx && bola && kx[3].includes('S') ? kxPasport(bola).H : null;
   const rux = i => !!kx && (kx[3][i] === 'H' || (kx[3][i] === 'S' && !!eg && eg.get(kx[2][i]) === 'egallagan'));
   const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x));
@@ -128,8 +143,8 @@ A['mq.javob'] = (u, b) => {
     ur = rows.length + 1;
     if (ur <= 9) {
       const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && KX.s[t.ki] ? KX.s[t.ki][0] : null, t.m ? 1 : 0);
-      HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
+        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0);
+      SANOQ.HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
     }
   }
   if (ok) return { ok: true, r: t.c };
@@ -155,3 +170,5 @@ A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan be
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };
+
+module.exports = { MQ_DIR, MQ_TEST, mqBor, mqYukla };

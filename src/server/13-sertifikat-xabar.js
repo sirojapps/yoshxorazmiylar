@@ -1,3 +1,15 @@
+'use strict';
+// MODUL: 13-sertifikat-xabar. Boshqa modullardan olinadiganlari quyida, beradiganlari fayl oxirida (module.exports).
+const { db } = require('./00-bosh');
+const { all, log, now, one, run, tx } = require('./01-baza-sxema');
+const { bad, can, isTeam, need, perms, phone9, schoolOfClass } = require('./02-yordamchi');
+const { sardorIds } = require('./03-imtihon-bali');
+const { giftedIds } = require('./04-holat');
+const { A, inList } = require('./05-maktab-sinf-oquvchi');
+const { bolaRaqamlari, ceoId, directorsOf, kidInSchool, kidsOfPhone, otalarRaqamda, rahbarsOf, rahbarsOfSchool, studentInfo } = require('./09-ota-ona-sozlama');
+const { mkNum } = require('./11-telegram-bot');
+// Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
+const demoIds = (...a) => require('./14-tuman-namuna-kabinet').demoIds(...a);
 // ---------------------------------------------------------------- certificates
 // BERILGAN SERTIFIKATLAR DAFTARI (cert_log). Qoidalar:
 //  1) Bir marta berilgan sertifikat daftardan HECH QACHON o'chmaydi — maktab, sinf, bola, sinov o'chirilsa ham, savat tozalansa ham.
@@ -168,3 +180,5 @@ function recipients(t, fromId) {
   if (t.kind === 'dotalar') ids = otalarRaqamda(t.class_id ? bolaRaqamlari(t.class_id) : bolaRaqamlari(0, t.school_id)).filter(x => kidInSchool(x, t.school_id, t.class_id)).map(x => x.id);
   return [...new Set(ids)].filter(id => id !== fromId);
 }
+
+module.exports = { PRIVATE_KINDS, assignCerts, logCert, recipients, threadAccess, threadTitle, verifyCert, visibleThreads };
