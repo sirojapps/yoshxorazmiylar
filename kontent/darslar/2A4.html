@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+
+<title>Juft va toq sonlar</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap">
+<style>
+/* Bitta ekran: tepada Ustoz, o‘rtada doska (likopchalar + yozuv), pastda Ustoz gapi va boshqaruv. Hamma harakat ovoz vaqtiga bog‘langan. */
+:root{--bg:#e9f1fd;--card:#fff;--ink:#0f2350;--sub:#5a6d92;--line:#d9e5f6;--blue:#1d4ed8;--blue2:#e6effd;--or:#b45309;--or2:#fff1d6;--gold:#f5b301;--gold2:#fff6d8;--ok:#11834a;--ok2:#dff5e7;--f:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.35 var(--f);padding:10px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#app{max-width:620px;height:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.hd{display:flex;align-items:center;gap:10px;flex:none}
+.hd img{width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--gold2);border:2px solid var(--gold)}
+.hd.talk img{animation:tk 1.1s ease-in-out infinite}
+@keyframes tk{50%{box-shadow:0 0 0 6px #f5b30140}}
+.hd div{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.hd b{font-weight:900}.hd span{font-size:13px;font-weight:800;color:var(--sub)}
+#slow{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:800;font-size:14px;color:var(--blue);min-height:44px}
+#slow.act{background:var(--blue);color:#fff;border-color:var(--blue)}
+.bd{flex:1;min-height:0;background:var(--card);border-radius:24px;box-shadow:0 6px 20px #1b3f8a1a;padding:14px 12px 12px;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;position:relative;overflow:hidden}
+.hello{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;font-weight:900;color:var(--blue);text-align:center;opacity:0;transform:scale(.9);transition:.45s;pointer-events:none}
+.hello.on{opacity:1;transform:none}
+.sc{position:absolute;inset:14px 12px 12px;display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;opacity:0;transition:opacity .4s;pointer-events:none}.sc.vis{opacity:1}
+.pls{display:flex;justify-content:center;gap:1.2%;padding-top:32px}
+.pl{position:relative;width:19%;max-width:118px;display:flex;flex-direction:column;align-items:center;border-radius:16px;padding:4px 2px 2px;opacity:0;transform:translateY(18px) scale(.8);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1),box-shadow .25s,background .25s}
+.pl.in{opacity:1;transform:none}
+.pl.pulse{transform:scale(1.13)}
+.pl.hi{box-shadow:0 0 0 3px var(--gold);background:var(--gold2)}
+.pl img{width:100%;height:auto;display:block}
+.pl .tp{position:absolute;top:-28px;left:50%;height:26px;min-width:30px;display:grid}
+.pl .tp i{grid-area:1/1;font-style:normal;font-weight:900;font-size:16px;line-height:26px;border-radius:13px;padding:0 9px;color:#fff;transform:translateX(-50%) scale(0);transition:.3s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+.pl .tp .ix{background:var(--or)}.pl .tp .cu{background:var(--ok);font-size:18px}
+.pl .tp i.on{transform:translateX(-50%) scale(1)}
+.pl .bt{height:30px;display:grid;place-items:center;font-weight:900}
+.pl .bt>*{grid-area:1/1;opacity:0;transform:translateY(-6px);transition:.25s}
+.pl .bt .cn{font-size:16px;color:var(--ink);display:flex;gap:7px;opacity:1;transform:none}
+.pl .bt .cn u{text-decoration:none;opacity:0;transition:.2s}.pl .bt .cn u.on{opacity:1}
+.pl .bt .tw{font-size:26px;color:var(--blue)}
+.pl .bt .on{opacity:1;transform:none}
+.mt{display:flex;flex-direction:column;align-items:center;gap:2px}
+.rw{position:relative;width:100%;display:grid;place-items:center}
+.rw>*{grid-area:1/1;opacity:0;transition:opacity .3s,transform .3s,color .3s;transform:translateY(6px)}
+.rw>.on{opacity:1;transform:none}
+.r1{height:48px;font-weight:900}
+.ones{font-size:clamp(13px,3.9vw,20px);color:var(--ink);white-space:nowrap;letter-spacing:-.02em}
+.ones u,.sum u{text-decoration:none;opacity:0;transition:.2s}.ones u.on,.sum u.on{opacity:1}
+.ones.dim{color:#a9b6cf}
+.sum{font-size:clamp(26px,7.6vw,36px);color:var(--blue);white-space:nowrap;border-bottom:3px solid transparent;padding:0 6px}
+.sum.ul{border-color:var(--gold)}
+.r2{height:112px;align-items:start!important}
+.qq{font-size:84px;font-weight:900;color:var(--or);line-height:1}
+.wd{font-size:clamp(30px,9.5vw,44px);font-weight:900;color:var(--blue);background:linear-gradient(transparent 62%,var(--gold2) 62%);padding:0 8px}
+.mul{display:flex;align-items:flex-start;gap:clamp(4px,2vw,14px);font-size:clamp(44px,15vw,72px);font-weight:900;line-height:1;opacity:1!important;transform:none!important}
+.mul .c{position:relative;display:none;border-radius:14px;padding:2px 8px;transition:background .25s,box-shadow .25s}
+.mul .c.on{display:block;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3);opacity:0}}
+.mul .a{color:var(--blue)}.mul .m{color:var(--or)}.mul .dot{color:var(--ink)}.mul .eq{color:var(--ok);white-space:nowrap}
+.mul .c.hi{background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.mul .dot.pu{animation:pu .7s ease-in-out infinite}
+@keyframes pu{50%{transform:scale(1.7);color:var(--or)}}
+.mul small{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);font-size:16px;font-weight:900;white-space:nowrap;opacity:0;transition:.3s;border-radius:10px;padding:3px 9px}
+.mul small.on{opacity:1}
+.mul .a small{color:var(--blue);background:var(--blue2)}.mul .m small{color:var(--or);background:var(--or2)}.mul .dot small{color:var(--ink);background:var(--gold2)}
+.r3{height:34px}
+
+.tg{font-size:17px;font-weight:900;color:var(--or);background:var(--or2);border-radius:12px;padding:3px 12px}
+.r4{height:38px;font-size:clamp(19px,5.6vw,26px);font-weight:900;color:var(--ink)}
+.rd u{text-decoration:none;opacity:0;transition:.25s}.rd u.on{opacity:1}
+.fin{color:var(--ok)}
+.sb{flex:none;min-height:86px;background:var(--gold2);border:1px solid #f1dc9a;border-radius:18px;padding:10px 14px;font-weight:800;font-size:16px;display:grid;place-items:center;text-align:center}
+.ct{flex:none;display:flex;align-items:center;gap:10px}
+.ct button:not(#tz):not(#jb):not(#mb){flex:none;width:52px;height:52px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.ct button.g{background:var(--card);color:var(--blue);border:1px solid var(--line)}
+.ct svg,#st svg{width:24px;height:24px;fill:currentColor}
+.ct .g svg{fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.br{flex:1;height:12px;border-radius:6px;background:#d3dff2;overflow:hidden;cursor:pointer}
+.br i{display:block;height:100%;width:0;background:var(--blue);border-radius:6px}
+#st{position:fixed;inset:0;background:#e9f1fdf2;display:grid;place-items:center;z-index:5}
+#st button{background:var(--blue);color:#fff;font-weight:900;font-size:22px;border-radius:22px;padding:18px 30px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 28px #1d4ed855}
+.mul .qm{color:var(--or)}
+.sc#s10 .mul{gap:clamp(30px,12vw,60px)}.sc#s10 .mul small{font-size:13px}
+.sc.wide .mul{font-size:clamp(34px,11.5vw,60px)}
+.opts{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:center;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
+.opts.on{opacity:1;transform:none;pointer-events:auto}
+.opts button{flex:1;max-width:120px;min-height:58px;border-radius:18px;background:var(--blue2);color:var(--blue);font-weight:900;font-size:26px;border:2px solid var(--blue);box-shadow:0 4px 0 #1d4ed833}
+.opts.on button{animation:op 1.6s ease-in-out infinite}
+@keyframes op{50%{transform:translateY(-3px)}}
+.opts button.no{background:var(--or2);color:var(--or);border-color:var(--or);animation:silk .35s}
+@keyframes silk{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.qo button.no{animation:silk .35s}.qo button:disabled:not(.ok){opacity:1}
+.opts button.ok{background:var(--ok);color:#fff;border-color:var(--ok);animation:none}
+.sb.ask{background:var(--blue2);border-color:#bcd2f7}
+#tz{flex:1;width:auto;height:52px;border-radius:26px;background:var(--ok);color:#fff;font-weight:900;font-size:18px;display:none}
+.ct.end #tz{display:none}.ct.end .br{display:none}.ct.end #pp{display:none!important}
+body.quiz .ct,body.quiz #slow,body.quiz #scs,body.quiz .hello{display:none}
+#qz{position:absolute;inset:14px 12px 12px;display:none;flex-direction:column;gap:10px}
+body.quiz #qz{display:flex}
+.qp{display:flex;gap:6px;flex:none}.qp i{flex:1;height:10px;border-radius:6px;background:#d3dff2}.qp i.y{background:var(--ok)}.qp i.n{background:var(--or)}.qp i.c{background:var(--blue)}
+.qv{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.qv .pls{padding-top:0;width:100%}.qv .pl{opacity:1;transform:none}
+.qm{font-size:clamp(34px,11vw,54px);font-weight:900;color:var(--blue);line-height:1.1;text-align:center}.qm b{color:var(--blue);background:var(--gold2);box-shadow:0 0 0 3px var(--gold);border-radius:12px;padding:0 10px}
+.qo{flex:none;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.qo button{flex:1 1 28%;min-height:58px;border-radius:18px;background:var(--blue2);color:var(--blue);font-weight:900;font-size:24px;border:2px solid var(--blue);padding:6px 10px}
+.qo.tx button{flex:1 1 100%;font-size:18px}
+.qo button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.qo button.no{background:var(--or2);color:var(--or);border-color:var(--or)}
+.qo button:disabled{cursor:default}
+.res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.res .big{font-size:64px;font-weight:900;color:var(--ok);line-height:1}.res .big small{font-size:22px;color:var(--sub);display:block;margin-top:6px}
+.res p{margin:0;font-weight:900;font-size:20px}
+.res .bs{display:flex;flex-direction:column;gap:10px;width:100%;max-width:300px}
+.res button{min-height:54px;border-radius:18px;font-weight:900;font-size:18px;background:var(--blue);color:#fff}.res button.g{background:var(--blue2);color:var(--blue)}
+#jb{display:none;flex:1;width:auto;height:52px;border-radius:26px;background:var(--gold);color:#3b2a00;font-weight:900;font-size:18px}
+.ct.end #jb{display:block}
+#bk{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-weight:800;font-size:14px;color:var(--blue);min-height:44px}
+body.quiz #bk,body.jad #bk{display:block}
+body.jad .ct,body.jad #slow,body.jad #scs,body.jad .hello{display:none}
+#jd{position:absolute;inset:12px 10px 10px;display:none;flex-direction:column;gap:8px}
+body.jad #jd{display:flex}
+.jt{flex:none;display:flex;gap:8px}
+.jt button{flex:1;min-height:46px;border-radius:14px;background:var(--blue2);color:var(--blue);font-weight:900;font-size:22px;border:2px solid transparent}
+.jt button.on{background:var(--blue);color:#fff}
+.jv{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.jg{display:grid;grid-template-columns:repeat(5,1fr);gap:22px 4px;width:100%;padding-top:22px;justify-items:center}
+.jg.few{display:flex;justify-content:center;gap:6px}
+.jg .pl{width:100%;max-width:92px;opacity:0;transform:translateY(12px) scale(.8);padding:2px}
+.jg.few .pl{width:19%}
+.jg .pl.in{opacity:1;transform:none}
+.jg .pl .tp{top:-22px;height:22px}.jg .pl .tp i{font-size:14px;line-height:22px;padding:0 7px}
+.js{font-weight:900;color:var(--blue);font-size:clamp(13px,4.1vw,24px);white-space:nowrap;min-height:1.3em}
+.je{font-weight:900;font-size:clamp(34px,11vw,54px);line-height:1.05;display:flex;gap:10px}
+.je .a{color:var(--blue)}.je .m{color:var(--or)}.je .r{color:var(--ok)}
+.jr{flex:none;display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.jr button{min-height:50px;border-radius:12px;background:var(--card);border:2px solid var(--line);color:var(--ink);font-weight:900;font-size:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;padding:2px}
+.jr button{white-space:nowrap;font-size:clamp(13px,4vw,16px)}.ct.end #tz,.ct.end #jb{font-size:clamp(13px,4vw,17px);white-space:nowrap;padding:0 8px}
+.jr button small{font-size:15px;color:var(--ok);min-height:16px}
+.jr button.sel{border-color:var(--gold);background:var(--gold2)}
+.jr button.dn{border-color:#bfe6cf;background:var(--ok2)}
+.jr button.dn.sel{border-color:var(--gold)}
+@media (max-height:640px){.jg{gap:18px 4px;padding-top:18px}.jg .pl{max-width:62px}.jt button{min-height:40px}.jr button{min-height:44px}}
+@media (max-height:640px){.r2{height:88px}.mul{font-size:clamp(40px,13vw,52px)}.qq{font-size:60px}.sb{min-height:66px;font-size:14px}.hello{font-size:24px}}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+
+.ob{display:flex;justify-content:center;align-items:flex-end;gap:16px;padding-top:26px;min-height:calc(var(--th,84px) + 26px)}
+.gp{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:14px;padding:2px 4px;transition:background .25s,box-shadow .25s}
+.gp.hi{background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.gi{display:flex;gap:4px;align-items:flex-end;justify-content:center}
+.it{position:relative;display:flex;justify-content:center;opacity:0;transform:translateY(14px) scale(.8);transition:opacity .35s,transform .45s cubic-bezier(.3,1.5,.5,1)}
+.it.in{opacity:1;transform:none}.it.pulse{transform:scale(1.15)}
+.it img{display:block;width:auto}.it.tn img{height:var(--th,84px)}.it.o1 img{height:var(--oh,84px)}.it.o1{min-width:var(--ow,22px)}
+.it i{position:absolute;top:-24px;left:50%;font-style:normal;font-weight:900;font-size:14px;line-height:22px;border-radius:11px;padding:0 7px;color:#fff;background:var(--ok);transform:translateX(-50%) scale(0);transition:.3s cubic-bezier(.3,1.6,.5,1);white-space:nowrap}
+.it i.on{transform:translateX(-50%) scale(1)}
+.lb{font-weight:900;font-size:15px;border-radius:10px;padding:2px 10px;white-space:nowrap;opacity:0;transition:.3s}.lb.on{opacity:1}
+.gp.t .lb{color:var(--blue);background:var(--blue2)}.gp.o .lb{color:var(--or);background:var(--or2)}
+.yoq{display:none;width:64px;height:var(--th,84px);border:3px dashed #c5d2e8;border-radius:14px;place-items:center;font-weight:900;color:#9aa6bd;font-size:15px}.yoq.on{display:grid}
+.xt{display:flex;justify-content:center;gap:8px;opacity:0;transition:.3s;transform:translateY(6px)}.xt.on{opacity:1;transform:none}
+.xc{width:96px;border-radius:16px;border:3px solid var(--line);padding:4px 0 6px;text-align:center;transition:background .25s,border-color .25s}
+.xc.hi{background:var(--gold2);border-color:var(--gold)}
+.xc small{display:block;font-weight:900;font-size:14px}.xc.t small{color:var(--blue)}.xc.o small{color:var(--or)}
+.xc b{display:grid;place-items:center;height:60px;font-size:58px;line-height:1;font-weight:900}.xc.t b{color:var(--blue)}.xc.o b{color:var(--or)}
+.xc b u{grid-area:1/1;text-decoration:none;opacity:0}.xc b u.on{opacity:1;animation:pop .4s cubic-bezier(.3,1.6,.5,1)}.xc b u.qm{color:#a9b6cf}
+.r4 .fin{font-size:clamp(24px,7.5vw,36px);white-space:nowrap;text-align:center}.r4 .fin.lg{font-size:clamp(17px,5.6vw,28px)}
+.r3x{height:30px}
+.two{display:flex;gap:8px;justify-content:center;align-items:stretch}
+.hf{flex:1;max-width:260px;border:3px solid var(--line);border-radius:18px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:0;transition:.35s;transform:scale(.9);--ow:12px}
+.hf.on{opacity:1;transform:none}
+.hf .nm{font-size:clamp(44px,14vw,64px);font-weight:900;line-height:1;display:flex}.hf .nm u{text-decoration:none;border-radius:10px;padding:0 3px;transition:.25s}.hf .nm .t{color:var(--blue)}.hf .nm .o{color:var(--or)}.hf .nm u.hi{background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.hf .ob{padding-top:0;gap:8px;min-height:0;flex-wrap:wrap}.hf .gp{padding:2px}
+.lo{display:flex;justify-content:center;align-items:flex-end;gap:10px;padding-top:26px;min-height:calc(var(--th,84px) + 30px);position:relative}
+.lo .ls{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;gap:var(--lg);transition:gap .6s,opacity .4s,transform .5s}.lo .ls.tie{--lg:0px}.lo .ls.gone{opacity:0;transform:translateX(-50%) scale(.6)}
+.lo .bn{display:none}.lo .bn.on{display:flex}
+.qv{--th:calc(var(--b)*.78);--oh:calc(var(--b)*.78)}.qv.egg{--th:calc(var(--b)*.5);--oh:calc(var(--b)*.34);--ow:24px}.qv.egg .gp.o .gi{max-width:90px}.qv .ob{padding-top:0;gap:10px}.qv .it{opacity:1;transform:none}
+.qt{font-size:clamp(24px,7.5vw,34px);font-weight:900;text-align:center;line-height:1.2}.qt .t{color:var(--blue)}.qt .o{color:var(--or)}
+.egg{--ow:28px}.egg .gp.o .gi{max-width:100px;flex-wrap:wrap}
+.bd{--b:clamp(56px,min(calc(30vh - 86px),23vw),150px);--th:var(--b);--oh:var(--b)}
+.egg{--th:calc(var(--b)*.62);--oh:calc(var(--b)*.4)}.hf{--th:calc(var(--b)*.55);--oh:calc(var(--b)*.55)}
+.lo .ls .it{min-width:14px}.lo .ls{--lg:10px}.yoq{width:48px}
+@media (max-height:640px){.xc b{height:48px;font-size:46px}}
+
+#mb{display:none;flex:1;width:auto;height:52px;border-radius:26px;background:var(--gold);color:#3b2a00;font-weight:900;font-size:18px}
+.ct.end #mb{display:block}.ct.end #tz,.ct.end #mb{font-size:clamp(13px,4vw,17px);white-space:nowrap;padding:0 8px}
+.lv{display:flex;gap:6px;flex:none;align-items:center}.lv i{flex:1;height:10px;border-radius:6px;background:#d3dff2;font-style:normal}.lv i.d{background:var(--ok)}.lv i.c{background:var(--gold)}
+.lv b{flex:none;font-size:13px;font-weight:900;color:var(--sub);white-space:nowrap}
+.st3{display:flex;gap:5px;justify-content:center;flex:none}.st3 i{width:12px;height:12px;border-radius:50%;background:#d3dff2}.st3 i.y{background:var(--ok)}
+.qo.pc{flex-direction:column}.qo.pc button{flex:none;width:100%;min-height:0;padding:8px 6px;--th:calc(var(--b)*.62);--oh:calc(var(--b)*.62)}
+.qo.pc .ob{padding-top:0;min-height:0;gap:12px;pointer-events:none}.qo.pc .it{opacity:1;transform:none}.qo.pc .lb,.qo.pc .it i{display:none}
+.qv .lb{display:none}.qv.sol .lb{display:block;opacity:1}
+.qn{font-size:clamp(44px,14vw,70px);font-weight:900;line-height:1;display:flex;gap:2px}.qn u{text-decoration:none;border-radius:12px;padding:0 6px;color:var(--ink)}.qv.sol .qn u.h,.qv.won .qn u.h{background:var(--gold2);box-shadow:0 0 0 3px var(--gold);color:var(--blue)}
+.qh{flex:none;text-align:center;font-weight:900;font-size:clamp(20px,6vw,30px);line-height:1.2;color:var(--ink);padding:6px 4px 0}.qh.sm{font-size:clamp(16px,4.6vw,22px)}
+.qh{display:flex;align-items:center;justify-content:center;gap:10px}.qh span{min-width:0}.qr{flex:none;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}.qr:active{transform:scale(.94)}
+body.quiz #sb:empty{visibility:hidden}
+.qv.sol~.qo.pc .lb{display:block;opacity:1;font-size:12px}
+
+.sg{flex:none;align-self:center;width:clamp(34px,10vw,70px);display:grid;place-items:center;font-size:clamp(40px,13vw,72px);font-weight:900;color:var(--ok);line-height:1}
+.sg>*{grid-area:1/1;opacity:0;transition:.3s;text-decoration:none}.sg>.on{opacity:1}.sg .qm{color:#a9b6cf}.sg b.hi{transform:scale(1.3);color:var(--or)}
+.sc.cmp .hf{padding:8px 2px}.sc.cmp .two{gap:2px}.hf .nm{transition:.3s;border-radius:12px}.hf .nm.big{transform:scale(1.18);background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.sc.cmp .lb{font-size:clamp(10px,3vw,14px);white-space:nowrap}
+.qc{display:flex;align-items:flex-start;justify-content:center;gap:12px}.qc .cn{display:flex;flex-direction:column;align-items:center;gap:8px}
+.qc b{font-size:clamp(44px,14vw,70px);font-weight:900;line-height:1.1;color:var(--ink)}.qc b.sgn{color:var(--ok)}.qc.gp3{align-items:center}
+.qc .bx{flex:none;width:clamp(50px,15vw,74px);height:clamp(50px,15vw,74px);border-radius:14px;border:3px dashed var(--gold);display:grid;place-items:center;font-size:clamp(30px,9vw,46px);font-weight:900;color:#a9b6cf;font-style:normal;background:var(--gold2)}
+.qc .bx.ok{color:var(--ok);border-style:solid;border-color:var(--ok);background:#fff}
+.qc .ob{display:none}.qc.pic .ob,.qv.sol .qc .ob{display:flex}.qc .ob{--th:calc(var(--b)*.5);--oh:calc(var(--b)*.5);gap:6px;flex-wrap:wrap;justify-content:center;max-width:44vw}
+
+.sc.cmp .hf{flex:1 1 0;min-width:0;max-width:300px}.sc.cmp .hf .ob{flex-direction:column;align-items:center;gap:6px}
+.sc.cmp .gi,.qc .gi{flex-wrap:wrap;justify-content:center;row-gap:4px}
+.qc .cn{flex:1 1 0;min-width:0}.qc .ob{flex-direction:column;align-items:center;max-width:none}.qc{width:100%}.qc.gp3{width:auto}
+
+.sc.cmp .hf{--th:calc(var(--b)*.6);--oh:calc(var(--b)*.48);--ow:10px}.sc.cmp .gi{gap:2px}
+.sc.cmp:has(.opts){padding-bottom:76px}.sc.cmp:has(.opts) .mt{min-height:0}
+.sc.cmp .mt{gap:8px}.sc.cmp .r3x{height:auto;min-height:0}.sc.cmp .tg{position:static;font-size:clamp(12px,3.7vw,17px);line-height:1.25;text-align:center;white-space:normal;max-width:100%}
+.qc .ob{--th:calc(var(--b)*.44);--oh:calc(var(--b)*.4)}
+
+.nl{display:flex;justify-content:center;gap:clamp(4px,1.6vw,12px);padding-top:26px}
+.nc{position:relative;flex:1 1 0;min-width:0;max-width:96px;aspect-ratio:1/1.05;border-radius:16px;border:3px solid var(--line);display:grid;place-items:center;font-weight:900;font-size:clamp(22px,7.5vw,44px);color:var(--ink);background:#fff;opacity:0;transform:translateY(10px);transition:.3s}
+.nc.in{opacity:1;transform:none}.nc u{grid-area:1/1;text-decoration:none;transition:.25s}.nc .dg{opacity:0}.nc.sh .dg{opacity:1}.nc.sh .qm{opacity:0}.nc .qm{color:#a9b6cf}
+.nc.hi{border-color:var(--gold);background:var(--gold2)}.nc.me{background:var(--blue);border-color:var(--blue);color:#fff}.nc.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.nc .tp{position:absolute;left:50%;top:-24px;transform:translateX(-50%);font-size:clamp(11px,3.3vw,15px);font-weight:900;font-style:normal;white-space:nowrap;color:var(--ok);opacity:0;transition:.3s}.nc .tp.on{opacity:1}
+.chs{display:flex;justify-content:center;gap:28px;min-height:34px}.chs b{font-size:clamp(18px,5.5vw,26px);font-weight:900;border-radius:12px;padding:2px 14px;opacity:0;transition:.3s}.chs b.on{opacity:1}.chs .m1{color:var(--or);background:var(--or2)}.chs .p1{color:var(--blue);background:var(--blue2)}
+.sc.qt:has(.opts),.sc.o30:has(.opts){padding-bottom:76px}
+.bn{font-size:clamp(48px,15vw,76px);font-weight:900;line-height:1;display:grid;place-items:center;color:var(--ink)}.bn>*{grid-area:1/1;opacity:0;transition:.3s}.bn>.on{opacity:1}.bn .b{color:var(--ok)}
+.sw{display:grid;place-items:center}.sw>.ob{grid-area:1/1;opacity:0;transition:.4s;padding-top:0;--th:calc(var(--b)*.8);--oh:calc(var(--b)*.8);--ow:12px;gap:10px}.sw>.ob.on{opacity:1}
+.sc.o30 .tg{position:static;white-space:normal;text-align:center;font-size:clamp(12px,3.7vw,17px)}.sc.o30 .r3x,.sc.qt .r3x{height:auto;min-height:0}.sc.o30 .mt,.sc.qt .mt{gap:8px}
+.qrow{display:flex;gap:8px;justify-content:center;width:100%}.qrow .nc.q{border-style:dashed;border-color:var(--gold);background:var(--gold2)}.qrow .nc.q.ok{border-style:solid;background:var(--ok);border-color:var(--ok);color:#fff}
+.qbig{font-size:clamp(56px,18vw,88px);font-weight:900;color:var(--blue);line-height:1}.qv .qrow.qs{display:none}.qv.sol .qrow.qs{display:flex}
+
+.pz{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:8px 12px;--ph:calc(var(--b)*.62)}
+.pr{position:relative;display:flex;gap:12px;padding:6px 0 20px;border-radius:16px;border:3px solid transparent;transition:.45s}
+.pr img{height:var(--ph);width:auto;display:block;opacity:0;transform:translateY(12px);transition:opacity .4s,transform .4s,margin .45s}
+.pr.in img{opacity:1;transform:none}.pr img.mr{transform:scaleX(-1) translateY(12px)}.pr.in img.mr{transform:scaleX(-1)}
+.pr i{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-style:normal;font-weight:900;font-size:clamp(10px,3vw,14px);color:var(--blue);opacity:0;transition:.3s;white-space:nowrap}
+.pr.j,.qv.sol .pr:not(.yl),.qv.won .pr:not(.yl){gap:0;padding:6px 8px 20px;background:var(--blue2);border-color:var(--blue)}
+.pr.j img.mr,.qv.sol .pr:not(.yl) img.mr,.qv.won .pr:not(.yl) img.mr{margin-left:-8px}.pr.j i,.qv.sol .pr i,.qv.won .pr i{opacity:1}
+.pr.yl.a,.qv.sol .pr.yl,.qv.won .pr.yl{padding:6px 8px 20px;background:var(--or2);border-color:var(--or)}.pr.yl i{color:var(--or)}.pr.yl.a i{opacity:1}.pr.yl.a img{animation:silk .5s 2}
+.sc.py:has(.opts),.sc.rq:has(.opts){padding-bottom:76px}.sc.py .r3x,.sc.rq .r3x{height:auto;min-height:0}.sc.py .mt,.sc.rq .mt{gap:8px}.sc.py .tg,.sc.rq .tg{position:static;white-space:normal;text-align:center;font-size:clamp(12px,3.7vw,17px)}
+.opts button{white-space:nowrap}
+.nl.jt{padding-top:6px;padding-bottom:22px;gap:clamp(3px,1.2vw,8px)}.nl.jt .nc{font-size:clamp(18px,6vw,36px);border-radius:12px}.nc .tb{position:absolute;left:50%;bottom:-20px;transform:translateX(-50%);font-style:normal;font-weight:900;font-size:clamp(9px,2.7vw,13px);opacity:0;transition:.3s;white-space:nowrap}
+.nc.ev{background:var(--blue2);border-color:var(--blue);color:var(--blue)}.nc.od{background:var(--or2);border-color:var(--or);color:var(--or)}.nc.ev .tb,.nc.od .tb{opacity:1}
+.bn2{font-size:clamp(54px,17vw,84px);font-weight:900;line-height:1;opacity:0;transition:.3s;display:flex;justify-content:center}.bn2.on{opacity:1}.bn2 u,.qbig u{text-decoration:none;border-radius:14px;padding:0 6px;transition:.25s}.bn2 u{color:var(--ink)}
+.bn2 u.hi,.qv.sol .qbig u.l,.qv.won .qbig u.l{background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.crs{display:flex;flex-direction:column;align-items:center;gap:8px}.cr{display:flex;align-items:center;justify-content:center;gap:6px;opacity:0;transition:.3s}.cr.on{opacity:1}
+.cr b{width:clamp(30px,9vw,44px);aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:clamp(18px,5.5vw,26px);font-weight:900;transition:.25s}.cr.ev b{background:var(--blue2);color:var(--blue)}.cr.od b{background:var(--or2);color:var(--or)}.cr b.hi{transform:scale(1.25);box-shadow:0 0 0 3px var(--gold)}
+.cr i{font-style:normal;font-weight:900;font-size:clamp(13px,4vw,18px);margin-left:6px;opacity:0;transition:.3s;min-width:36px}.cr i.on{opacity:1}.cr.ev i{color:var(--blue)}.cr.od i{color:var(--or)}
+.hf2{flex:1 1 0;min-width:0;border:3px solid var(--line);border-radius:18px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;transition:.35s;--b2:1}.hf2.on{opacity:1}.hf2>b{font-size:clamp(34px,10vw,52px);font-weight:900;line-height:1;color:var(--ink)}.hf2 .pz{--ph:calc(var(--b)*.42);gap:4px 6px}.hf2 .pr{gap:6px}
+.hf2>i{font-style:normal;font-weight:900;font-size:clamp(14px,4.4vw,20px);opacity:0;transition:.3s}.hf2>i.on{opacity:1}.hf2>i.ev{color:var(--blue)}.hf2>i.od{color:var(--or)}
+.qv .pz{--ph:calc(var(--b)*.5)}.qv .qs{display:none}.qv.sol .qs{display:flex}.qv{gap:12px}
+
+.sc.xk{justify-content:flex-start}.sc.xk.xo{padding-bottom:76px}
+.xkb{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;gap:6px}
+.xe{display:flex;justify-content:center;align-items:center;gap:clamp(5px,2vw,12px);font-weight:900;font-size:clamp(24px,7.6vw,40px);line-height:1.15;color:var(--ink);white-space:nowrap}.xe.xs{font-size:clamp(18px,5.6vw,30px);gap:clamp(3px,1.5vw,9px)}.xe.lg{font-size:clamp(30px,9.5vw,50px)}
+.xe>*{opacity:0;transform:scale(.6);transition:.3s}.xe>.on{opacity:1;transform:none}
+.xe em{font-style:normal;color:var(--sub)}.xe b.s{color:var(--blue)}.xe b.y{color:#b97a00}.xe b.g{color:var(--ok)}.xe b.r{color:#d62828}
+.xe b.hi{background:var(--gold2);box-shadow:0 0 0 3px var(--gold);border-radius:10px;padding:0 4px}.xe b.hb{background:var(--blue2);box-shadow:0 0 0 3px var(--blue);border-radius:10px;padding:0 4px}
+.xe b.xn{color:var(--or);font-size:.6em;background:var(--or2);border-radius:10px;padding:4px 10px}
+.xg{font-weight:900;padding:0 8px;border-radius:12px;background:var(--gold2);box-shadow:0 0 0 3px var(--gold)}
+.xb{display:inline-grid;place-items:center;min-width:1.5em;height:1.25em;border:3px dashed var(--sub);border-radius:12px;padding:0 6px}.xb>*{grid-area:1/1}.xb i{font-style:normal;color:var(--sub);transition:.2s}.xb u{text-decoration:none;opacity:0;transition:.2s}
+.xb.f{border-style:solid;border-color:var(--ok);background:var(--ok2);color:var(--ok)}.xb.f u{opacity:1}.xb.f i{opacity:0}
+.xy{font-weight:900;font-size:clamp(13px,4vw,18px);color:#fff;background:var(--or);border-radius:999px;padding:3px 14px;opacity:0;transform:scale(.7);transition:.4s cubic-bezier(.3,1.5,.5,1)}.xy.on{opacity:1;transform:none}.xy.yb{background:var(--blue)}
+.xk .xt{font-weight:800;font-size:clamp(14px,4.3vw,20px);line-height:1.25;color:var(--ink);text-align:center;max-width:440px;opacity:0;transform:translateY(8px);transition:.4s}.xk .xt.on{opacity:1;transform:none}
+.xk .xt.kart{background:#fff8e6;border:2px solid var(--gold);border-radius:14px;padding:7px 12px;text-align:left;width:100%}.xk .xt.ogoh{color:var(--or);background:var(--or2);border-radius:12px;padding:5px 12px}.xk .xt.jav{color:var(--ok);font-weight:900}
+.xi{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}.xi>*{opacity:0;transform:scale(.7);transition:.4s cubic-bezier(.3,1.3,.5,1)}.xi>.on{opacity:1;transform:none}
+.xi>span{display:flex;flex-direction:column;align-items:center;font-weight:900;font-size:clamp(13px,4vw,18px);color:var(--ink)}.xim{display:flex;flex-wrap:wrap;justify-content:center;max-width:min(40vw,190px)}.xi img{width:clamp(30px,9.5vw,46px);aspect-ratio:1;object-fit:contain}.xi.kat img{width:clamp(64px,22vw,110px)}.xi>em{font-style:normal;font-weight:900;font-size:28px;color:var(--sub)}
+.sc.xk .opts{gap:6px}.sc.xk .opts button{white-space:nowrap;font-size:clamp(15px,4.6vw,22px);padding-left:2px;padding-right:2px;min-width:0}
+@media (max-height:620px){.xe{font-size:24px}.xe.xs{font-size:18px}.xe.lg{font-size:28px}.xk .xk .xt{font-size:13px}.xi img{width:26px}.xi.kat img{width:64px}.xy{font-size:12px;padding:2px 10px}}
+.xe.sp{gap:clamp(18px,7vw,34px)}
+.a4d{display:flex;align-items:center;gap:12px;opacity:0;transition:.4s}.a4d.on{opacity:1}.a4d span{display:flex;gap:6px;align-items:center}.a4d em{font-style:normal;font-weight:900;font-size:24px;color:var(--sub)}
+.a4d i{display:block;height:clamp(24px,7.5vw,32px);border-radius:999px;transition:.4s}.a4d .p{width:clamp(44px,14vw,60px);background:radial-gradient(circle at 25% 50%,var(--blue) 0 34%,transparent 36%),radial-gradient(circle at 75% 50%,var(--blue) 0 34%,transparent 36%),var(--blue2)}
+.a4d .y{width:clamp(24px,7.5vw,32px);background:radial-gradient(circle,var(--or) 0 50%,transparent 53%),var(--or2)}.a4d .y.hi{box-shadow:0 0 0 3px var(--gold);background-color:var(--gold2)}
+.sc.dvh{opacity:0!important;visibility:hidden!important;pointer-events:none}#xDV .dvf{font-weight:900;color:var(--ok);font-size:clamp(17px,5.6vw,28px);text-align:center;opacity:0;transition:opacity .4s}#xDV .dvf.on{opacity:1}@keyframes dvl{0%,100%{transform:none}40%{transform:scale(1.22)}}#xDV .dvl{animation:dvl .9s ease-in-out}#xDV .opts button{max-width:200px;font-size:22px}#xDV .xe img.dvm{height:1.25em;width:auto;vertical-align:-.25em;margin-right:3px}@media (max-height:620px){#xDV .xi.kat img{width:42px}#xDV .xi b{font-size:11px}#xDV .xe{font-size:.86em}#xDV .xt.kart{display:none}#xDV .dvf{display:none}#xDV .dvf.on{display:block}#xDV .opts button{font-size:17px;padding:5px 10px;max-width:150px}}
+</style>
+<div id="app">
+ <div class="hd" id="hd"><img src="x/d1790ae0125546e7d040.webp" alt="Ustoz"><div><b>Ustoz</b><span>Juft va toq sonlar</span></div><button id="slow">Sekinroq</button><button id="bk">Darsga qaytish</button></div>
+ <div class="bd">
+  <div class="hello" id="hello">Assalomu alaykum,<br>aziz o‘quvchim!</div>
+  <div id="scs"></div>
+  <div id="qz"></div>
+  <div id="jd"></div>
+ </div>
+ <div class="sb" id="sb"></div>
+ <div class="ct"><button id="pp" aria-label="To‘xtatish yoki davom ettirish"></button><div class="br" id="br"><i></i></div><button id="tz">O‘zimni sinayman</button><button id="mb">Mashq</button><button class="g" id="rp" aria-label="Boshidan"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v5h5"/></svg></button></div>
+</div>
+<div id="st"><button id="go"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>Boshlash</button></div>
+<audio id="au" preload="auto" src="x/7e0f9e725bc52d549f3a.mp3"></audio>
+<script>
+const W={"k1": [2.8, 3.44, 3.84, 4.16, 4.52, 4.88, 5.12, 5.96, 6.32, 6.76, 7.36, 7.76], "k2": [8.6, 9.04, 9.28, 9.76, 10.52, 11.12, 11.4, 11.68], "k3": [12.72, 13.0, 13.4, 14.08, 14.64, 15.16, 15.48, 15.88], "k4": [16.96, 17.44, 17.84, 18.64, 19.28, 19.44, 19.84], "k5": [20.72, 21.28, 21.68, 22.08, 22.76, 23.12, 23.44, 24.08, 24.36], "k6": [25.48, 26.0, 26.44, 27.04, 27.32, 27.68, 28.04], "k7": [29.0, 29.36, 29.64, 30.32, 30.72, 31.16, 31.6, 32.04, 32.32], "k8": [33.16, 33.64, 34.04, 34.76, 35.2, 35.68, 36.04, 36.24, 36.96, 37.68, 38.32], "k9": [39.7, 39.87, 40.3, 40.98, 41.5, 41.94, 42.62, 43.1, 43.58, 44.06, 44.54], "k10": [45.84, 46.68, 47.08, 47.4, 48.04, 48.28, 48.84, 49.28, 50.08, 50.84, 51.16], "k11": [52.31, 52.79, 53.03, 53.51, 53.95, 54.59, 55.07, 55.71, 56.15, 56.79, 56.95], "k12": [58.06, 58.58, 59.22, 59.54, 59.82, 60.42, 60.98, 61.54, 61.86], "k13": [63.26, 63.62, 64.18, 64.42, 64.78, 65.02, 65.66, 66.22, 66.46, 67.18, 67.54, 67.86], "k14": [69.27, 69.55, 70.07, 70.83, 71.23, 71.39, 71.75, 72.19, 72.67, 72.91], "k15": [73.79, 74.11, 74.91, 75.23, 75.99, 76.27, 76.91, 77.31, 77.79, 77.99, 78.39, 78.75], "k16": [80.12, 80.52, 81.04, 81.64, 82.04, 83.0, 83.48, 83.92, 84.28], "k17": [85.24, 85.68, 86.04, 86.2, 86.96, 87.44, 87.76, 88.32, 88.56, 88.76, 89.2], "k18": [90.32, 90.84, 91.44, 92.32, 93.04, 93.68, 94.32, 94.8, 95.24, 96.08, 96.4, 96.76], "k19": [97.72, 98.16, 98.8, 99.6, 100.12, 100.76, 101.36, 101.76, 102.16, 102.88, 103.36, 103.64], "k20": [104.56, 105.12, 105.6, 106.16, 106.56, 107.12, 107.6, 108.12, 108.56], "k21": [110.03, 110.47, 111.11, 111.35, 111.83, 112.15, 112.71, 113.19], "k22": [114.57, 115.29, 115.81, 116.17, 116.93, 117.21, 117.61, 117.93, 118.57, 118.89], "k23": [120.07, 120.53, 121.17, 121.65, 122.13, 122.61, 123.09], "k24": [124.31, 125.11, 125.63, 125.99, 126.51, 126.87, 127.27, 127.91, 128.23], "k25": [129.47, 129.67, 130.63, 131.03, 131.39, 131.67, 132.27, 132.51], "k26": [133.35, 133.59, 134.07, 134.63, 135.67, 135.95, 136.43, 136.95, 137.59, 137.83], "k27": [138.55, 139.03, 139.39, 139.59, 139.91, 140.27, 140.63, 141.43, 141.99, 142.31], "k28": [143.74, 144.22, 144.82, 145.22, 145.58, 146.18, 146.98, 147.46, 147.94, 148.42], "k29": [149.72, 150.52, 150.92, 151.24, 151.88, 152.12, 152.76, 153.16, 153.64, 154.36, 154.92], "k30": [156.24, 156.52, 157.16, 157.48, 158.0, 158.16, 158.76, 159.4, 159.68, 160.04, 160.16, 160.84, 161.16], "k31": [161.96, 162.2, 162.44, 162.76, 163.24, 163.56, 164.04, 164.52, 164.88, 165.24], "k32": [166.65, 167.29, 167.69, 168.09, 168.73, 169.13, 170.09, 170.33, 170.81, 171.21, 171.81, 172.21], "k33": [173.31, 173.79, 174.27, 174.99, 175.79, 176.27, 176.67, 177.11, 177.55, 177.91], "k34": [178.75, 178.99, 179.31, 179.87, 180.43, 181.31, 181.71, 182.11, 182.67, 183.15, 184.11, 184.51, 184.95, 185.43, 186.03, 186.63, 187.15, 188.11, 188.51, 189.27, 189.79, 190.27], "k35": [191.62, 192.66, 192.9, 193.22, 193.94, 194.34, 194.98], "k36": [195.86, 196.18, 196.58, 197.14, 197.3, 198.1, 198.26, 199.14, 199.9, 200.3, 200.94, 201.86, 202.22, 202.78, 203.54, 203.98], "k37": [205.62]},SUB=[[0, "Assalomu alaykum, aziz o‘quvchim!"], [2.65, "Bugun juft va toq sonlar bilan tanishamiz, bunda bizga paypoqlar yordam beradi."], [8.45, "Paypoq har doim ikkitadan, ya’ni juft bo‘lib kiyiladi."], [12.57, "Mana oltita paypoq, ularni ikkitadan qilib juftlab chiqamiz."], [16.81, "Hammasi juftini topdi, birortasi ham yolg‘iz qolmadi."], [20.57, "Demak olti juft son, chunki u ikkitadan teng bo‘linadi."], [25.33, "Endi yettita paypoqni xuddi shunday juftlab ko‘ramiz."], [28.85, "Uchta juft chiqdi, lekin bitta paypoq yolg‘iz qolib ketdi."], [33.01, "Bittasi yolg‘iz qolsa, bunday son toq son deyiladi, demak yetti toq."], [39.55, "Endi o‘zingiz ayting, to‘qqizta paypoq bo‘lsa, to‘qqiz juft sonmi yoki toqmi?"], [45.69, "To‘g‘ri, to‘rtta juft chiqadi va bittasi yolg‘iz qoladi, to‘qqiz toq son."], [52.16, "Juft va toq faqat paypoqda emas, qo‘lqopda ham, mevalarda ham bor."], [57.91, "Sakkizta qo‘lqop to‘rt juft bo‘ladi, demak sakkiz juft son."], [63.11, "Beshta olmani ikki kishiga teng bo‘lsak, bittasi ortib qoladi, besh toq son."], [69.12, "Sonlar qatoriga qarasak, juft va toq sonlar navbat bilan keladi."], [73.64, "Bir toq, ikki juft, uch toq, to‘rt juft va shunday davom etadi."], [79.97, "Katta sonlarda hammasini juftlab o‘tirmaymiz, faqat oxirgi raqamga qaraymiz."], [85.09, "Chunki har bir o‘nlik beshta juft bo‘lib, hech biri yolg‘iz qolmaydi."], [90.17, "Oxirgi raqam nol, ikki, to‘rt, olti yoki sakkiz bo‘lsa, son juft bo‘ladi."], [97.57, "Oxirgi raqam bir, uch, besh, yetti yoki to‘qqiz bo‘lsa, son toq bo‘ladi."], [104.41, "Masalan o‘ttiz olti juft son, chunki oxirgi raqami olti."], [109.88, "O‘zingiz ayting, qirq yetti juft sonmi yoki toqmi?"], [114.42, "To‘g‘ri, oxirgi raqami yetti, shuning uchun qirq yetti toq son."], [119.92, "O‘zingiz ayting, ellik juft sonmi yoki toqmi?"], [124.16, "To‘g‘ri, oxirgi raqami nol, shuning uchun ellik juft son."], [129.32, "Endi qiyinroq, ikkita toq sonni qo‘shsak nima chiqadi?"], [133.2, "Uch qo‘shuv besh sakkiz, ikkita yolg‘iz paypoq bir-biriga juft bo‘ldi."], [138.4, "Demak toq son bilan toq sonning yig‘indisi doim juft bo‘ladi."], [143.59, "O‘zingiz toping, yetti qo‘shuv to‘qqizning yig‘indisi juft sonmi yoki toqmi?"], [149.57, "To‘g‘ri, yetti qo‘shuv to‘qqiz o‘n olti, oxirgi raqami olti, demak juft."], [156.09, "Yangi bilim, juft songa bir qo‘shsak toq, toq songa bir qo‘shsak juft bo‘ladi."], [161.81, "Nol ham juft son, chunki unda yolg‘iz qolgan narsa yo‘q."], [166.5, "Demak, juft son ikkitadan to‘liq juftlanadi, toq sonda esa bittasi yolg‘iz qoladi."], [173.16, "Endi daftar vaqti, daftaringizni oling va uchta misolni yozib yeching."], [178.6, "O‘n to‘rt juftmi yoki toqmi, yigirma yetti juftmi yoki toqmi, yetti qo‘shuv to‘qqiz yig‘indisi juftmi yoki toqmi, yechib bo‘lgach, Yechdim tugmasini bosing."], [191.47, "Tekshiramiz, o‘n to‘rt juft, yigirma yetti toq."], [195.71, "Yetti qo‘shuv to‘qqiz o‘n olti, u juft, javoblaringiz shunday bo‘lsa, barakalla, xato bo‘lsa, daftaringizda tuzatib qo‘ying."], [205.47, "Endi shu o‘rganganlaringizni mashqda o‘zingiz sinab ko‘ring."]],ST={"s3": 45.37, "s6": 114.02, "s7": 123.85, "k1": 149.22, "dv": 191.01};const $=s=>document.querySelector(s);const au=$('#au');const LEAD=.08,INF=1e9;
+const T=(k,i)=>W[k][i]-LEAD;
+const IM={"bog": "x/56db7b28820ccb18e551.webp", "qal": "x/b0dd1a71cf5fbb17ab0c.webp", "quti": "x/ddcc7ce8d58a4cc7f39a.webp", "tux": "x/2af27d6c6ce98b2be68e.webp", "daftarlar": "x/2ad8f9c076f5225f599c.webp", "qolqop": "x/78775e0fd7b455674b43.webp", "olma": "x/be84960e7678909aaa27.webp", "paypoq": "x/6797f3f0ba543661f84e.webp"};
+// Narsalar qatori: t ta o'nlik (bog'lam/quti) va o ta birlik (qalam/tuxum)
+const KD={q:['bog','qal'],e:['quti','tux']};
+function nar(t,o,kd,yoq){const [a,b]=KD[kd||'q'];return '<div class="ob"><div class="gp t"><div class="gi">'+Array.from({length:t},(_,i)=>'<span class="it tn"><i>'+10*(i+1)+'</i><img src="'+IM[a]+'" alt=""></span>').join('')+'</div><span class="lb">'+t+' o‘nlik</span></div><div class="gp o"><div class="gi">'+(o?Array.from({length:o},(_,i)=>'<span class="it o1"><i>'+(10*t+i+1)+'</i><img src="'+IM[b]+'" alt=""></span>').join(''):'<span class="yoq">yo‘q</span>')+'</div><span class="lb">'+o+' birlik</span></div></div>'}
+const jad=(t,o)=>'<div class="xt"><div class="xc t"><small>o‘nlik</small><b><u class="qm">?</u><u class="dg">'+t+'</u></b></div><div class="xc o"><small>birlik</small><b><u class="qm">?</u><u class="dg">'+o+'</u></b></div></div>';
+function xona(id,o){const d=document.createElement('div');d.className='sc'+(o.kd=='e'?' egg':'');d.id=id;
+ d.innerHTML=nar(o.t,o.o,o.kd)+'<div class="mt">'+jad(o.t,o.o)+'<div class="rw r3x"><span class="tg">'+(o.tg||'')+'</span></div><div class="rw r4"><div class="fin'+(o.rd.length>14?' lg':'')+'">'+o.rd+'</div></div></div>'+(o.opts?'<div class="opts">'+o.opts.map(v=>'<button data-v="'+v+'">'+v+'</button>').join('')+'</div>':'');
+ $('#scs').appendChild(d);const q=s=>d.querySelector(s),qa=s=>[...d.querySelectorAll(s)];
+ return {d,q,qa,TN:qa('.it.tn'),ON:qa('.it.o1'),gt:q('.gp.t'),go:q('.gp.o'),xt:q('.xt'),ct:q('.xc.t'),co:q('.xc.o'),dt:q('.xc.t .dg'),dob:q('.xc.o .dg'),qt:q('.xc.t .qm'),qo:q('.xc.o .qm'),fin:q('.fin'),tg:q('.tg'),lt:q('.gp.t .lb'),lo:q('.gp.o .lb')}}
+const C=[];const add=(el,on,off=INF,cls='on')=>{if(!el)throw new Error('element yo‘q');C.push([typeof el=='string'?$(el):el,cls,on,off])};
+const K=n=>'k'+n,TT=(n,i)=>T(K(n),i);
+const MAPL={"1": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, "11": 14, "12": 15, "13": 16, "14": 17, "15": 18, "16": 19, "17": 20, "18": 21, "19": 22, "20": 23, "21": 24, "22": 32, "23": 33},FIRST={"11": 11, "22": 25},TO=(n,i)=>TT(MAPL[n]||n,i),TF=n=>TT(FIRST[n]||MAPL[n]||n,0);
+// PAYPOQLAR: n ta paypoq ikkitadan juftlashadi; toq bo'lsa oxirgisi yolg'iz qoladi
+function paylar(n){let h='<div class="pz">';for(let i=0;i<n;i+=2)h+=i+1<n?'<span class="pr"><img src="'+IM.paypoq+'" alt=""><img class="mr" src="'+IM.paypoq+'" alt=""><i>juft</i></span>':'<span class="pr yl"><img src="'+IM.paypoq+'" alt=""><i>yolg‘iz</i></span>';return h+'</div>'}
+const JT='<div class="opts"><button data-v="1">Juft</button><button data-v="2">Toq</button></div>';
+const past=o=>'<div class="mt"><div class="rw r3x"><span class="tg">'+(o.tg||'')+'</span></div><div class="rw r4"><div class="fin lg">'+o.rd+'</div></div></div>'+(o.opts?JT:'');
+function paysc(id,n,o){const d=document.createElement('div');d.className='sc py';d.id=id;d.innerHTML=paylar(n)+past(o);$('#scs').appendChild(d);
+ const q=x=>d.querySelector(x),P=[...d.querySelectorAll('.pr')],r={d,q,P,yl:q('.pr.yl'),fin:q('.fin'),tg:q('.tg'),gt:q('.pz')};
+ r.kir=(t,st)=>P.forEach((p,i)=>add(p,t+i*(st||.15),INF,'in'));
+ r.juft=(t,st)=>P.forEach((p,i)=>{if(p!=r.yl)add(p,t+i*st,INF,'j')});return r}
+// OXIRGI RAQAM sahnasi: katta son, tagida juft (0 2 4 6 8) va toq (1 3 5 7 9) raqamlar
+function raqam(id,n,o){const d=document.createElement('div');d.className='sc rq';d.id=id;const cr=(k,nm)=>'<div class="cr '+k+'">'+[0,2,4,6,8].map(x=>'<b data-c="'+(x+(k=='od'?1:0))+'">'+(x+(k=='od'?1:0))+'</b>').join('')+'<i>'+nm+'</i></div>';
+ d.innerHTML='<div class="bn2"><u>'+Math.floor(n/10)+'</u><u class="l">'+n%10+'</u></div><div class="crs">'+cr('ev','juft')+cr('od','toq')+'</div>'+past(o);$('#scs').appendChild(d);
+ const q=x=>d.querySelector(x);return {d,q,bn:q('.bn2'),l:q('.bn2 .l'),ev:q('.cr.ev'),od:q('.cr.od'),c:x=>q('.cr b[data-c="'+x+'"]'),fin:q('.fin'),tg:q('.tg'),gt:q('.crs')}}
+const STOPS=[];const HA=["x/c709e93f501c42ffd2a8.mp3", "x/1c6d1cb9c464d95217be.mp3", "x/b55e324109cb48359b81.mp3", "x/dde09d9a5bc8421fc01c.mp3"],HT=["Paypoqlarni ikkitadan juftlab ko‘ring, bittasi yolg‘iz qoladimi yoki yo‘qmi?", "Faqat oxirgi raqamga qarang, o‘nliklar doim to‘liq juftlanadi.", "Oxirgi raqami nol, ikki, to‘rt, olti yoki sakkiz bo‘lgan son juft bo‘ladi."];let ha=null;
+function hayt(i){try{if(!ha){ha=new Audio();ha.defaultPlaybackRate=ha.playbackRate=.95}ha.pause();ha.src=HA[i];ha.currentTime=0;const p=ha.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function hjim(){try{if(ha)ha.pause()}catch(e){}}
+// 1-sahna: 6 ta paypoq — hammasi juftini topadi
+{const s=paysc('s1',6,{rd:'6 — juft son',tg:'hammasi juftini topdi'});
+ add(s.d,0,TF(6)+.05,'vis');add('#hello',.2,TO(2,0)-.1);
+ add(s.P[0],TO(2,0),INF,'in');add(s.P[0],TO(2,5),TO(3,0),'j');add(s.P[1],TO(3,1),INF,'in');add(s.P[2],TO(3,1)+.2,INF,'in');
+ s.juft(TO(3,4),.7);add(s.tg,TO(4,0));add(s.fin,TO(5,1));}
+// 2-sahna: 7 ta paypoq — bittasi yolg'iz qoladi
+{const s=paysc('s2',7,{rd:'7 — toq son',tg:'bittasi yolg‘iz qoldi'});
+ add(s.d,TO(6,0)-.1,TF(9)+.05,'vis');s.kir(TO(6,1));s.juft(TO(6,5),.6);add(s.yl,TO(7,4),INF,'a');add(s.tg,TO(7,6));add(s.fin,TO(8,8));}
+// 3-sahna (savol): 9 ta paypoq
+{const s=paysc('s3',9,{rd:'9 — toq son',opts:1});STOPS.push({t:ST.s3,s,ok:2,hint:{1:0}});
+ add(s.d,TO(9,0)-.1,TF(11)+.05,'vis');s.kir(TO(9,3),.08);s.juft(TO(10,1),.3);add(s.yl,TO(10,5),INF,'a');add(s.fin,TO(10,8));}
+// 4-sahna: sonlar qatori — toq, juft, toq, juft
+{const d=document.createElement('div');d.className='sc qt';d.id='s4';let h='';for(let n=1;n<=8;n++)h+='<span class="nc sh" data-n="'+n+'"><u class="dg">'+n+'</u><i class="tb">'+(n%2?'toq':'juft')+'</i></span>';
+ d.innerHTML='<div class="nl jt">'+h+'</div>'+past({rd:'navbat bilan keladi',tg:'toq, juft, toq, juft'});$('#scs').appendChild(d);const C=[...d.querySelectorAll('.nc')];
+ add(d,TO(11,0)-.1,TF(13)+.05,'vis');C.forEach((c,i)=>{add(c,TO(11,0)+.1+i*.1,INF,'in');const t=i<4?TO(12,i*2):TO(12,8)+(i-4)*.2;add(c,t,INF,i%2?'ev':'od')});
+ add(d.querySelector('.tg'),TO(11,7));add(d.querySelector('.fin'),TO(12,9));}
+// 5-sahna: bitta o'nlik = 10 ta paypoq = 5 ta juft
+{const s=paysc('s5',10,{rd:'10 = 5 ta juft',tg:'bitta o‘nlik'});
+ add(s.d,TO(13,0)-.1,TF(15)+.05,'vis');s.kir(TO(13,0)+.2,.08);add(s.tg,TO(14,1));s.juft(TO(14,4),.25);add(s.fin,TO(14,6));}
+// 6-sahna: oxirgi raqam qoidasi, misol 36
+{const s=raqam('s5b',36,{rd:'36 — juft son'});
+ add(s.d,TO(15,0)-.1,TF(18)+.05,'vis');add(s.ev,TO(15,0));[[0,2],[2,3],[4,4],[6,5],[8,7]].forEach(([c,w])=>add(s.c(c),TO(15,w),TO(15,w)+.45,'hi'));add(s.ev.querySelector('i'),TO(15,10));
+ add(s.od,TO(16,0));[[1,2],[3,3],[5,4],[7,5],[9,7]].forEach(([c,w])=>add(s.c(c),TO(16,w),TO(16,w)+.45,'hi'));add(s.od.querySelector('i'),TO(16,10));
+ add(s.bn,TO(17,1));add(s.fin,TO(17,3));add(s.l,TO(17,6),INF,'hi');add(s.c(6),TO(17,8),INF,'hi');}
+function savolR(id,n,ok,rd,Q,A,end,hint){const s=raqam(id,n,{rd,opts:1});STOPS.push({t:ST[id],s,ok,hint});
+ add(s.d,TO(Q,0)-.1,end,'vis');add(s.bn,TO(Q,2));add(s.ev,TO(Q,0));add(s.od,TO(Q,0));add(s.ev.querySelector('i'),TO(Q,0));add(s.od.querySelector('i'),TO(Q,0));
+ add(s.l,TO(A,1),INF,'hi');add(s.c(n%10),TO(A,3),INF,'hi');add(s.fin,TO(A,6));return s}
+savolR('s6',47,2,'47 — toq son',18,19,TF(20)+.05,{1:1});
+savolR('s7',50,1,'50 — juft son',20,21,TF(22)+.05,{2:2});
+// KENGAYTMA QOLIPI (hamma darsda bir xil): XK.sc(id,{badge,yb,top,mid,bot,rows,sz,opts}) — o'z uslubi bilan sahna
+const XK={pc:p=>!Array.isArray(p)?'<em>'+p+'</em>':p[1]=='grp'?'<span class="xg">'+p[0]+'</span>':p[1]=='bl'?'<b class="xb"><i>?</i><u>'+p[0]+'</u></b>':'<b class="'+p[1]+'">'+p[0]+'</b>',
+ row:(P,x)=>'<div class="xe'+(x?' '+x:'')+'">'+P.map(XK.pc).join('')+'</div>',
+ txt:(s,c)=>'<div class="xt'+(c?' '+c:'')+'">'+s+'</div>',
+ im:(L,c)=>'<div class="xi'+(c?' '+c:'')+'">'+L.map(g=>typeof g=='string'?'<em>'+g+'</em>':'<span><span class="xim">'+('<img src="'+IM[g[0]]+'" alt="">').repeat(g[1])+'</span>'+(g[2]?'<b>'+g[2]+'</b>':'')+'</span>').join('')+'</div>',
+ sc(id,x){const d=document.createElement('div');d.className='sc xk'+(x.opts?' xo':'')+(x.cls?' '+x.cls:'');d.id=id;
+  d.innerHTML='<div class="xkb">'+(x.badge?'<div class="xy'+(x.yb?' yb':'')+'">'+x.badge+'</div>':'')+(x.top||'')+(x.rows||[]).map((r,i)=>(x.mid&&x.mid[i]||'')+XK.row(r,x.sz?x.sz[i]:'')).join('')+(x.bot||'')+'</div>'+(x.opts?'<div class="opts">'+x.opts.map((v,i)=>'<button data-v="'+(i+1)+'">'+v+'</button>').join('')+'</div>':'');
+  $('#scs').appendChild(d);const q=s=>d.querySelector(s),qa=s=>[...d.querySelectorAll(s)];
+  const r={d,q,qa,E:qa('.xe').map(e=>[...e.children]),Y:q('.xy'),gt:q('.xkb')};
+  r.e=(row,I,t)=>I.forEach(i=>add(r.E[row][i],t));r.all=(row,t)=>r.E[row].forEach(z=>add(z,t));r.f=(row,i,t)=>add(r.E[row][i],t,INF,'f');r.hi=(row,I,t,c)=>I.forEach(i=>add(r.E[row][i],t,INF,c||'hi'));
+  r.vis=(a,b)=>{add(d,a,b==null?INF:b,'vis');if(r.Y)add(r.Y,a)};r.on=(s,t,c)=>qa(s).forEach(z=>add(z,t,INF,c||'on'));r.seq=(s,t,st)=>qa(s).forEach((z,i)=>add(z,t+i*(st||.1)));return r}};
+const XH=HT.length;HT.push(...["Ikkala sonda bittadan yolg‘iz qoladi, ular birga yangi juft bo‘ladi."]);const KL=[[11, 12, 13], [25, 26, 27, 28, 29, 30, 31]],TK=(b,l,i)=>TT(KL[b][l-1],i||0),TE=b=>TT(KL[b][KL[b].length-1]+1,0)+.05;
+// 2A4 kengaytmasi. 0-blok (birinchi savoldan keyin): qo'lqop va olma. 1-blok (xulosadan oldin): toq + toq, savol, yangi bilim
+{const s=XK.sc('xA',{badge:'Boshqa narsalarda ham',yb:1,rows:[[[8,'n'],'—',['juft son','g']],[[5,'n'],'—',['toq son','r']]],sz:['xs','xs'],
+  mid:[XK.im([['qolqop',2,''],['qolqop',2,''],['qolqop',2,''],['qolqop',2,'']]),XK.im([['olma',2,'2 ta'],['olma',2,'2 ta'],['olma',1,'ortdi']])]});
+ const M=s.qa('.xi');s.vis(TK(0,1)-.1,TE(0));[...M[0].children].forEach((c,i)=>add(c,TK(0,2,0)+i*.15));s.all(0,TK(0,2,6));
+ [...M[1].children].forEach((c,i)=>add(c,i<2?TK(0,3,0)+i*.15:TK(0,3,6)));s.all(1,TK(0,3,9));}
+{const D=(p,y)=>'<span>'+'<i class="p"></i>'.repeat(p)+(y?'<i class="y"></i>':'')+'</span>';
+ const s=XK.sc('xG',{badge:'Qiyinroq misol',rows:[[[3,'r'],'+',[5,'r'],'=',[8,'g']]],mid:['<div class="a4d">'+D(1,1)+'<em>+</em>'+D(2,1)+'</div>'],bot:XK.txt('toq + toq = juft','kart')});
+ const Y=s.qa('.a4d .y');s.vis(TK(1,1)-.1,TK(1,4)+.05);s.e(0,[0,1,2],TK(1,1,2));add(s.q('.a4d'),TK(1,2,0));s.e(0,[3,4],TK(1,2,3));Y.forEach(y=>add(y,TK(1,2,4),INF,'hi'));s.on('.xt',TK(1,3,1));}
+{const s=XK.sc('xV',{badge:'Qiyinroq misol',rows:[[[7,'r'],'+',[9,'r'],'=',[16,'bl']]],bot:XK.txt('yig‘indi juftmi yoki toqmi?'),opts:['juft','toq']});STOPS.push({t:ST.k1,s,ok:1,hint:{2:XH}});
+ s.vis(TK(1,4)-.1,TK(1,6)+.05);s.e(0,[0,1,2],TK(1,4,2));s.e(0,[3,4],TK(1,4,5));s.on('.xt',TK(1,4,6));s.f(0,4,TK(1,5,4));}
+{const s=XK.sc('xU',{badge:'Yangi bilim',yb:1,top:XK.txt('yashil — juft, qizil — toq'),rows:[[[6,'g'],'+',[1,'n'],'=',[7,'r']],[[7,'r'],'+',[1,'n'],'=',[8,'g']]],bot:XK.txt('0 ham juft son','jav')});
+ const T=s.qa('.xt');s.vis(TK(1,6)-.1,TE(1));add(T[0],TK(1,6,2));s.e(0,[0],TK(1,6,2));s.e(0,[1,2],TK(1,6,4));s.e(0,[3,4],TK(1,6,6));s.e(1,[0],TK(1,6,7));s.e(1,[1,2],TK(1,6,9));s.e(1,[3,4],TK(1,6,11));add(T[1],TK(1,7,0));}
+
+STOPS.sort((p,q)=>p.t-q.t);
+// Xulosa: 4 ta (juft) va 5 ta (toq) paypoq yonma-yon
+{const d=document.createElement('div');d.className='sc py';d.id='s8';
+ d.innerHTML='<div class="two"><div class="hf2"><b>4</b>'+paylar(4)+'<i class="ev">juft</i></div><div class="hf2"><b>5</b>'+paylar(5)+'<i class="od">toq</i></div></div>'+past({rd:'Endi mashq qilamiz'});$('#scs').appendChild(d);
+ const H=[...d.querySelectorAll('.hf2')];add(d,TO(22,0)-.1,INF,'vis');
+ H.forEach((h,k)=>{const t=k?TO(22,6):TO(22,1);add(h,t);h.querySelectorAll('.pr').forEach((p,i)=>{add(p,t+i*.1,INF,'in');add(p,t+.5+i*.25,INF,p.classList.contains('yl')?'a':'j')});add(h.querySelector('i'),t+1)});
+ add(d.querySelector('.fin'),TO(23,0));}
+// DAFTAR VAQTI (Siroj 23.11.2026): xulosadan keyin bola misollarni daftarida yechadi, "Yechdim" ni bosgach Ustoz javoblarni ko'rsatadi
+{const tD=TT(33,0),dvl=(e,t)=>e&&add(e,t-.1,t+.95,'dvl');const s=XK.sc('xDV',{badge:'Daftar vaqti',top:XK.im([['daftarlar',1,'Daftaringizni oling']],'kat'),rows:[[["14", "n"], ["juft", "g"]], [["27", "n"], ["toq", "g"]], [["7 + 9", "n"], ["= 16, juft", "g"]]],sz:["xs", "xs", "xs"],bot:XK.txt('Juftmi yoki toqmi, yozing','kart')+'<div class="dvf">Endi mashq qilamiz</div>',opts:['Yechdim']});STOPS.push({t:ST.dv,s,ok:1,hint:{}});STOPS.sort((p,q)=>p.t-q.t);
+ document.querySelectorAll('#scs .sc').forEach(e=>{if(e!==s.d)add(e,tD-.1,INF,'dvh')});const E=s.E,M=s.q('.xi').children,rg=n=>[...Array(n).keys()];s.vis(tD-.1);add(M[0],TT(33,1)-.3);dvl(M[0],TT(33,3));s.on('.xt.kart',TT(33,8)-.2);
+ s.e(0,rg(E[0].length-1),TT(34,0)-.25);dvl(E[0][0],TT(34,0));s.e(0,[E[0].length-1],TT(35,3)-.25);dvl(E[0][E[0].length-1],TT(35,3));
+ s.e(1,rg(E[1].length-1),TT(34,5)-.25);dvl(E[1][0],TT(34,5));s.e(1,[E[1].length-1],TT(35,6)-.25);dvl(E[1][E[1].length-1],TT(35,6));
+ s.e(2,rg(E[2].length-1),TT(34,10)-.25);dvl(E[2][0],TT(34,10));s.e(2,[E[2].length-1],TT(36,3)-.25);dvl(E[2][E[2].length-1],TT(36,3));
+ add(s.q('.dvf'),TT(36,14)+1.6);}
+// xato javob faqat bir lahza ko'rinadi, keyin oddiy holiga qaytadi (Siroj qoidasi: xato belgilangani yonib qolmasin)
+function xato(b){b.classList.add('no');try{b.blur()}catch(e){}setTimeout(()=>b.classList.remove('no'),650)}
+const ans=new Set();let wait=-1,hint='';
+STOPS.forEach((S,i)=>{S.o=S.s.q('.opts');S.o.onclick=e=>{const b=e.target.closest('button');if(!b||wait!=i||b.classList.contains('no'))return;
+ if(+b.dataset.v==S.ok){hjim();b.classList.add('ok');ans.add(i);wait=-1;hint='';setTimeout(()=>{S.o.classList.remove('on');play()},450)}
+ else{xato(b);const k=S.hint[+b.dataset.v];hint=HT[k];lastSub=-2;hayt(k);S.s.gt.classList.add('hi');setTimeout(()=>S.s.gt.classList.remove('hi'),2600)}}});
+function tiyish(){const t=au.currentTime;/*ORQAGA*/ans.forEach(i=>{if(t<STOPS[i].t-.2){ans.delete(i);STOPS[i].o.classList.remove('on');STOPS[i].o.querySelectorAll('button').forEach(b=>b.className='')}});for(let i=0;i<STOPS.length;i++){const S=STOPS[i];if(!ans.has(i)&&t>=S.t){if(!au.paused)au.pause();if(t>S.t+.05)au.currentTime=S.t;if(wait!=i){wait=i;hint='';S.o.classList.add('on')}return}}
+ if(wait>=0&&!ans.has(wait)&&t<STOPS[wait].t-.2){STOPS[wait].o.classList.remove('on');wait=-1;hint=''}}
+function qayta(){hjim();ans.clear();wait=-1;hint='';STOPS.forEach(S=>{S.o.classList.remove('on');S.o.querySelectorAll('button').forEach(b=>b.className='')})}
+// O'zini sinash: 6 savol, yordamsiz
+const QA=[];
+const QS=[
+ {a:0,q:'Bu qaysi son?',n:[2,5],o:[25,52,7],ok:0},
+ {a:1,q:'Bu qaysi son?',n:[6,0],o:[6,60,16],ok:1},
+ {a:2,q:'Nechta o‘nlik bor?',m:'<b>4</b>7',o:[7,4,47],ok:1},
+ {a:3,q:'Nechta birlik bor?',m:'83',o:[3,8,83],ok:0},
+ {a:4,q:'Hammasi nechta tuxum?',n:[3,9,'e'],o:[39,93,12],ok:0},
+ {a:5,q:'Qaysi son?',x:'<span class="t">5 o‘nlik</span> va <span class="o">2 birlik</span>',o:[25,52,7],ok:1}];
+const QT=['Ikkita bog‘lam va beshta qalam bor, bu qaysi son ekanini toping.','Oltita bog‘lam bor va alohida qalam yo‘q, bu qaysi son bo‘ladi?','Qirq yetti sonida nechta o‘nlik borligini topib bering.','Sakson uch sonida nechta birlik borligini topib bering.','Uchta to‘la quti va to‘qqizta tuxum bor, hammasi nechta tuxum?','Besh o‘nlik va ikki birlikdan tuzilgan sonni tanlang.'];
+const RT=['Barakalla, siz o‘nlik va birlikni juda yaxshi o‘zlashtirdingiz.','Yaxshi natija, yana bir marta mashq qilsangiz hammasi joyida bo‘ladi.','Hechqisi yo‘q, darsni yana bir marta ko‘rib, qayta sinab ko‘ring.'];
+let qi=0,qr=[],qa=null,qlock=0;
+function ayt(k){try{if(!qa)qa=new Audio();qa.pause();qa.src=QA[k];const p=qa.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function sinov(){mjim();ms=null;delete document.body.dataset.rj;au.pause();document.body.classList.add('quiz');qi=0;qr=[];$('#hd span').textContent='O‘zimni sinayman';$('#sb').classList.remove('ask');savol()}
+function savol(){const Q=QS[qi];qlock=0;
+ let h='<div class="qp">'+QS.map((_,i)=>'<i class="'+(i<qi?(qr[i]?'y':'n'):i==qi?'c':'')+'"></i>').join('')+'</div><div class="qh sm"><span>'+QT[qi]+'</span>'+QR+'</div><div class="qv'+(Q.n&&Q.n[2]?' egg':'')+'">';
+ if(Q.n)h+=nar(Q.n[0],Q.n[1],Q.n[2]).replace('class="yoq"','class="yoq on"');
+ if(Q.m)h+='<div class="qm">'+Q.m+'</div>';if(Q.x)h+='<div class="qt">'+Q.x+'</div>';
+ h+='</div><div class="qo">'+Q.o.map((v,i)=>'<button data-i="'+i+'">'+v+'</button>').join('')+'</div>';
+ $('#qz').innerHTML=h;$('#sb').textContent=QT[qi];ayt(Q.a)}
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.classList.contains('qr')){if(ms&&ms.Q){if(!ms.lock)mayt(ms.Q.a)}else if(!qlock)ayt(QS[qi].a);return}
+ if(b.id=='mq1'){test();return}if(b.id=='mq2'){mashq();return}if(ms&&ms.Q&&b.dataset.i&&$('#qz').querySelector('.lv,.qp')&&document.body.dataset.rj){mbos(b);return}
+ if(b.id=='qq1'){sinov();return}if(b.id=='qq2'){chiq();qayta();au.currentTime=0;play();return}
+ if(!b.dataset.i||qlock)return;qlock=1;const Q=QS[qi],i=+b.dataset.i,ok=i==Q.ok;qr[qi]=ok;try{qa.pause()}catch(e){}
+ $('#qz').querySelectorAll('.qo button').forEach((x,j)=>{x.disabled=true;if(j==Q.ok)x.classList.add('ok');else if(j==i)xato(x)});
+ const q0=qi;baho(ok,()=>{if(ms||qi!=q0||!document.body.classList.contains('quiz'))return;qi++;if(qi<QS.length)savol();else yakun()})});
+function yakun(){const n=qr.filter(Boolean).length,k=n==6?0:n>=3?1:2;
+ $('#qz').innerHTML='<div class="qp">'+qr.map(r=>'<i class="'+(r?'y':'n')+'"></i>').join('')+'</div><div class="res"><div class="big">'+n+'<small>6 tadan '+n+' tasi to‘g‘ri</small></div><div class="bs"><button id="qq2"'+(n<3?'':' class="g"')+'>Darsni qayta ko‘raman</button><button id="qq1"'+(n<3?' class="g"':'')+'>Yana sinab ko‘raman</button><button id="mq2" class="g">Mashq qilaman</button></div></div>';
+ $('#sb').textContent=RT[k];ayt(6+k);try{localStorage.setItem('yx-jonli-2A4',JSON.stringify({n,t:Date.now()}))}catch(e){}}
+function chiq(){mjim();ms=null;delete document.body.dataset.rj;try{if(qa)qa.pause()}catch(e){}document.body.classList.remove('quiz');$('#hd span').textContent='Juft va toq sonlar';lastSub=-2}
+
+// MASHQ: 5 pog'ona, misollar har safar yangi sonlar bilan. 3 ta ketma-ket toza to'g'ri -> yuqoriga; 2 ta ketma-ket xato misol -> pastga.
+const MA=["x/b3cc72855d06e19a6816.mp3", "x/b0194338699bd96c9f9d.mp3", "x/19e53a5ce98a5bb0b746.mp3", "x/ee83c707b51b6267871b.mp3", "x/541b5ce5ea484c95bfc8.mp3", "x/d01a76ef0f3f259dfed2.mp3", "x/7556bfeedaabfa3796fe.mp3", "x/8f9b7d5a2523c898b453.mp3", "x/489e9284f6a7a33f077a.mp3", "x/fc3200ccdc05ca3091ef.mp3", "x/4438b10c1332aa076a86.mp3", "x/1320ec70cba73f2763c0.mp3", "x/cd18d941a97f89df9342.mp3", "x/4c27f44478a98dad11ec.mp3", "x/24b77143036120b22c7c.mp3", "x/d07d119ea424aad60eb9.mp3", "x/9e28d9a977a6d6c252b6.mp3", "x/d487fb10ea88bf539b45.mp3", "x/54680aaa077df538caca.mp3", "x/0e3584b89d3652417e40.mp3", "x/82751f4c76f43ab58bea.mp3", "x/001bb975adccff791a2c.mp3", "x/3f5d36c299829f5580a0.mp3", "x/2e68da4fea0ba0e5fb62.mp3", "x/14843fccfc4ca3fa94fe.mp3", "x/e3f73e90482224acd8a1.mp3", "x/386ea79d305960bd0c11.mp3", "x/36e8d574af3952e440c0.mp3", "x/b153ad9483ccefb4141e.mp3", "x/4b8c0e81c2238d999bf0.mp3", "x/b2627daebfe4c6518237.mp3", "x/3bccec27300c9f7c419a.mp3"],MT=["Endi mashq qilamiz, har bir misolni shoshilmasdan o‘zingiz yechib ko‘ring.", "Barakalla, bu misolni to‘g‘ri yechdingiz.", "Juda yaxshi, javobingiz to‘g‘ri chiqdi.", "Ofarin, siz buni to‘g‘ri topdingiz.", "Zo‘r, endi biroz qiyinroq misollarga o‘tamiz.", "Hechqisi yo‘q, osonroq misollar bilan yana bir mashq qilamiz.", "Barakalla, mashqni to‘liq bajardingiz, endi testda o‘zingizni sinab ko‘ring.", "Esingizda bo‘lsin, chapdagi raqam o‘nliklarni, o‘ngdagi raqam birliklarni bildiradi.", "Shoshilmang, avval bog‘lamlarni, keyin alohida qalamlarni sanab chiqing.", "Rasmdagi bog‘lamlarni sanang, ularning soni chapdagi raqamga teng bo‘lishi kerak.", "Mana qarang, to‘g‘ri javobni birga ko‘rib chiqamiz.", "Endi o‘nta misolni hech qanday yordamsiz, o‘zingiz yechasiz.", "Barakalla, siz bu mavzuni o‘zlashtirdingiz, keyingi mavzuga o‘tishingiz mumkin.", "Hali ozgina mashq kerak, mashqni yana bir marta bajarib ko‘ring.", "To‘g‘ri topdingiz, endi keyingi misolga o‘tamiz.", "Barakalla, javobingiz to‘g‘ri, shunday davom eting.", "Ana endi to‘g‘ri bo‘ldi, shunday diqqat bilan davom eting.", "Bu safar bo‘lmadi, to‘g‘ri javob yashil rangda ko‘rsatilgan.", "Rasmga qarang va ayting, bu qaysi son bo‘ladi?", "Qutidagi va alohida tuxumlarni sanang, hammasi nechta tuxum bo‘ladi?", "Bu sonda nechta o‘nlik borligini topib ko‘ring.", "Bu sonda nechta birlik borligini topib ko‘ring.", "Yozuvni o‘qing va ayting, bu qaysi son bo‘ladi?", "Diqqat qiling, bu yerda avval birlik aytilgan, bu qaysi son bo‘ladi?", "Yozilgan son qaysi rasmda to‘g‘ri ko‘rsatilganini toping.", "Rasm tagidagi yozuvga qarang, o‘nliklar soni chapga, birliklar soni o‘ngga yoziladi.", "Ramkaga olingan raqamga qarang, so‘ralgan javob ana shu raqamning o‘zi.", "Avval o‘nliklar sonini yozing, keyin uning yoniga birliklar sonini yozing.", "Bu son juftmi yoki toqmi, o‘ylab toping.", "Paypoqlarni juftlab ko‘ring, bu son juftmi yoki toqmi?", "Shu uchta son ichidan juft sonni topib ko‘ring.", "Shu uchta son ichidan toq sonni topib ko‘ring."];
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const two=()=>{let t,o;do{t=rnd(1,9);o=rnd(1,9)}while(t==o);return [t,o]};
+const QR='<button class="qr" aria-label="Savolni qayta eshitish"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>';
+// Juft va toq misollari. o: javoblar (0-si to'g'ri); h: [1-xato yordami, 2-xato yordami] (HT/HA raqami)
+function jt(n,x){const j=n%2==0;return Object.assign({q:'Juftmi yoki toqmi?',o:j?[['Juft'],['Toq']]:[['Toq'],['Juft']],fix:j?[0,1]:[1,0]},x)}
+function uch(juft,lo,hi,h){let a,b,c;do{a=rnd(lo,hi);b=rnd(lo,hi);c=rnd(lo,hi)}while((a%2==0)!=juft||(b%2==0)==juft||(c%2==0)==juft||b==c);   // a — yagona mos son
+ return {a:juft?30:31,q:juft?'Qaysi son juft?':'Qaysi son toq?',uch:1,o:[[a],[b],[c]],h}}
+function gen(lv){
+ if(lv==1){const n=rnd(2,14);return jt(n,{a:29,soc:n,h:[0,0]})}
+ if(lv==2){const n=rnd(1,20);return jt(n,{a:28,big:n,soc2:n<=12?n:0,h:[n<=12?0:1,n<=12?0:2]})}
+ if(lv==3){const n=rnd(21,99);return jt(n,{a:28,big:n,h:[1,2]})}
+ if(lv==4)return uch(rnd(0,1)==1,1,20,[2,1]);
+ return uch(rnd(0,1)==1,21,99,[1,2])}
+function chiz(Q,top){let h=top+'<div class="qh"><span>'+Q.q+'</span>'+QR+'</div><div class="qv">';
+ if(Q.soc)h+=paylar(Q.soc).replace(/class="pr/g,'class="pr in');
+ if(Q.big)h+='<div class="qbig">'+(Q.big>9?'<u>'+Math.floor(Q.big/10)+'</u>':'')+'<u class="l">'+Q.big%10+'</u></div>';
+ if(Q.soc2)h+=paylar(Q.soc2).replace(/class="pr/g,'class="pr in').replace('class="pz"','class="pz qs"');
+ if(Q.uch||(Q.big&&!Q.soc2))h+='<div class="crs qs"><div class="cr ev on"><b>0</b><b>2</b><b>4</b><b>6</b><b>8</b><i class="on">juft</i></div><div class="cr od on"><b>1</b><b>3</b><b>5</b><b>7</b><b>9</b><i class="on">toq</i></div></div>';
+ h+='</div><div class="qo">'+Q.ord.map(i=>'<button data-i="'+i+'">'+Q.o[i][0]+'</button>').join('')+'</div>';return h}
+function toldir(Q){const v=$('#qz .qv');if(v)v.classList.add('won')}
+let jb=[];const KOR=new Set();let ms=null,ma=null,mq=0;const MQ=[14,1,15,2,3];
+function baho(ok,then){const k=ok?MQ[mq++%5]:17;$('#sb').textContent=MT[k];let d=0;const f=()=>{if(d)return;d=1;then()};mayt(k,f);bt=setTimeout(f,6500)}
+let bt=0;
+function sig(){const v=$('#qz .qv');if(!v)return;const o=v.querySelector('.pz:not(.qs)')||v.querySelector('.qv.sol .pz');if(!o)return;o.style.zoom='';const r=o.getBoundingClientRect(),w=Math.max(o.scrollWidth,r.width),k=Math.min((v.clientWidth-12)/w,(v.clientHeight-8)/r.height);if(k<1)o.style.zoom=k}
+addEventListener('resize',sig);
+function mayt(i,then){try{if(!ma){ma=new Audio();ma.defaultPlaybackRate=ma.playbackRate=.95}ma.pause();ma.onended=then||null;ma.src=typeof i=='string'?i:MA[i];ma.currentTime=0;const p=ma.play();if(p&&p.catch)p.catch(()=>{if(then)then()})}catch(e){if(then)then()}}
+function mjim(){clearTimeout(bt);try{if(ma){ma.onended=null;ma.pause()}}catch(e){}}
+function rejim(k,nom){au.pause();hjim();try{if(qa)qa.pause()}catch(e){}mjim();document.body.classList.add('quiz');document.body.dataset.rj=k;$('#hd span').textContent=nom;$('#sb').classList.remove('ask');ms={k,lv:1,str:0,bad:0,n:0,ok:0,pr:0,i:0}}
+function mashq(){rejim('m','Mashq');$('#qz').innerHTML='<div class="res"><p>5 pog‘ona. Uchta misolni ketma-ket to‘g‘ri yechsangiz, keyingi pog‘onaga o‘tasiz.</p></div>';$('#sb').textContent=MT[0];let go=0;const st=()=>{if(go||!ms||ms.k!='m')return;go=1;mnext()};mayt(0,st);setTimeout(st,6500)}
+function mtop(){if(ms.k=='t')return '<div class="qp">'+[0,1,2,3,4,5,6,7,8,9].map(i=>'<i class="'+(i<ms.i?(ms.r[i]?'y':'n'):i==ms.i?'c':'')+'"></i>').join('')+'</div>';
+ return '<div class="lv">'+[1,2,3,4,5].map(i=>'<i class="'+(i<ms.lv?'d':i==ms.lv?'c':'')+'"></i>').join('')+'<b>'+ms.lv+'-pog‘ona</b></div><div class="st3">'+[0,1,2].map(i=>'<i class="'+(i<ms.str?'y':'')+'"></i>').join('')+'</div>'}
+function mnext(){const lv=ms.k=='t'?[1,2,2,3,3,4,4,5,5,5][ms.i]:ms.lv;let Q,g=0,kk;do{Q=gen(lv);g++;kk=JSON.stringify(Object.assign({},Q,{o:Q.o&&Q.o[0]}))}while(KOR.has(kk)&&g<60);KOR.add(kk);ms.last=JSON.stringify(Q);Q.ord=Q.fix||shuf(Q.o.map((_,i)=>i));if(!Q.fix){if(!jb.length||jb.n!=Q.o.length){jb=shuf(Q.o.map((_,i)=>i));jb.n=Q.o.length}const p=jb.pop(),c=Q.ord.indexOf(0);[Q.ord[p],Q.ord[c]]=[Q.ord[c],Q.ord[p]]}Q.tr=0;ms.Q=Q;ms.lock=0;$('#qz').innerHTML=chiz(Q,mtop());$('#sb').textContent='';mayt(Q.a);sig()}
+function mbos(b){const Q=ms.Q;if(ms.lock||b.classList.contains('no'))return;const i=+b.dataset.i,ok=i==0,bs=[...$('#qz').querySelectorAll('.qo button')];
+ if(ms.k=='t'){ms.lock=1;ms.r[ms.i]=ok;bs.forEach(x=>{x.disabled=true;if(+x.dataset.i==0)x.classList.add('ok');else if(x==b)xato(x)});if(ok)toldir(Q);baho(ok,()=>{if(!ms||ms.k!='t')return;ms.i++;if(ms.i<10)mnext();else tyakun()});return}
+ if(ok){ms.lock=1;b.classList.add('ok');toldir(Q);$('#qz').querySelector('.qv').classList.add('won');mjim();const toza=!Q.tr;ms.n++;if(toza){ms.ok++;ms.str++;ms.bad=0}else{ms.str=0;ms.bad++}
+  $('#qz').querySelector('.st3').innerHTML=[0,1,2].map(k=>'<i class="'+(k<ms.str?'y':'')+'"></i>').join('');
+  if(ms.str>=3){if(ms.lv==5){myakun();return}ms.lv++;ms.str=0;ms.bad=0;$('#sb').textContent=MT[4];mayt(4,mnext);return}
+  if(ms.bad>=2&&ms.lv>1){ms.lv--;ms.str=0;ms.bad=0;$('#sb').textContent=MT[5];mayt(5,mnext);return}
+  if(toza){const k=1+(ms.pr++%3);$('#sb').textContent=MT[k];mayt(k,mnext)}else{$('#sb').textContent=MT[16];mayt(16,mnext)}return}
+ Q.tr++;xato(b);
+ const k=Q.h[Math.min(Q.tr,2)-1];if(Q.tr>=2){$('#qz').querySelector('.qv').classList.add('sol');sig()}$('#sb').textContent=HT[k];mayt(HA[k])}
+function myakun(){$('#qz').innerHTML='<div class="lv">'+[1,2,3,4,5].map(()=>'<i class="d"></i>').join('')+'</div><div class="res"><div class="big">'+ms.ok+'<small>'+ms.n+' ta misoldan '+ms.ok+' tasi birinchi urinishda</small></div><div class="bs"><button id="mq1">Testni boshlayman</button><button id="mq2" class="g">Yana mashq qilaman</button></div></div>';
+ $('#sb').textContent=MT[6];mayt(6);try{localStorage.setItem('yx-mashq-2A4',JSON.stringify({n:ms.n,ok:ms.ok,t:Date.now()}))}catch(e){}}
+function test(){rejim('t','Test');ms.r=[];$('#qz').innerHTML='<div class="res"><p>10 ta misol. Yordamsiz, o‘zingiz yechasiz.</p></div>';$('#sb').textContent=MT[11];let go=0;const st=()=>{if(go||!ms||ms.k!='t')return;go=1;mnext()};mayt(11,st);setTimeout(st,6000)}
+function tyakun(){const n=ms.r.filter(Boolean).length,ok=n>=8;$('#qz').innerHTML='<div class="qp">'+ms.r.map(r=>'<i class="'+(r?'y':'n')+'"></i>').join('')+'</div><div class="res"><div class="big">'+n+'<small>10 tadan '+n+' tasi to‘g‘ri</small></div><p>'+(ok?'Mavzu o‘zlashtirildi':'')+'</p><div class="bs">'+(ok?'<button id="mq2" class="g">Yana mashq qilaman</button>':'<button id="mq2">Mashq qilaman</button><button id="mq1" class="g">Testni qayta topshiraman</button>')+'</div></div>';
+ $('#sb').textContent=MT[ok?12:13];mayt(ok?12:13);try{localStorage.setItem('yx-test-2A4',JSON.stringify({n,ok,t:Date.now()}))}catch(e){}}
+$('#mb').onclick=mashq;
+$('#tz').onclick=sinov;
+$('#bk').onclick=chiq;
+const IC={pl:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z"/></svg>',pa:'<svg viewBox="0 0 24 24"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>'};
+let slow=0,lastSub=-1;
+function paint(){if(document.body.classList.contains('quiz'))return;tiyish();const t=au.currentTime;document.querySelector('.ct').classList.toggle('end',au.ended||(au.duration&&t>au.duration-.4));if((au.ended||(au.duration&&t>au.duration-.4))&&!window.yxD){window.yxD=1;try{localStorage.setItem('yx-dars-2A4',JSON.stringify({t:Date.now()}))}catch(e){}}const st=new Map();
+ for(const [el,cls,on,off] of C){let o=st.get(el);if(!o)st.set(el,o={});o[cls]=o[cls]||(t>=on&&t<off)}
+ for(const [el,o] of st)for(const cls in o)el.classList.toggle(cls,o[cls]);
+ let si=-1;for(let i=0;i<SUB.length;i++)if(SUB[i][0]<=t)si=i;if(si!=lastSub||$('#sb').dataset.h!=hint){lastSub=si;$('#sb').dataset.h=hint;$('#sb').textContent=hint||(si<0?'':SUB[si][1])}$('#sb').classList.toggle('ask',wait>=0);
+ $('#br i').style.width=(au.duration?100*t/au.duration:0)+'%';
+ {const k=au.paused?'pl':'pa',b=$('#pp');if(b.dataset.k!=k){b.dataset.k=k;b.innerHTML=IC[k]}}$('#hd').classList.toggle('talk',!au.paused)}
+function loop(){paint();requestAnimationFrame(loop)}
+function rate(){au.playbackRate=slow?.76:.89;$('#slow').classList.toggle('act',!!slow);$('#slow').textContent=slow?'Odatdagi':'Sekinroq'}
+function play(){rate();const p=au.play();if(p&&p.catch)p.catch(()=>{})}
+$('#go').onclick=()=>{$('#st').remove();qayta();au.currentTime=0;play()};
+$('#pp').onclick=()=>{if(wait>=0&&au.paused&&!au.ended){hjim();const T0=STOPS[wait].t,q=SUB.filter(x=>x[0]<T0).pop();au.currentTime=q?q[0]:Math.max(0,T0-4);play();return}if(au.ended){qayta();au.currentTime=0;play()}else if(au.paused)play();else au.pause()};
+$('#rp').onclick=()=>{qayta();au.currentTime=0;play()};
+$('#slow').onclick=()=>{slow=!slow;rate()};
+$('#br').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(au.duration){au.currentTime=au.duration*Math.min(1,Math.max(0,(e.clientX-r.left)/r.width))}};
+rate();loop();
+</script>

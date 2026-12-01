@@ -1,0 +1,37 @@
+/* HAMMA DARS UCHUN UMUMIY USLUB (29.11.2026). Bu yerda o'zgargan narsa hamma darsda o'zgaradi. */
+/* 1. Qadam yorlig'i: och ko'k, ko'k hoshiya (jigarrang emas) */
+.xy{color:var(--blue)!important;background:var(--blue2)!important;border:2px solid var(--blue);padding-top:2px!important;padding-bottom:2px!important}
+.xy.yb{background:var(--blue)!important;color:#fff!important}
+/* 2. "Namuna" yorlig'i: sariq fon, to'q ko'k yozuv */
+.nm>u{background:var(--gold)!important;color:var(--ink)!important}
+/* 3. Ustunda belgilash: tepadagi raqam yashil; pastdagi raqam, strelka va "dilda" son ko‘k */
+.m5u b.ko{background:var(--blue2)!important;box-shadow:0 0 0 3px var(--blue)!important;color:var(--blue)!important}
+.m5u b.kk{background:#dff5e7!important;box-shadow:0 0 0 3px var(--ok)!important;color:var(--ok)!important}
+.m5u span.mdl{color:var(--blue)!important}.sc .m5u span.mdl{background:var(--blue2)!important;box-shadow:0 0 0 2px var(--blue)!important}
+.m5u svg.oq path{stroke:var(--blue)!important}
+.m5h .xt i.o,.c3d1{background:var(--blue2)!important;box-shadow:0 0 0 2px var(--blue)!important;color:var(--blue)!important}
+.m5h .xt i.k{background:#dff5e7!important;box-shadow:0 0 0 2px var(--ok)!important;color:var(--ok)!important}
+/* 4. Namunada bo'laklangan son: o'nlik qismi yashil, birlik qismi sariq */
+.nm.nx i{font-style:normal}.nm.nx i.no{color:var(--ok)}.nm.nx i.nb{color:var(--blue)}
+/* 5. Ko'rsatkich strelkalar (DU.arr, DU.har) */
+.sc .xkb{position:relative}.xe.bdr{margin-bottom:.9em!important}
+.arw{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.arw.no{stroke:var(--ok)}.arw.nb{stroke:var(--blue)}.arw.hb{stroke:var(--blue)}
+.arw .ap{opacity:0;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .9s ease}.arw.on .ap{opacity:1;stroke-dashoffset:0}
+.arw .ah{opacity:0;transition:opacity .2s}.arw.on .ah{opacity:1;transition:opacity .25s .8s}
+/* 6. Standart jami qavsi (DU.QBL — uchi chapga) */
+.dqb svg{display:block;width:100%;height:100%}
+
+/* 7. Bo'laklar (DU.bol): birinchi bo'lak yashil, ikkinchisi ko'k */
+.du-no{color:var(--ok)!important}.du-nb{color:var(--blue)!important}
+/* Narsa rangi (29.11, Siroj): son yoki lenta o'zi bildirgan narsaning rangida — tilla baliq to'q sariq, sariq mashina sariq, qizil mashina qizil */
+.du-nq{color:#dc2626!important}.du-ny{color:#d69e00!important}.du-nt{color:#ea7a0c!important}.du-nj{color:#8b5a2b!important}
+.arw.nq{stroke:#dc2626}.arw.ny{stroke:#d69e00}.arw.nt{stroke:#ea7a0c}.arw.nj{stroke:#8b5a2b}
+.du-ly{background:#f5c211!important;color:#3d2f00!important}
+/* STANDART YOZUV (29.11, Siroj): sahnadagi ifoda qatorlari, masala sharti va Namuna hamma darsda bir xil o'lchamda.
+   Sig'masa butun sahna pog'ona bilan kichrayadi (umumiy.js 2-bo'lim), alohida qator maydalanmaydi. Daftar (#xDV) tegilmaydi. */
+.sc:not(#xDV) .xkb>.xe,.sc:not(#xDV) .xkb>.xe.xs,.sc:not(#xDV) .xkb>.xe.lg{font-size:calc(var(--xs,1)*clamp(24px,7.6vw,40px))!important}
+.sc:not(#xDV) .xkb>.qsx{font-size:clamp(17px,4.8vw,23px)!important}
+.sc:not(#xDV) .xkb>.nm.nx b{font-size:clamp(18px,5.4vw,26px)!important}
+.sc:not(#xDV) .xkb>.nm.nx span{font-size:clamp(13px,3.8vw,16px)!important}
+.sc:not(#xDV) .xkb>.nm.nx,.sc:not(#xDV) .xkb>.qsx{max-width:100%;box-sizing:border-box}

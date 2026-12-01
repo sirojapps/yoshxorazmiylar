@@ -41,7 +41,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     { const d = new DatabaseSync(F); ok(d.prepare("SELECT value FROM settings WHERE key='niqob'").get()?.value === V, 'niqob versiyasi yozildi (' + V + ')'); ok(d.prepare("SELECT topic FROM threads WHERE id=901").get()?.topic === 'Sinov mavzusi', 'suhbat mavzusi almashtirildi'); d.close(); }
     // 3) ro'yxatda yo'q jadval
     fs.copyFileSync(TOZA, F); for (const x of ['-wal', '-shm']) fs.rmSync(F + x, { force: true });
-    { const d = new DatabaseSync(F); d.exec("PRAGMA foreign_keys=OFF; CREATE TABLE yangi_jadval(ism TEXT)"); d.prepare("INSERT INTO students(id,class_id,name) VALUES(902,901,'MAXFIY_IKKI')").run(); d.close(); }
+    { const d = new DatabaseSync(F); d.exec("PRAGMA foreign_keys=OFF; CREATE TABLE yangi_jadval(ism TEXT)"); d.prepare("INSERT INTO students(id,class_id,name) VALUES(902,0,'MAXFIY_IKKI')").run(); d.close(); }
     const r2 = niqob(); ok(r2.status === 4 && /yangi_jadval/.test(r2.stderr), 'ro‘yxatda yo‘q jadval — niqoblash to‘xtadi (sinov sayti ishga tushmaydi)');
   } catch (e) { xato++; console.log('  XATO: sinov to‘xtadi — ' + e.message); }
   finally { fs.rmSync(D, { recursive: true, force: true }); }

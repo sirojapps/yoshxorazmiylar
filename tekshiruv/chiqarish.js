@@ -21,11 +21,19 @@ for (const f of fayllar) {
   ok(!/pull_request_target|workflow_run|repository_dispatch/.test(bosh(s)), `${f}: tashqaridan boshlanadigan xavfli turtki yo‘q`);
   for (const [nom, t] of Object.entries(I)) {
     const yozadi = /contents:\s*write/.test(t) || /git\s+push/.test(t) || /refs\/heads\/chiqarish/.test(t);
-    if (yozadi) yozuvchi.push({ f, nom, t });
+    // arxiv.yml → yig: «Releases» ga arxiv qo'yadi (shuning uchun contents: write), lekin birorta shoxga yozmaydi — pastda alohida tekshiriladi
+    if (yozadi && !(f === 'arxiv.yml' && nom === 'yig')) yozuvchi.push({ f, nom, t });
     if (/schedule:/.test(bosh(s))) ok(!yozadi, `${f} → ${nom}: jadval bo‘yicha ishlaydigan ish omborga yozmaydi`);
   }
 }
-ok(yozuvchi.length === 1 && yozuvchi[0].f === 'chiqarish.yml' && yozuvchi[0].nom === 'chiqar', 'omborga yoza oladigan ish — faqat bitta (chiqarish.yml → chiqar)' + (yozuvchi.length !== 1 ? ': ' + yozuvchi.map(y => y.f + '→' + y.nom).join(', ') : ''));
+ok(yozuvchi.length === 1 && yozuvchi[0].f === 'chiqarish.yml' && yozuvchi[0].nom === 'chiqar', 'shoxlarga yoza oladigan ish — faqat bitta (chiqarish.yml → chiqar)' + (yozuvchi.length !== 1 ? ': ' + yozuvchi.map(y => y.f + '→' + y.nom).join(', ') : ''));
+{ // arxivlarni yig'ish ishi: faqat Releases ga fayl qo'shadi; shoxlarga, `chiqarish` ga va serverga tegmaydi; hech narsani o'chirmaydi
+  const A = izohsiz(fs.readFileSync(path.join(WF, 'arxiv.yml'), 'utf8')), Y = ishlar(A).yig || '';
+  ok(Object.keys(ishlar(A)).join() === 'yig' && !/\bgit\s+(push|tag|commit)|refs\/heads\/(?!main')|chiqarish|secrets\.|ssh |scp |rsync |curl /.test(A), 'arxiv.yml: shoxlarga yozmaydi, `chiqarish` ni tilga olmaydi, sir ishlatmaydi, serverga ulanmaydi');
+  const gh = [...Y.matchAll(/\bgh\s+([a-z]+)\s+([a-z-]+)/g)].map(m => m[1] + ' ' + m[2]);
+  ok(gh.length >= 4 && gh.every(x => ['release view', 'release create', 'release upload'].includes(x)) && !/--clobber|release\s+delete|delete-asset/.test(Y), 'arxiv.yml: faqat Releases ni ko‘radi va unga yangi fayl qo‘shadi (o‘chirish va ustidan yozish yo‘q)');
+  ok(/^\s*if:\s*github\.ref == 'refs\/heads\/main'\s*$/m.test(Y) && /node asbob\/arxiv\.js yig /.test(Y), 'arxiv.yml: faqat main dan, arxivni asbob/arxiv.js yig‘adi');
+}
 const S = izohsiz(fs.readFileSync(path.join(WF, 'chiqarish.yml'), 'utf8')), I = ishlar(S), C = I.chiqar || '', T = I.tekshir || '';
 ok(/\n\s+push:\s*\n\s+branches:\s*\[main\]/.test(bosh(S)) && /workflow_dispatch:/.test(bosh(S)) && !/schedule:/.test(bosh(S)), 'turtkilar: main ga yuklash (faqat tekshiruv) va qo‘lda boshlash; jadval yo‘q');
 ok(/^\s*if:\s*github\.event_name == 'workflow_dispatch' && github\.ref == 'refs\/heads\/main'\s*$/m.test(C), 'chiqarish ishi faqat qo‘lda va faqat main dan boshlanadi (if sharti)');
@@ -34,16 +42,24 @@ ok(/^\s*environment:\s*asosiy\s*$/m.test(C), 'chiqarish «asosiy» muhitida (Git
 ok(/"\$GITHUB_EVENT_NAME" != workflow_dispatch[^\n]*exit 1/.test(C) && /"\$GITHUB_REF" != refs\/heads\/main[^\n]*exit 1/.test(C), 'buyruqning ichida ham ikkinchi qulf: qo‘lda emas yoki main emas bo‘lsa to‘xtaydi');
 ok(/merge-base --is-ancestor "\$GITHUB_SHA" origin\/main/.test(C) && /merge-base --is-ancestor origin\/chiqarish "\$GITHUB_SHA"/.test(C), 'faqat main dagi commit, faqat oldinga (orqaga qaytarib yozilmaydi)');
 const push = [...C.matchAll(/git\s+push[^\n]*/g)].map(m => m[0]);
-ok(push.length === 1 && /git push origin "\$GITHUB_SHA:refs\/heads\/chiqarish"\s*$/.test(push[0]) && !/--force|-f\b|\+/.test(push[0]), 'bitta yozish buyrug‘i: tekshirilgan commit → chiqarish (majburlashsiz)');
+ok(push.length === 1 && /git push "\$QAYERGA" "\$GITHUB_SHA:refs\/heads\/chiqarish"\s*$/.test(push[0]) && !/--force|-f\b|\+/.test(push[0]), 'bitta yozish buyrug‘i: tekshirilgan commit → chiqarish (majburlashsiz)');
+// himoyalangan shox uchun alohida kalit (ixtiyoriy): bor bo'lsa faqat shu ishda, faqat GitHub ning o'ziga yozish uchun ishlatiladi
+const qay = [...C.matchAll(/QAYERGA=([^\n;]+)/g)].map(m => m[1].trim());
+ok(qay.length === 2 && qay.includes('origin') && qay.includes('"git@github.com:$GITHUB_REPOSITORY.git"'), 'yozish manzili faqat shu omborning o‘zi (odatiy yo‘l yoki alohida kalit bilan)');
+const sir = [...S.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map(m => m[1]);
+ok(sir.length === 1 && sir[0] === 'CHIQARISH_KALITI' && /secrets\.CHIQARISH_KALITI/.test(C) && /StrictHostKeyChecking=yes/.test(C) && /ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl/.test(C), 'yagona sir — chiqarish kaliti, faqat chiqarish ishida; GitHub manzili oldindan ma’lum kalit bilan tekshiriladi');
 ok(!/contents:\s*write/.test(T) && !/git\s+push/.test(T) && !/secrets\./.test(T), 'tekshiruv ishi hech narsa yozmaydi va sir ishlatmaydi');
-ok(!/secrets\.|ssh |scp |rsync /.test(S), 'GitHub serverga o‘zi ulanmaydi (kalit ham, ssh ham yo‘q) — server o‘zi olib ketadi');
+ok(!/scp |rsync |\bssh\s+[^-\s]|188\.130\.|yoshxorazmiylar\.uz:/.test(S) && [...S.matchAll(/git@([^:\s"]+)/g)].every(m => m[1] === 'github.com'), 'GitHub serverga o‘zi ulanmaydi (ssh, scp yo‘q) — server o‘zi olib ketadi');
 // server tomoni
 const N = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8');
 ok(/^REPO="\$REPO_BASE\/chiqarish"/m.test(N) && /^REPO_T="\$REPO_BASE\/main"/m.test(N), 'o‘rnatuvchi: asosiy sayt — chiqarish, sinov sayti — main');
 ok(/^SP=\$\(sha chiqarish\); ST=\$\(sha main\)/m.test(N) && /else RP=chiqarish; RT=main; fi/.test(N), 'yangilovchi: asosiy sayt commit raqami chiqarish dan, sinov sayti main dan');
-const g = [...N.matchAll(/\bg \$(R[PT]) ([A-Za-z0-9_.-]+) ([pti])/g)].map(m => m.slice(1));
-ok(g.length >= 8 && g.every(([r, , q]) => (q === 't') === (r === 'RT')), 'yangilovchi: asosiy sayt papkasiga main dan birorta fayl olinmaydi (' + g.length + ' ta yuklash tekshirildi)');
-ok(g.filter(([, , q]) => q === 'p').map(x => x[1]).sort().join() === 'darslar.tar.gz,index.html,rasmlar.tar.gz,server.js', 'asosiy sayt fayllari: server.js, index.html, darslar va rasmlar arxivi — hammasi chiqarish dan');
+const g = [...N.matchAll(/\bg \$(R[PT]) ([A-Za-z0-9_.-]+) ([pti])/g)].map(m => m.slice(1)), ar = [...N.matchAll(/\bar \$(R[PT]) ([pt]) ([\w\/-]+)/g)].map(m => m.slice(1));
+ok(g.length >= 5 && g.every(([r, , q]) => (q === 't') === (r === 'RT')) && ar.length === 2 && ar.every(([r, q, d]) => (q === 't') === (r === 'RT') && d === (q === 't' ? '/opt/yx-test' : '/opt/yx')), 'yangilovchi: asosiy sayt papkasiga main dan birorta fayl olinmaydi (' + (g.length + ar.length) + ' ta yuklash tekshirildi)');
+ok(g.filter(([, , q]) => q === 'p').map(x => x[1]).sort().join() === 'index.html,server.js' && ar.some(([r, q]) => r === 'RP' && q === 'p'), 'asosiy sayt fayllari: server.js, index.html, darslar va rasmlar arxivi — hammasi chiqarish dan');
+// arxivlar Releases dan olinsa ham, QAYSI arxiv olinishini shoxdagi kontent.kalit hal qiladi: asosiy sayt uchun — faqat chiqarish dagi
+const arF = N.slice(N.indexOf('\nar(){'), N.indexOf('\nar $RP p'));
+ok(/\$1\/kontent\.kalit/.test(arF) && !/\bmain\b/.test(arF) && /sha256sum/.test(arF), 'arxiv tanlovi: o‘sha shoxdagi kontent.kalit bo‘yicha, yig‘indisi tekshirib olinadi');
 ok(!/git\s+(pull|clone|fetch)/.test(N.split('\n').filter(l => !/^\s*#/.test(l)).join('\n')), 'serverda git ishlatilmaydi (branchni almashtirib yuborish yo‘li yo‘q)');
 // ombordagi boshqa joylar: main dan chiqarish ga yozadigan skript yo'q
 const skr = ['asbob', 'tekshiruv'].flatMap(d => fs.existsSync(path.join(ROOT, d)) ? fs.readdirSync(path.join(ROOT, d)).filter(f => /\.(js|sh|py)$/.test(f)).map(f => path.join(d, f)) : []);

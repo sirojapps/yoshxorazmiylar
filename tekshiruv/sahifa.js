@@ -46,11 +46,16 @@ let P = null;
       await wait(600); const orada = await pg.evaluate(() => ({ h: hol(window.__kod), b: (P.sum && P.sum.ball) || 0, ok: document.querySelectorAll('#m .qd em.ok').length }));
       ok(!orada.h.t && orada.b === oldin.b0 && orada.ok === 0, 'kutish paytida ham ball va belgilar o‘zgarmagan (mahalliy hisob ekranga chiqmadi)');
       await wait(kech + 1500);
+      // (01.12) serverda dalil yo'q: sahifa javobni bir necha marta qayta so'raydi (dalil kechikkan bo'lishi mumkin), keyin kutishni to'xtatadi
+      const oraliq = await pg.evaluate(() => ({ h: hol(window.__kod), ok: document.querySelectorAll('#m .qd em.ok').length }));
+      ok(!oraliq.h.d && !oraliq.h.m && !oraliq.h.t && oraliq.ok === 0, 'birinchi javobdan keyin ham belgi yo‘q: server dalilsiz belgini qabul qilmadi');
+      kech = 0; for (let i = 0; i < 60 && await pg.evaluate(() => !!KOR); i++) await wait(500);
       const keyin = await pg.evaluate(() => ({ h: hol(window.__kod), st: P.st[window.__kod] || {}, b: (P.sum && P.sum.ball) || 0, kut: !!KOR }));
       const ss = (srv && srv.st && srv.st[oldin.kod]) || {};
+      ok(!!srv && !ss.dars && !ss.mashq && !ss.test, 'sahifa «tugadi» degani bilan dars, mashq, test belgisi qo‘yilmaydi (serverda dalil yo‘q)');
       ok(!!srv && !keyin.kut && keyin.h.d === !!ss.dars && keyin.h.m === !!ss.mashq && keyin.h.t === !!ss.test && keyin.b === ((srv.sum && srv.sum.ball) || 0), `javobdan keyin ekrandagi holat aynan server yuborgani (dars ${+!!ss.dars}, mashq ${+!!ss.mashq}, test ${+!!ss.test}, ball ${keyin.b})`);
       // internet yo'q bo'lsa: ball chiqmaydi, sahifa buzilmaydi
-      await pg.unroute('**/api/yol.yoz'); await pg.route('**/api/yol.yoz', r => r.abort());
+      await wait(300); await pg.unroute('**/api/yol.yoz'); await pg.route('**/api/yol.yoz', r => r.abort());
       const off = await pg.evaluate(() => { const kod = (MAIN[1] || {}).id; window.__kod2 = kod; OCH = { id: kod, i: 1, t: Date.now() - 5000, k: {}, q: 'dars' }; localStorage.setItem('yx-dars-' + kod, JSON.stringify({ t: Date.now() })); const b0 = (P.sum && P.sum.ball) || 0; tekshir(); return { b0 }; });
       await wait(7000); const off2 = await pg.evaluate(() => ({ b: (P.sum && P.sum.ball) || 0, kut: !!KOR }));
       ok(off2.b === off.b0 && !off2.kut, 'internet uzilganda ball o‘zgarmaydi (keyin o‘zi yuboriladi), sahifa kutib qolmaydi');

@@ -14,6 +14,7 @@ set -euo pipefail
 REPO_BASE="https://raw.githubusercontent.com/sirojapps/yoshxorazmiylar"
 REPO="$REPO_BASE/chiqarish" # asosiy sayt
 REPO_T="$REPO_BASE/main"    # sinov sayti
+REL="https://github.com/sirojapps/yoshxorazmiylar/releases/download/arxiv" # fayllardan avtomatik yig'ilgan arxivlar (GitHub Releases)
 DOMAIN="yoshxorazmiylar.uz"
 APP="/opt/yx"
 APPT="/opt/yx-test"
@@ -31,10 +32,38 @@ TS=$(date +%s)
 W=$(mktemp -d /tmp/yx-ish.XXXXXXXX); trap 'rm -rf "$W"' EXIT; mkdir -p "$W/p/q" "$W/t/q"
 # faylni olish. $1 = p (asosiy sayt, `chiqarish`) yoki t (sinov sayti, `main`), $2 = fayl nomi, $3 = qayerga.
 # Yangilovchi allaqachon yuklab qo'ygan bo'lsa (YX_P / YX_T) — o'sha yerdan, bo'lmasa GitHub'dan.
-olish(){
-  local src url
+# YANGI TARTIB (01.12.2026): darslar, rasmlar, ovozlar va kabinet sahifalari omborda alohida fayllarda turadi (kontent/). Arxivlar ombor tarixida
+# saqlanmaydi: GitHub ularni har yuklashda fayllardan o'zi yig'ib, «Releases» ga qo'yadi (.github/workflows/arxiv.yml, asbob/arxiv.js).
+# Shoxda `kontent.kalit` fayli bo'lsa — yangi tartib: shu belgi nomli ro'yxat (arxivlar-<belgi>.txt) har arxivning sha256 yig'indisini aytadi,
+# arxiv Releases dan olinadi va yig'indisi tekshiriladi. Ro'yxat hali yo'q bo'lsa (GitHub yig'ib ulgurmagan) — bu safar arxivlarga tegilmaydi.
+# `kontent.kalit` yo'q bo'lsa — eski tartib (arxiv shoxning o'zidan).
+# Natija: 0 = yangi tartib, ro'yxat tayyor ($W/<p|t>/arxivlar.txt); 1 = eski tartib; 2 = yangi tartib, ro'yxat hali yo'q.
+royxat_holat(){ # $1 = p | t
+  local d="$W/$1" src url k h=1
+  if [ -f "$d/royxat.holat" ]; then cat "$d/royxat.holat"; return 0; fi
   if [ "$1" = p ]; then src="${YX_P:-}"; url="$REPO"; else src="${YX_T:-}"; url="$REPO_T"; fi
-  if [ -n "$src" ] && [ -s "$src/$2" ]; then cp "$src/$2" "$3"; else curl -fsSL "$url/$2?$TS" -o "$3"; fi; }
+  if [ -n "$src" ]; then # yangilovchi olib qo'ygan
+    if [ -s "$src/arxivlar.txt" ]; then cp "$src/arxivlar.txt" "$d/arxivlar.txt"; h=0; elif [ -s "$src/kontent.kalit" ]; then h=2; fi
+  elif curl -fsSL "$url/kontent.kalit?$TS" -o "$d/kontent.kalit" 2>/dev/null; then
+    k=$(grep -Eo '^[0-9a-f]{64}$' "$d/kontent.kalit" | head -n 1 || true)
+    if [ -n "$k" ]; then if curl -fsSL "$REL/arxivlar-${k:0:16}.txt" -o "$d/arxivlar.txt" 2>/dev/null && [ -s "$d/arxivlar.txt" ]; then h=0; else h=2; fi; fi
+  fi
+  echo "$h" > "$d/royxat.holat"; echo "$h"; }
+olish(){
+  local src url h
+  if [ "$1" = p ]; then src="${YX_P:-}"; url="$REPO"; else src="${YX_T:-}"; url="$REPO_T"; fi
+  if [ -n "$src" ] && [ -s "$src/$2" ]; then cp "$src/$2" "$3"; return 0; fi
+  case "$2" in *.tar.gz)
+    case "$(royxat_holat "$1")" in
+      0) h=$(awk -v n="$2" '$2==n{print $1}' "$W/$1/arxivlar.txt")
+         [ -n "$h" ] || return 1
+         curl -fsSL --retry 3 --retry-delay 5 "$REL/${h:0:16}.$2" -o "$3" || return 1
+         [ "$(sha256sum < "$3" | cut -d' ' -f1)" = "$h" ] || { rm -f "$3"; return 1; }
+         return 0;;
+      2) return 1;;
+    esac;;
+  esac
+  curl -fsSL "$url/$2?$TS" -o "$3"; }
 
 if [ "$MODE" = full ]; then
 say "1/8 Kerakli dasturlar o'rnatilmoqda (bir necha daqiqa)"
@@ -80,7 +109,13 @@ arxiv_tayyorla(){ # $1 = p | t. Natija: $W/$1/darslar.tgz + q/ (bo'laklar) va da
     fi
   fi
   if [ "$ok" = 1 ]; then touch "$d/dars.ok"; fi
-  if olish "$1" rasmlar.tar.gz "$d/rasm.tgz" 2>/dev/null && tar -tzf "$d/rasm.tgz" >/dev/null 2>&1 && tar_toza "$d/rasm.tgz"; then touch "$d/rasm.ok"; fi
+  rm -f "$d/rasm-tk.tgz"
+  if olish "$1" rasmlar.tar.gz "$d/rasm.tgz" 2>/dev/null && tar -tzf "$d/rasm.tgz" >/dev/null 2>&1 && tar_toza "$d/rasm.tgz"; then
+    # yangi tartibda misollar (k/tk) alohida arxivda: kabinet sahifasi o'zgarsa katta arxiv qayta yuklanmaydi. Ikkalasi ham kelgandagina o'rnatiladi.
+    if [ "$(royxat_holat "$1")" = 0 ] && grep -q '  rasmlar-tk\.tar\.gz$' "$d/arxivlar.txt"; then
+      if olish "$1" rasmlar-tk.tar.gz "$d/rasm-tk.tgz" 2>/dev/null && tar -tzf "$d/rasm-tk.tgz" >/dev/null 2>&1 && tar_toza "$d/rasm-tk.tgz"; then touch "$d/rasm.ok"; else rm -f "$d/rasm-tk.tgz"; fi
+    else touch "$d/rasm.ok"; fi
+  fi
   return 0; }
 put_darslar(){ # $1 = public papka, $2 = asosiy | sinov, $3 = saqlangan arxiv nusxasi, $4 = p | t
   local d="$W/$4" QH QF
@@ -99,11 +134,19 @@ put_darslar(){ # $1 = public papka, $2 = asosiy | sinov, $3 = saqlangan arxiv nu
 put_rasmlar(){ # $1 = public papka, $2 = asosiy | sinov, $3 = saqlangan arxiv nusxasi, $4 = p | t
   local d="$W/$4"
   [ -f "$d/rasm.ok" ] || return 0
-  if [ -d "$1/a" ] && [ -e "$1/a/k" ] && cmp -s "$d/rasm.tgz" "$3"; then return 0; fi # o'zgarmagan
+  local tk=0; if [ -f "$d/rasm-tk.tgz" ]; then tk=1; fi
+  if [ -d "$1/a" ] && [ -e "$1/a/k" ] && cmp -s "$d/rasm.tgz" "$3"; then # o'zgarmagan (ikkinchi arxiv bo'lsa — u ham)
+    if [ "$tk" = 1 ] && cmp -s "$d/rasm-tk.tgz" "$3.tk"; then return 0; fi
+    if [ "$tk" = 0 ] && [ ! -f "$3.tk" ]; then return 0; fi
+  fi
   rm -rf "$1/a.new"; mkdir -p "$1/a.new"
   tar -xzf "$d/rasm.tgz" -C "$1/a.new" --no-same-owner
+  if [ "$tk" = 1 ]; then tar -xzf "$d/rasm-tk.tgz" -C "$1/a.new" --no-same-owner; fi
+  # chala to'plam o'rnatilmaydi: kabinet sahifalari ham, misollar ham joyida bo'lishi shart
+  if [ ! -d "$1/a.new/k/tk" ] || [ ! -f "$1/a.new/k/ceo.html" ]; then rm -rf "$1/a.new"; echo "DIQQAT: rasmlar arxivi to'liq emas — o'rnatilmadi ($2)"; return 0; fi
   rm -rf "$1/a.old"; [ -d "$1/a" ] && mv "$1/a" "$1/a.old"; mv "$1/a.new" "$1/a"; rm -rf "$1/a.old"
-  cp "$d/rasm.tgz" "$3"; echo "Rasmlar yangilandi ($2)"; }
+  cp "$d/rasm.tgz" "$3"; if [ "$tk" = 1 ]; then cp "$d/rasm-tk.tgz" "$3.tk"; else rm -f "$3.tk"; fi
+  echo "Rasmlar yangilandi ($2)"; }
 
 # Xizmat (systemd) sozlamasi: matni o'zgargan bo'lsagina yoziladi (avvalgisi .prev bo'lib qoladi). O'zgargan bo'lsa 0 qaytaradi.
 unit_yoz(){ # $1 = xizmat nomi, $2 = sozlama matni
@@ -494,6 +537,7 @@ cat > /usr/local/bin/yx-update.new <<'UPD'
 # U har faylni alohida solishtiradi: sinov fayli o'zgarsa — faqat sinov sayti; asosiy sayt faqat o'z server.js o'zgarsa qayta ishga tushadi.
 # GitHub'dagi install.sh bu yerda BAJARILMAYDI. U o'zgargan bo'lsa jurnalga eslatma yoziladi: qo'lda yangilanadi.
 B="https://raw.githubusercontent.com/sirojapps/yoshxorazmiylar"
+REL="https://github.com/sirojapps/yoshxorazmiylar/releases/download/arxiv"
 ORN=/usr/local/lib/yx/install.sh
 LOG=/var/log/yx-update.log
 exec 9>/run/yx-update.lock; flock -n 9 || exit 0
@@ -513,8 +557,22 @@ TS=$(date +%s); YOQ=0
 g(){ curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 600 "$B/$1/$2?$TS" -o "$T/$3/$2" 2>/dev/null || { rm -f "$T/$3/$2"; YOQ=1; }; } # $1 commit yoki branch, $2 fayl, $3 p|t|i
 g $RP server.js p; g $RP index.html p
 [ -s "$T/p/server.js" ] && [ -s "$T/p/index.html" ] || exit 0
-g $RP darslar.tar.gz p; g $RP rasmlar.tar.gz p; g $RP install.sh i
-g $RT test-server.js t; g $RT test-index.html t; g $RT darslar.tar.gz t; g $RT rasmlar.tar.gz t
+# Arxivlar. YANGI TARTIB (shoxda kontent.kalit bor): arxivlar ombor tarixidan emas, GitHub Releases dan, ro'yxatdagi sha256 bilan tekshirilib olinadi.
+# Ro'yxat hali yo'q bo'lsa (GitHub yig'ib ulgurmagan) — bu safar hech narsa o'rnatilmaydi. Saqlangan nusxa o'sha arxivning o'zi bo'lsa qayta yuklanmaydi.
+# ESKI TARTIB (kontent.kalit yo'q): arxiv shoxning o'zidan.
+ar(){ # $1 commit yoki branch, $2 p|t, $3 sayt papkasi
+  local k h n e
+  if curl -fsSL --retry 2 --max-time 30 "$B/$1/kontent.kalit?$TS" -o "$T/$2/kontent.kalit" 2>/dev/null && k=$(grep -Eo '^[0-9a-f]{64}$' "$T/$2/kontent.kalit" | head -n 1) && [ -n "$k" ]; then
+    curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 60 "$REL/arxivlar-${k:0:16}.txt" -o "$T/$2/arxivlar.txt" 2>/dev/null || { rm -f "$T/$2/arxivlar.txt"; YOQ=1; return 0; }
+    for n in darslar.tar.gz rasmlar.tar.gz rasmlar-tk.tar.gz; do
+      h=$(awk -v n="$n" '$2==n{print $1}' "$T/$2/arxivlar.txt"); [ -n "$h" ] || { YOQ=1; continue; }
+      case "$n" in darslar.tar.gz) e="$3/.darslar.tgz";; rasmlar.tar.gz) e="$3/.rasmlar.tgz";; *) e="$3/.rasmlar.tgz.tk";; esac
+      if [ -s "$e" ] && [ "$(sha256sum < "$e" | cut -d' ' -f1)" = "$h" ]; then cp "$e" "$T/$2/$n"; continue; fi
+      curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 600 "$REL/${h:0:16}.$n" -o "$T/$2/$n" 2>/dev/null && [ "$(sha256sum < "$T/$2/$n" | cut -d' ' -f1)" = "$h" ] || { rm -f "$T/$2/$n"; YOQ=1; }
+    done
+  else rm -f "$T/$2/kontent.kalit"; g "$1" darslar.tar.gz "$2"; g "$1" rasmlar.tar.gz "$2"; fi; }
+ar $RP p /opt/yx; g $RP install.sh i
+g $RT test-server.js t; g $RT test-index.html t; ar $RT t /opt/yx-test
 if [ $YOQ = 1 ]; then echo "=== $(date '+%F %T') GitHub'dan fayl to'liq kelmadi — 5 daqiqadan keyin yana urinadi" >> "$LOG"; exit 0; fi
 if [ -s "$T/i/install.sh" ] && ! cmp -s "$T/i/install.sh" "$ORN"; then
   H=$(sha256sum < "$T/i/install.sh" | cut -c1-16)
@@ -525,10 +583,12 @@ cmp -s "$T/p/server.js" /opt/yx/server.js || ch=1
 cmp -s "$T/p/index.html" /opt/yx/public/index.html || ch=1
 [ -s "$T/p/darslar.tar.gz" ] && ! cmp -s "$T/p/darslar.tar.gz" /opt/yx/.darslar.tgz && ch=1
 [ -s "$T/p/rasmlar.tar.gz" ] && ! cmp -s "$T/p/rasmlar.tar.gz" /opt/yx/.rasmlar.tgz && ch=1
+[ -s "$T/p/rasmlar-tk.tar.gz" ] && ! cmp -s "$T/p/rasmlar-tk.tar.gz" /opt/yx/.rasmlar.tgz.tk && ch=1
 [ -s "$T/t/test-server.js" ] && ! cmp -s "$T/t/test-server.js" /opt/yx-test/server.js && ch=1
 [ -s "$T/t/test-index.html" ] && ! cmp -s "$T/t/test-index.html" /opt/yx-test/public/index.html && ch=1
 [ -s "$T/t/darslar.tar.gz" ] && [ -f /opt/yx-test/server.js ] && ! cmp -s "$T/t/darslar.tar.gz" /opt/yx-test/.darslar.tgz && ch=1
 [ -s "$T/t/rasmlar.tar.gz" ] && [ -f /opt/yx-test/server.js ] && ! cmp -s "$T/t/rasmlar.tar.gz" /opt/yx-test/.rasmlar.tgz && ch=1
+[ -s "$T/t/rasmlar-tk.tar.gz" ] && [ -f /opt/yx-test/server.js ] && ! cmp -s "$T/t/rasmlar-tk.tar.gz" /opt/yx-test/.rasmlar.tgz.tk && ch=1
 [ -f /opt/yx-test/.yangila ] && ch=1
 saqla(){ [ -n "$SP" ] && [ -n "$ST" ] && echo "$SP $ST" > "$SHA"; }
 [ $ch = 0 ] && { saqla; exit 0; }

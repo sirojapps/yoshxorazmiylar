@@ -12,12 +12,19 @@ const ROOT = path.join(__dirname, '..'), D = fs.mkdtempSync(path.join(os.tmpdir(
 let xato = 0; const ok = (sh, n) => { if (sh) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const ins = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8');
 const m = /cat > \/usr\/local\/bin\/yx-update\.new <<'UPD'\n([\s\S]*?)\nUPD\n/.exec(ins); if (!m) { console.log('XATO: yx-update topilmadi'); process.exit(1); }
-const S = { sha: { chiqarish: 'a'.repeat(40), main: 'b'.repeat(40) }, apiYoq: false, uzil: '', log: [] };
+const S = { sha: { chiqarish: 'a'.repeat(40), main: 'b'.repeat(40) }, apiYoq: false, uzil: '', log: [], kalit: '', royxat: true, buz: '' };
+const crypto = require('node:crypto'), sha256 = s => crypto.createHash('sha256').update(s).digest('hex'), AR = ['darslar.tar.gz', 'rasmlar.tar.gz', 'rasmlar-tk.tar.gz'], ichi = n => 'ARXIV ' + n + ' ' + S.kalit + '\n';
 const FILES = ['server.js', 'index.html', 'darslar.tar.gz', 'rasmlar.tar.gz', 'install.sh', 'test-server.js', 'test-index.html'];
 const srv = http.createServer((q, r) => {
   const u = q.url.split('?')[0]; S.log.push(u);
   if (u.startsWith('/api/')) { if (S.apiYoq) { r.writeHead(403); return r.end('rate limit'); } const b = u.split('/').pop(); r.writeHead(200); return r.end(S.sha[b] || ''); }
   const [, ref, f] = u.split('/');
+  // yangi tartib: shoxda kontent.kalit bor; arxivlar va ularning ro'yxati «Releases» da (/rel/)
+  if (f === 'kontent.kalit') { if (!S.kalit) { r.writeHead(404); return r.end('yoq'); } r.writeHead(200); return r.end(S.kalit + '\n'); }
+  if (ref === 'rel') { const n = AR.find(n => f === sha256(ichi(n)).slice(0, 16) + '.' + n);
+    if (f === 'arxivlar-' + S.kalit.slice(0, 16) + '.txt' && S.royxat) { r.writeHead(200); return r.end(AR.map(n => sha256(ichi(n)) + '  ' + n + '\n').join('')); }
+    if (n) { r.writeHead(200); return r.end(S.buz === n ? 'BUZILGAN' : ichi(n)); }
+    r.writeHead(404); return r.end('yoq'); }
   if (f === S.uzil) { r.writeHead(200, { 'Content-Length': 1000 }); r.write('yarim'); return r.destroy(); }
   r.writeHead(200); r.end(f === 'install.sh' ? 'ORNATUVCHI' : `${f} @ ${ref}\n`);
 });
@@ -30,6 +37,7 @@ const srv = http.createServer((q, r) => {
     let sc = m[1].replaceAll('/usr/local/lib/yx/install.sh', D + '/lib/install.sh').replaceAll('/var/lib/', D + '/var/lib/').replaceAll('/var/log/', D + '/var/log/')
       .replaceAll('/run/', D + '/run/').replaceAll('/opt/yx', D + '/opt/yx')
       .replace('https://raw.githubusercontent.com/sirojapps/yoshxorazmiylar', `http://127.0.0.1:${P}`).replace('https://api.github.com/repos/sirojapps/yoshxorazmiylar/commits/', `http://127.0.0.1:${P}/api/`)
+      .replace('https://github.com/sirojapps/yoshxorazmiylar/releases/download/arxiv', `http://127.0.0.1:${P}/rel`)
       .replaceAll('--retry-delay 10', '--retry-delay 0').replaceAll('--retry 3', '--retry 1');
     ok(!/https:\/\//.test(sc.replace(/#.*$/gm, '')), 'sinovda haqiqiy GitHub manziliga murojaat qolmadi');
     fs.writeFileSync(path.join(D, 'upd.sh'), sc);
@@ -56,6 +64,21 @@ const srv = http.createServer((q, r) => {
 
     S.apiYoq = true; S.sha.chiqarish = 'e'.repeat(40); l = await run();
     ok(l.some(u => u === '/chiqarish/server.js'), 'GitHub so‘rovi ishlamasa — eski usulda (branch nomi bilan) tekshiradi');
+
+    // ---- YANGI TARTIB: arxivlar ombor shoxidan emas, Releases dan, yig'indisi tekshirilib olinadi
+    S.apiYoq = false; S.kalit = sha256('mazmun-1'); S.sha.chiqarish = 'f'.repeat(40); S.sha.main = '1'.repeat(40);
+    fs.writeFileSync(path.join(D, 'lib/install.sh'), fs.readFileSync(path.join(D, 'lib/install.sh'), 'utf8').replace('; exit 0\n', `; mkdir -p "${D}/korgan"; cp "$YX_P"/* "${D}/korgan/"; exit 0\n`));
+    l = await run(); const rel = l.filter(u => u.startsWith('/rel/')), shox = l.filter(u => /tar\.gz/.test(u) && !u.startsWith('/rel/'));
+    ok(rel.length === 8 && shox.length === 0, 'shoxda kontent.kalit bor: arxivlar Releases dan olindi, shoxdan arxiv so‘ralmadi (' + rel.length + ' / ' + shox.length + ')');
+    const kor = n => { try { return fs.readFileSync(path.join(D, 'korgan', n), 'utf8'); } catch { return ''; } };
+    ok(AR.every(n => kor(n) === ichi(n)) && kor('arxivlar.txt').includes('rasmlar-tk.tar.gz') && fs.readFileSync(path.join(D, 'opt/yx/server.js'), 'utf8').includes('f'.repeat(40)), 'o‘rnatuvchiga uchala arxiv va ro‘yxat yetib bordi, yig‘indisi mos');
+    S.kalit = sha256('mazmun-2'); S.royxat = false; S.sha.chiqarish = '2'.repeat(40); const j1 = jurnal();
+    l = await run(); ok(!fs.readFileSync(path.join(D, 'opt/yx/server.js'), 'utf8').includes('2'.repeat(40)) && /to'liq kelmadi/.test(jurnal().slice(j1.length)) && !l.some(u => /tar\.gz/.test(u)), 'ro‘yxat hali tayyor emas (GitHub yig‘ib ulgurmagan): hech narsa o‘rnatilmadi, eski arxivga ham qaytilmadi');
+    S.royxat = true; S.buz = 'rasmlar-tk.tar.gz'; const j2 = jurnal();
+    l = await run(); ok(!fs.readFileSync(path.join(D, 'opt/yx/server.js'), 'utf8').includes('2'.repeat(40)) && /to'liq kelmadi/.test(jurnal().slice(j2.length)), 'yig‘indisi mos kelmagan (buzilgan) arxiv qabul qilinmadi');
+    S.buz = ''; fs.writeFileSync(path.join(D, 'opt/yx/.rasmlar.tgz.tk'), ichi('rasmlar-tk.tar.gz'));
+    l = await run(); ok(fs.readFileSync(path.join(D, 'opt/yx/server.js'), 'utf8').includes('2'.repeat(40)), 'arxiv to‘g‘ri kelgach, keyingi safar o‘zi o‘rnatdi');
+    ok(l.filter(u => u.startsWith('/rel/') && u.endsWith('rasmlar-tk.tar.gz')).length === 1, 'serverda saqlangan nusxa o‘sha arxivning o‘zi bo‘lsa, u qayta yuklanmaydi (asosiy sayt uchun yuklanmadi, sinov sayti uchun yuklandi)');
   } catch (e) { xato++; console.log('  XATO: sinov to‘xtadi — ' + (e.stderr ? e.stderr.toString() : e.message)); }
   finally { srv.close(); fs.rmSync(D, { recursive: true, force: true }); }
   console.log(xato ? `\nNATIJA: ${xato} ta xato` : '\nNATIJA: hammasi to‘g‘ri'); process.exit(xato ? 1 : 0);

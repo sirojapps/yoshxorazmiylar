@@ -33,6 +33,9 @@ ok(takror.length === 0, `dars fayllari bo‘laklarda takrorlanmaydi (umumiy ovoz
 ok(xavfli.length === 0, 'arxivlarda papkadan tashqariga chiqadigan yo‘l yo‘q' + (xavfli.length ? ': ' + xavfli.slice(0, 3).join('; ') : ''));
 ok(dars === 61, `dars sahifalari: ${dars} ta (61 bo‘lishi kerak)`);
 // ombordagi boshqa fayllar orasida tasodifan qo'shilib qolgan katta fayl yo'qligi
-const katta = execFileSync('git', ['ls-files'], { cwd: ROOT, maxBuffer: 64e6 }).toString().split('\n').filter(Boolean).filter(f => !hamma.includes(f) && fs.existsSync(path.join(ROOT, f)) && mb(f) > 2);
-ok(katta.length === 0, 'arxivlardan boshqa 2 MB dan katta fayl omborda yo‘q' + (katta.length ? ': ' + katta.join(', ') : ''));
+const katta = execFileSync('git', ['ls-files'], { cwd: ROOT, maxBuffer: 64e6 }).toString().split('\n').filter(Boolean).filter(f => !hamma.includes(f) && fs.existsSync(path.join(ROOT, f)) && mb(f) > (f.startsWith('kontent/') ? 25 : 2)); // kontent/ — dars ovozlari va rasmlari alohida fayllarda; bittasi 25 MB dan oshmasin
+ok(katta.length === 0, 'arxivlardan boshqa 2 MB dan katta fayl omborda yo‘q (kontent/ ichida — 25 MB dan katta fayl yo‘q)' + (katta.length ? ': ' + katta.join(', ') : ''));
+// alohida fayllar (kontent/) va ombordagi arxivlar bir xil mazmunda; kontent.kalit mos (asbob/arxiv.js tekshir)
+try { const o = execFileSync(process.execPath, [path.join(ROOT, 'asbob', 'arxiv.js'), 'tekshir'], { maxBuffer: 64e6, stdio: 'pipe' }).toString().trim().split('\n').pop(); ok(true, 'kontent/ ↔ arxivlar: ' + o); }
+catch (e) { ok(false, 'kontent/ dagi fayllar va ombordagi arxivlar mos emas — `node asbob/arxiv.js eski` ishga tushirilmagan: ' + String(e.stdout || e.message).trim().split('\n').slice(-3).join(' | ')); }
 console.log(xato ? `NATIJA: ${xato} ta xato` : 'NATIJA: hammasi to‘g‘ri'); process.exit(xato ? 1 : 0);

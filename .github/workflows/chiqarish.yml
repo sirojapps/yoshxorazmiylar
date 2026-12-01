@@ -20,6 +20,8 @@ jobs:
     name: Kod tekshiruvi
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      YX_BOG: '1' # bog'lanish qoidalari (bazadagi triggerlar) hamma sinovda yoqilgan: biror amal egasiz yozuv qo'shmoqchi bo'lsa sinov yiqiladi
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,6 +32,8 @@ jobs:
         run: node asbob/yig.js --tekshir
       - name: Hech bir funksiya yo'qolmagani (tekshiruv/funksiyalar.js)
         run: node tekshiruv/funksiyalar.js
+      - name: Mustaqil modullar — har modul faqat aniq so'rab olgan nomlarni ishlatadi, alohida fayllar holida ham ishlaydi (tekshiruv/modullar.js)
+        run: npm install --no-save --no-audit --no-fund acorn@8.14.0 eslint-scope@7.2.2 && node --no-warnings tekshiruv/modullar.js
       - name: Brauzer (Playwright) — brauzer sinovlaridan OLDIN o'rnatiladi, aks holda ular o'tkazib yuboriladi
         run: npm install --no-save --no-audit --no-fund playwright@1.48.2 && npx playwright install --with-deps chromium
       - name: 7-Zip (zaxira arxivi sinovlari uchun)
@@ -56,8 +60,10 @@ jobs:
         run: node --no-warnings tekshiruv/baza.js
       - name: Asosiy saytga avtomatik chiqish yo'q — qulflar joyida (tekshiruv/chiqarish.js)
         run: node tekshiruv/chiqarish.js
-      - name: Katta fayllar — dars bo'laklari yig'indisi mos, hajm chegarada, 61 dars joyida (tekshiruv/arxivlar.js)
+      - name: Katta fayllar — dars bo'laklari yig'indisi mos, hajm chegarada, 61 dars joyida, alohida fayllar bilan bir xil (tekshiruv/arxivlar.js)
         run: node tekshiruv/arxivlar.js
+      - name: Arxivlar fayllardan yig'iladi va serverga to'g'ri o'rnatiladi — hech narsa yo'qolmaydi (tekshiruv/arxiv-ornatish.js)
+        run: node tekshiruv/arxiv-ornatish.js
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)
         run: node --no-warnings tekshiruv/kuzatuv.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)
@@ -97,6 +103,8 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - name: Tekshirilgan nusxani chiqarish ga yozish (faqat oldinga, orqaga qaytmaydi)
+        env:
+          CHIQARISH_KALITI: ${{ secrets.CHIQARISH_KALITI }}
         run: |
           # faqat main dagi commit chiqariladi ("Run workflow" tugmasi boshqa branch bilan bosilsa ham)
           if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat qo'lda (Run workflow) chiqariladi."; exit 1; fi
@@ -106,7 +114,17 @@ jobs:
           if git rev-parse -q --verify origin/chiqarish >/dev/null && ! git merge-base --is-ancestor origin/chiqarish "$GITHUB_SHA"; then
             echo "chiqarish branchida main da yo'q o'zgarish bor yoki bu eski yuklash — yozilmadi."; exit 1
           fi
-          git push origin "$GITHUB_SHA:refs/heads/chiqarish"
+          # `chiqarish` shoxi GitHub da himoyalangan bo'lsa, unga faqat alohida kalit (CHIQARISH_KALITI) bilan yozish mumkin (SECURITY.md).
+          # Kalit qo'yilmagan bo'lsa — avvalgidek, shu ishning o'z huquqi bilan yoziladi.
+          QAYERGA=origin
+          if [ -n "$CHIQARISH_KALITI" ]; then
+            mkdir -p ~/.ssh; printf '%s\n' "$CHIQARISH_KALITI" > ~/.ssh/chiqarish; chmod 600 ~/.ssh/chiqarish
+            echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > ~/.ssh/known_hosts
+            export GIT_SSH_COMMAND="ssh -i ~/.ssh/chiqarish -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/known_hosts"
+            QAYERGA="git@github.com:$GITHUB_REPOSITORY.git"
+          fi
+          git push "$QAYERGA" "$GITHUB_SHA:refs/heads/chiqarish"
+          rm -f ~/.ssh/chiqarish
           echo "Asosiy saytga chiqdi: $GITHUB_SHA (server 5 daqiqa ichida o'rnatadi)"
   sayt:
     name: Haqiqiy sayt
