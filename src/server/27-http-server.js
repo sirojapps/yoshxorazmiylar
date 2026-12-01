@@ -198,6 +198,7 @@ const server = http.createServer(async (req, res) => {
       let c = ''; try { c = mqYukla(String(url.searchParams.get('k') || '')).css + '\n:host{display:block;background:none!important;margin:0!important;padding:0!important;min-height:0!important;font-family:inherit;font-size:15px;line-height:normal;color:var(--ink)}\n.vis{margin:0}'; } catch { }
       res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'private, max-age=3600', ...SEC }); return res.end(c);
     }
+    if (url.pathname === '/til.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === TIL_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(TIL_JS); } // tarjima yordamchisi (22-tarjima.js)
     if (url.pathname === '/darslar/jv.js') { res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': url.searchParams.get('v') === JV_TAG ? 'public, max-age=2592000, immutable' : 'no-cache', ...SEC }); return res.end(JV_JS); } // javoblar daftari (dars sahifasiga ulanadi)
     if (pwa(url, res)) return;
     if (FONTS[url.pathname]) { res.writeHead(200, { 'Content-Type': 'font/ttf', 'Cache-Control': 'public, max-age=2592000', ...SEC }); return res.end(FONTS[url.pathname]); }

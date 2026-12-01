@@ -2,7 +2,7 @@
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'pasport.sinf', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'bolak.st', 'bolak.res', 'bolak.cert', 'til.get', 'til.tanla', 'tarjima.get', 'tarjima.royxat', 'tarjima.holat', 'tarjima.tarix', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'pasport.sinf', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN

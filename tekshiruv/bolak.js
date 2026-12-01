@@ -58,6 +58,12 @@ const tartib = a => JSON.stringify([...a].sort((x, y) => x.id - y.id));
     const rp = (await post('pin.issue', { kind: 'rahbar', ref: 11 }, ceo)).j.pin, rah = (await post('login', { phone: '907770001', pin: rp })).yx;
     ok(rah && (await post('bolak.st', { school_id: 1 }, rah)).s === 403 && (await post('bolak.res', { test_id: 1 }, rah)).s === 403, 'sinf rahbari bo‘lak ola olmaydi (403)');
     const rs = (await post('state', { bolak: 1 }, rah)).j; ok(Array.isArray(rs.students) && !rs.bolak, 'sinf rahbarining sahifasi avvalgidek (bo‘laksiz)');
+    // kuzatuvchi (faqat ko'radigan jamoa a'zosi) ham bo'laklarni ola olishi kerak — aks holda sahifasi ochilmaydi (01.12.2026 topildi va tuzatildi)
+    { await post('team.save', { name: 'Kuzatuvchi Bir', phone: '905550002', perms: { kuzatuvchi: true } }, ceo);
+      const kp = (await post('pin.issue', { kind: 'jamoa', ref: (await post('state', {}, ceo)).j.team.find(t => t.name === 'Kuzatuvchi Bir').id }, ceo)).j.pin, kz = (await post('login', { phone: '905550002', pin: kp })).yx;
+      const ks = (await post('state', { bolak: 2 }, kz)).j, k1 = await post('bolak.st', { school_id: 1 }, kz), k2 = await post('bolak.res', { test_id: 1 }, kz), k3 = await post('bolak.cert', { test_id: 1 }, kz);
+      ok(kz && ks.bolak && k1.s === 200 && k2.s === 200 && k3.s === 200 && k1.j.rows.length > 0, 'kuzatuvchi bo‘laklarni oladi (sahifasi ochiladi)');
+      ok((await post('student.save', { id: 1, class_id: 11, name: 'X Y' }, kz)).s === 403, 'kuzatuvchi hech narsani o‘zgartira olmaydi (403)'); }
     // SERTIFIKATLAR ham bo'laklab (01.12.2026): bolak: 2 yuborilsa imtihon-imtihon, bolak: 1 da avvalgidek
     { const e3 = (await post('state', {}, ceo)).j, b1 = (await post('state', { bolak: 1 }, ceo)).j, b2 = (await post('state', { bolak: 2 }, ceo)).j, kod = a => JSON.stringify([...a].sort((x, y) => x.code < y.code ? -1 : 1));
       ok(e3.certs.length === 12 && Array.isArray(b1.certs) && !b1.bolak.cert && kod(b1.certs) === kod(e3.certs), 'eski sahifa (bolak: 1): sertifikatlar avvalgidek bitta ro‘yxatda');
