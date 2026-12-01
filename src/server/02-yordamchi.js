@@ -124,4 +124,5 @@ const ceoRow = () => one("SELECT * FROM users WHERE role='ceo' ORDER BY id LIMIT
   if (c) { const pin = newPin(); run('UPDATE users SET pin=?,pin_at=? WHERE id=?', pinH(pin), now(), c.id); fs.writeFileSync(path.join(DATA, 'ceo-pin.txt'), pin + '\n', { mode: 0o600 }); }
   console.log('CEO paroli o‘chirildi — endi CEO PIN bilan kiradi. Yangi PIN data/ceo-pin.txt faylida (jurnalga yozilmaydi).');
 })();
-
+// O'zgarishdan oldingi baza nusxasi uchun nom: shu soniyada boshqa nusxa olingan bo'lsa ham to'qnashmaydi (01.12.2026: bir soniyada ikkinchi nusxa «fayl bor» deb yiqilardi)
+function oldinNom() { const b = 'oldin-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'); let f = b + '.db'; for (let i = 2; fs.existsSync(path.join(BACKUPS, f)); i++) f = `${b}-${i}.db`; return path.join(BACKUPS, f); }

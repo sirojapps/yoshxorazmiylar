@@ -31,6 +31,10 @@ A['bolak.st'] = (u, b) => { // bitta maktabning o'quvchilari (faqat CEO va jamoa
   const rows = all(`SELECT ${BK_ST_COLS} FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 AND c.school_id=? ORDER BY s.name`, sid);
   return { v: (bkVer().st[sid] || '0') + bkBelgi(u), rows };
 };
+A['bolak.cert'] = (u, b) => { // bitta imtihonning sertifikatlari (faqat CEO va jamoa)
+  need(isTeam(u)); const tid = +b.test_id; if (!tid) bad('Imtihon topilmadi');
+  return { v: bkVer().cert[tid] || '0', rows: all(`SELECT ${BK_CERT_COLS} FROM certificates c LEFT JOIN cert_log l ON l.code=c.code WHERE c.test_id=? ORDER BY c.rowid`, tid) };
+};
 A['bolak.res'] = (u, b) => { // bitta imtihonning natijalari (faqat CEO va jamoa); namuna maktab o'quvchilariniki kirmaydi
   need(isTeam(u)); const tid = +b.test_id; if (!tid) bad('Imtihon topilmadi'); const P = perms(u), dm = demoIds().school;
   const rows = all(`SELECT ${BK_RES_COLS} FROM results WHERE test_id=? AND student_id NOT IN (SELECT s.id FROM students s JOIN classes c ON c.id=s.class_id WHERE c.school_id=?)`, tid, dm);

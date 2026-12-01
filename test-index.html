@@ -1089,18 +1089,19 @@ async function verCheck(){try{const r=await fetch('/api/ver',{cache:'no-store'})
 verCheck();setInterval(verCheck,120000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)verCheck()});
 // Bo'laklab yuklash (30.11.2026): CEO/jamoa uchun o'quvchilar maktab-maktab, natijalar imtihon-imtihon keladi.
 // Faqat versiyasi o'zgargan bo'lak qayta so'raladi, qolgani shu xotiradan olinadi; keyin S.students va S.results avvalgidek yig'iladi.
-const BOLAK={st:{},res:{}};
+const BOLAK={st:{},res:{},cert:{}};
 async function bolakYig(n,bg){
   const ish=[];
-  for(const t of ['st','res']){const ver=n.bolak[t]||{};for(const k of Object.keys(BOLAK[t]))if(!(k in ver))delete BOLAK[t][k];for(const k in ver)if(!BOLAK[t][k]||BOLAK[t][k].v!==ver[k])ish.push([t,k])}
-  let i=0;const bir=async()=>{while(i<ish.length){const [t,k]=ish[i++];const r=await api(t==='st'?'bolak.st':'bolak.res',t==='st'?{school_id:+k}:{test_id:+k},bg);BOLAK[t][k]={v:r.v,rows:r.rows||[]}}};
+  for(const t of ['st','res','cert']){const ver=n.bolak[t]||{};for(const k of Object.keys(BOLAK[t]))if(!(k in ver))delete BOLAK[t][k];for(const k in ver)if(!BOLAK[t][k]||BOLAK[t][k].v!==ver[k])ish.push([t,k])}
+  let i=0;const bir=async()=>{while(i<ish.length){const [t,k]=ish[i++];const r=await api('bolak.'+t,t==='st'?{school_id:+k}:{test_id:+k},bg);BOLAK[t][k]={v:r.v,rows:r.rows||[]}}};
   await Promise.all([bir(),bir(),bir(),bir()]);
   const st=[],rs=[];for(const k in BOLAK.st)for(const x of BOLAK.st[k].rows)st.push(x);for(const k in BOLAK.res)for(const x of BOLAK.res[k].rows)rs.push(x);
   st.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:a.id-b.id);
   n.students=st;n.results=rs;
+  if(n.bolak.cert){const cs=[];for(const k in BOLAK.cert)for(const x of BOLAK.cert[k].rows)cs.push(x);n.certs=cs} // sertifikatlar ham imtihon-imtihon (01.12.2026)
 }
 async function load(auto,bg){
-  try{const n=await api('state',{bolak:1,...(auto&&S&&S._v&&!netTry?{v:S._v}:{})},bg);if(n&&n.same&&S)return;if(n&&!S){try{localStorage.setItem('yx_act',String(Date.now()))}catch(e){}}const j=JSON.stringify(n);if(auto&&S&&!netTry&&j===SJ)return;if(n&&n.bolak)await bolakYig(n,bg);SJ=j;S=n;if(netTry){netTry=0;pinErr='';if(S)toast('Aloqa tiklandi')}}
+  try{const n=await api('state',{bolak:2,...(auto&&S&&S._v&&!netTry?{v:S._v}:{})},bg);if(n&&n.same&&S)return;if(n&&!S){try{localStorage.setItem('yx_act',String(Date.now()))}catch(e){}}const j=JSON.stringify(n);if(auto&&S&&!netTry&&j===SJ)return;if(n&&n.bolak)await bolakYig(n,bg);SJ=j;S=n;if(netTry){netTry=0;pinErr='';if(S)toast('Aloqa tiklandi')}}
   catch(e){
     if(!e.net){S=null;if(netTry){netTry=0;pinErr=''}}
     else{ // aloqa uzilsa — tizimdan chiqarmaymiz, o'zi qayta urinadi
@@ -4061,7 +4062,7 @@ document.addEventListener('change',e=>{const id=e.target.id;if(id==='hUser'||id=
 // Enter = oynadagi asosiy tugma (kompyuter klaviaturasi). Qizil (o'chirish) tugmalar, bazani tiklash, qidiruv va ko'p qatorli matn bundan mustasno.
 document.addEventListener('keydown',e=>{
   if(e.key!=='Enter'||e.shiftKey||e.ctrlKey||e.altKey||e.metaKey||e.isComposing||e.repeat||e.defaultPrevented)return;
-  const t=e.target;if(!t||t.tagName!=='INPUT'||t.onkeydown||/^(checkbox|radio|file|range|search|button|submit)$/.test(t.type)||/^(gq|q|hQ|rq|tgQ|npq|delConf|bkC)$/.test(t.id))return;
+  const t=e.target;if(!t||t.tagName!=='INPUT'||t.onkeydown||/^(checkbox|radio|file|range|search|button|submit)$/.test(t.type)||/^(gq|q|hQ|rq|tgQ|npq|delConf|bkC|bkP)$/.test(t.id))return;
   const sh=t.closest('#sheet'),box=sh||t.closest('.card');if(!box||(!sh&&$('#sheet')&&!$('#sheet').hidden))return;
   const bs=[...box.querySelectorAll('button.btn.pri')].filter(b=>!b.disabled&&b.offsetParent!==null&&b.dataset.act!=='bkRestoreGo');
   if(bs.length!==1)return;
@@ -4221,8 +4222,8 @@ document.addEventListener('click',async e=>{
        const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
        closeSheet();toast('Yuklab olindi: '+fn)}catch(e){toast(e.message,true);bt.disabled=false;bt.textContent='Yuklab olish'}break}
    case 'bkCheck':{const r=await api('backup.check',{f:d.f});const x=BK.list.find(y=>y.f===d.f);if(x)x.chk=r;toast(r.ok?'Nusxa butun — undan tiklasa bo’ladi':'Nusxa buzilgan!',!r.ok);render();break}
-   case 'bkRestore':{const x=BK.list.find(y=>y.f===d.f);formSheet('Bazani tiklash',[{id:'bkC',label:'Tasdiqlash uchun TIKLASH deb yozing',ph:'TIKLASH'}],'bkRestoreGo',`<p class="note">Baza <b>${esc(fmtDate(x?.at||''))}</b> holatiga qaytadi. Shu vaqtdan keyin kiritilgan natijalar va o’zgarishlar hozirgi bazada qoladi — u alohida nusxaga olinadi, xohlasangiz unga qaytish mumkin. Sayt 10 soniyacha to’xtab, o’zi qayta ochiladi. Hamma qaytadan kiradi.</p>`,'Tiklash');$('#sheet').dataset.f=d.f;break}
-   case 'bkRestoreGo':{if(val('bkC').toUpperCase()!=='TIKLASH'){toast('TIKLASH deb yozing',true);break}await api('backup.restore',{f:$('#sheet').dataset.f,confirm:'TIKLASH'});closeSheet();toast('Tiklanmoqda… sahifa o’zi yangilanadi');setTimeout(()=>location.reload(),9000);break}
+   case 'bkRestore':{const x=BK.list.find(y=>y.f===d.f);formSheet('Bazani tiklash',[{id:'bkC',label:'Tasdiqlash uchun TIKLASH deb yozing',ph:'TIKLASH'},{id:'bkP',type:'password',label:'Parolingiz (parol qo‘ymagan bo‘lsangiz, PIN kodingiz)'}],'bkRestoreGo',`<p class="note">Baza <b>${esc(fmtDate(x?.at||''))}</b> holatiga qaytadi. Shu vaqtdan keyin kiritilgan natijalar va o’zgarishlar hozirgi bazada qoladi — u alohida nusxaga olinadi, xohlasangiz unga qaytish mumkin. Sayt 10 soniyacha to’xtab, o’zi qayta ochiladi. Hamma qaytadan kiradi.</p>`,'Tiklash');$('#sheet').dataset.f=d.f;break}
+   case 'bkRestoreGo':{if(val('bkC').toUpperCase()!=='TIKLASH'){toast('TIKLASH deb yozing',true);break}await api('backup.restore',{f:$('#sheet').dataset.f,confirm:'TIKLASH',sir:val('bkP')});closeSheet();toast('Tiklanmoqda… sahifa o’zi yangilanadi');setTimeout(()=>location.reload(),9000);break}
    case 'trRestore':{await api('trash.restore',{id:+d.id});TRASH=null;toast('Qaytarildi');await load();break}
    case 'trPurgeAll':{if(!confirm(`Savatdagi ${TRASH.length} ta narsaning hammasi butunlay o’chirilsinmi? Ularni keyin qaytarib bo’lmaydi.`))break;if(!confirm('Rostdan ham hammasini o’chiraymi? Bu oxirgi so’rov.'))break;const r=await api('trash.purgeAll');TRASH=null;toast(r.n+' ta narsa butunlay o’chirildi');render();break}
    case 'trPurge':{if(!confirm('Butunlay o’chirilsinmi? Keyin qaytarib bo’lmaydi.'))break;await api('trash.purge',{id:+d.id});TRASH=null;toast('Butunlay o’chirildi');render();break}

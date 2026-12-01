@@ -143,8 +143,8 @@ const now = () => new Date().toISOString();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 let WRITES = 0; // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
-let BK_ST_N = 0, BK_RES_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
-const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; return db.prepare(sql).run(...a); };
+let BK_ST_N = 0, BK_RES_N = 0, BK_CERT_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
+const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) BK_CERT_N++; return db.prepare(sql).run(...a); };
 // Har so'rovdagi xizmat yozuvlari (sessiya "oxirgi harakat", "oxirgi kirish", kunlik tashrif): ular sahifa ma'lumotini o'zgartirmaydi,
 // shuning uchun "ma'lumot o'zgardimi" hisobiga (stateVer) kirmaydi. 100 000 odam onlayn bo'lsa ham bo'sh yangilanish arzon bo'lsin.
 let HK = 0;
@@ -284,7 +284,8 @@ const ceoRow = () => one("SELECT * FROM users WHERE role='ceo' ORDER BY id LIMIT
   if (c) { const pin = newPin(); run('UPDATE users SET pin=?,pin_at=? WHERE id=?', pinH(pin), now(), c.id); fs.writeFileSync(path.join(DATA, 'ceo-pin.txt'), pin + '\n', { mode: 0o600 }); }
   console.log('CEO paroli o‘chirildi — endi CEO PIN bilan kiradi. Yangi PIN data/ceo-pin.txt faylida (jurnalga yozilmaydi).');
 })();
-
+// O'zgarishdan oldingi baza nusxasi uchun nom: shu soniyada boshqa nusxa olingan bo'lsa ham to'qnashmaydi (01.12.2026: bir soniyada ikkinchi nusxa «fayl bor» deb yiqilardi)
+function oldinNom() { const b = 'oldin-' + new Date().toISOString().slice(0, 19).replace(/:/g, '-'); let f = b + '.db'; for (let i = 2; fs.existsSync(path.join(BACKUPS, f)); i++) f = `${b}-${i}.db`; return path.join(BACKUPS, f); }
 // ---------------------------------------------------------------- scoring
 const VARS = ['A', 'B', 'C', 'D'];
 const varOf = v => VARS.includes(String(v || '').toUpperCase()) ? String(v).toUpperCase() : '';
@@ -386,7 +387,8 @@ const finished = testId => announced(testId, 0);
 db.function('yxh', { deterministic: true, varargs: true }, (...a) => { let h = 2166136261; const t = a.map(x => x == null ? '' : String(x)).join('\u0001'); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; });
 const BK_ST_COLS = "s.id,s.class_id,s.name,s.phone,CASE WHEN substr(s.avatar,1,5)='data:' THEN 'ph:'||length(s.avatar) ELSE '' END avatar,s.patronymic,s.flag";
 const BK_RES_COLS = 'id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq';
-let bkKesh = { sn: -1, rn: -1, sa: 0, ra: 0, st: {}, res: {} };
+const BK_CERT_COLS = 'c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason'; // 01.12.2026: sertifikatlar ham imtihon-imtihon (bolak.cert)
+let bkKesh = { sn: -1, rn: -1, cn: -1, sa: 0, ra: 0, ca: 0, st: {}, res: {}, cert: {} };
 function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hisoblanmaydi (100 000 o'quvchida hisob ~0,3–0,7 s)
   const t = Date.now(), k = bkKesh; // tashqaridan (masalan, zaxiradan tiklash) o'zgarsa ham 30 daqiqada yangilanadi
   if (k.sn !== BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = BK_ST_N; k.sa = t;
@@ -395,14 +397,18 @@ function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hi
   if (k.rn !== BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = BK_RES_N; k.ra = t;
     for (const r of all(`SELECT test_id k, count(*) n, total(yxh(${BK_RES_COLS})) h FROM results GROUP BY test_id`)) res[r.k] = r.n + '.' + r.h;
     k.res = res; }
+  if (k.cn !== BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = BK_CERT_N; k.ca = t;
+    for (const r of all(`SELECT c.test_id k, count(*) n, total(yxh(${BK_CERT_COLS})) h FROM certificates c LEFT JOIN cert_log l ON l.code=c.code GROUP BY c.test_id`)) cert[r.k] = r.n + '.' + r.h;
+    k.cert = cert; }
   return k;
 }
 const bkBelgi = u => { const P = perms(u); return (P.ceo || P.kalit ? 'k' : 'y') + demoIds().school; }; // kalitni ko'rish huquqi va namuna maktab ham versiyaga kiradi
 function bolakVer(u) {
-  const k = bkVer(), b = bkBelgi(u), dm = demoIds().school, st = {}, res = {};
+  const k = bkVer(), b = bkBelgi(u), dm = demoIds().school, st = {}, res = {}, cert = {};
   for (const id in k.st) if (+id !== dm) st[id] = k.st[id] + b;
   for (const id in k.res) res[id] = k.res[id] + b;
-  return { st, res };
+  for (const id in k.cert) cert[id] = k.cert[id];
+  return { st, res, cert };
 }
 function state(u, sb) {
   if (u.role === 'tekshiruvchi') return { me: { id: u.id, role: u.role, name: u.name, perms: {}, consent: true, avatar: '', phone: u.phone || '', school_id: null, class_id: null }, tests: [], perms: [] }; // tekshiruvchi: hech qanday maktab ma'lumoti yo'q
@@ -415,7 +421,7 @@ function state(u, sb) {
     out.classes = all('SELECT * FROM classes ORDER BY school_id,grade,name').filter(x => x.school_id !== DM.school);
     const okC = new Set(out.classes.map(c => c.id));
     // tezlik (29.11, AUDIT Y2): bola surati (base64, har biri o'nlab KB) bazadan o'qilmaydi — faqat belgisi (kidPh bilan bir xil: 'ph:'+uzunlik)
-    if (sb && sb.bolak) out.bolak = bolakVer(u); // 30.11.2026 (miqyos): o'quvchilar va natijalar alohida bo'laklarda (bolak.st / bolak.res), sahifa o'zgarmagan bo'lakni qayta so'ramaydi
+    if (sb && sb.bolak) { out.bolak = bolakVer(u); if (!(+sb.bolak >= 2)) delete out.bolak.cert; } // bolak: 2 — sertifikatlar ham bo'laklab (eski sahifa 1 yuboradi va sertifikatlarni avvalgidek oladi) // 30.11.2026 (miqyos): o'quvchilar va natijalar alohida bo'laklarda (bolak.st / bolak.res), sahifa o'zgarmagan bo'lakni qayta so'ramaydi
     else {
       out.students = all("SELECT id,class_id,name,phone,CASE WHEN substr(avatar,1,5)='data:' THEN 'ph:'||length(avatar) ELSE '' END avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name").filter(x => okC.has(x.class_id));
       const okS = new Set(out.students.map(x => x.id));
@@ -1567,14 +1573,25 @@ function pinTargetsOfPhone(p) {
   for (const t of all("SELECT id FROM users WHERE +role='tekshiruvchi' AND active=1 AND phone=?", p)) out.push(pinTarget('tekshiruvchi', t.id));
   return out.filter(Boolean);
 }
-A['pins'] = u => {
+A['pins'] = (u, b) => {
   if (u.role === 'direktor') { // direktor: faqat o'z maktabidagi sinf rahbarlari
     return { list: pinTargets().filter(x => x.kind === 'rahbar' && x.school_id === u.school_id).map(x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null })) };
   }
   need(can(u, 'pinlar'));
   const show = can(u, 'pin_korish'), DS = demoIds().school;
   // 'pin_korish' huquqi borga (CEO'ga doim) PIN raqamlari ko'rinadi; eski ko'rinishdagi PIN egasi kirguncha yulduzcha bo'lib turadi
-  return { list: pinTargets().filter(x => !DS || x.school_id !== DS).map(x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? (show && pinOchir(x.user.pin)) || '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null })) };
+  const korin = x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? (show && pinOchir(x.user.pin)) || '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null });
+  let l = pinTargets().filter(x => !DS || x.school_id !== DS);
+  if (!(b && b.sah)) return { list: l.map(korin) }; // avvalgi ko'rinish: butun ro'yxat (eski sahifa uchun saqlanadi)
+  // SAHIFALAB (01.12.2026, miqyos): ro'yxat turi, maktab, PIN bor/yo'q va qidiruv bo'yicha serverda saralanadi; sahifaga faqat so'ralgan bo'lak boradi.
+  // Hisob (nechta berilgan, nechta berilmagan, har turda nechta kutmoqda) ham shu yerda — sahifa hech narsani o'zi sanamaydi.
+  const bor = x => !!(x.user && x.user.pin), bersa = x => !!(x.phone || x.kind === 'jamoa'), nrm = s => String(s || '').toLowerCase().replace(/[‘’ʻʼ']/g, '').trim();
+  const son = {}; for (const x of l) { const o = son[x.kind] ||= { yoq: 0 }; if (!bor(x) && bersa(x)) o.yoq++; }
+  const kind = ['direktor', 'rahbar', 'ota', 'jamoa'].includes(b.kind) ? b.kind : 'ota', sid = +b.school_id || 0, q = nrm(String(b.q || '').slice(0, 80));
+  l = l.filter(x => x.kind === kind && (!sid || x.school_id === sid) && (!q || nrm(x.name + ' ' + (x.phone || '') + ' ' + (x.kids || []).join(' ')).includes(q)));
+  const has = l.filter(bor), no = l.filter(x => !bor(x)).sort((x, y) => (!x.phone) - (!y.phone)), view = b.holat === 'yes' ? has : no;
+  const off = Math.max(0, Math.floor(+b.off) || 0), lim = Math.max(1, Math.min(5000, Math.floor(+b.lim) || 80));
+  return { sah: 1, list: view.slice(off, off + lim).map(korin), jami: view.length, bor: has.length, yoq: no.length, beriladi: no.filter(bersa).length, son };
 };
 A['pin.issue'] = (u, b) => {
   need(u.role === 'ceo' || u.role === 'direktor', 'PIN‘ni CEO yoki direktor beradi');
@@ -2034,7 +2051,7 @@ function extras(u, out) {
   const vis = visibleThreads(u);
   ex.unread = vis.filter(t => !(isTeam(u) && (t.kind === 'ota' || t.kind === 'sinf'))).reduce((n, t) => n + t.unread, 0);
   const sIds = new Set((out.students || []).map(s => s.id));
-  ex.certs = all('SELECT c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason FROM certificates c LEFT JOIN cert_log l ON l.code=c.code').filter(c => isTeam(u) || sIds.has(c.student_id));
+  if (!(isTeam(u) && out.bolak && out.bolak.cert)) ex.certs = all('SELECT c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason FROM certificates c LEFT JOIN cert_log l ON l.code=c.code').filter(c => isTeam(u) || sIds.has(c.student_id)); // jamoa: bo'laklab so'ralsa — bolak.cert
   if (isTeam(u) && can(u, 'pinlar')) ex.tgPending = one("SELECT count(*) n FROM tg_requests WHERE status='kutilmoqda'").n;
   if (isTeam(u) && can(u, 'pinlar')) { ex.rxNew = one("SELECT count(*) n FROM royxat WHERE status='kutilmoqda'").n; ex.rxAll = one('SELECT count(*) n FROM royxat').n; }
   if (u.role === 'rahbar') ex.tgPending = one("SELECT count(*) n FROM tg_requests WHERE status='kutilmoqda' AND class_id=?", u.class_id).n;
@@ -2772,9 +2789,16 @@ A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f),
 A['backup.restore'] = (u, b) => {
   need(u.role === 'ceo', 'Bazani faqat CEO tiklaydi');
   if (b.confirm !== 'TIKLASH') bad('Tasdiqlash uchun TIKLASH deb yozing');
+  // QO'SHIMCHA TASDIQ (01.12.2026, AUDIT Y4 ning qolgan qismi): ochiq qolgan kabinetdan yoki o'g'irlangan kirish belgisi bilan bazani
+  // almashtirib bo'lmasin — CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA kiritadi. 5 ta xato urinish — 15 daqiqa to'xtam.
+  need(!u._demo, 'Namuna kabinetda bazani tiklab bo‘lmaydi');
+  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
+  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(b.sir == null ? '' : b.sir).slice(0, 128);
+  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
+  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, 'zaxira.tiklash.rad', {}); } bad(me.pass ? 'Tiklash uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : 'Tiklash uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
   const x = bkFind(b.f), c = bkCheck(x.f); if (!c.ok) bad('Bu nusxa buzilgan — undan tiklab bo‘lmaydi. Boshqa kunni tanlang');
   // hozirgi baza yo'qolmasin: avval uning o'zi alohida nusxaga olinadi
-  const safe = path.join(BACKUPS, `oldin-${now().slice(0, 19).replace(/:/g, '-')}.db`);
+  const safe = oldinNom();
   db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
   const tmp = path.join(DATA, 'restore.tmp'); fs.copyFileSync(path.join(BACKUPS, x.f), tmp);
   log(u.id, 'zaxira.tiklash', { from: x.f, safety: path.basename(safe) });
@@ -3057,7 +3081,7 @@ A['tuman.import'] = (u, b) => {
   need(u.role === 'ceo' && !u._demo, 'Tuman ro‘yxatini faqat CEO kiritadi');
   if (!b.dry) { // kiritishdan oldin butun bazaning nusxasi (Zaxira nusxa bo'limidan tiklasa bo'ladi)
     fs.mkdirSync(BACKUPS, { recursive: true });
-    const safe = path.join(BACKUPS, `oldin-${now().slice(0, 19).replace(/:/g, '-')}.db`); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
+    const safe = oldinNom(); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
   }
   return tumanImport(u, b.data, !!b.dry);
 };
@@ -3942,6 +3966,10 @@ A['bolak.st'] = (u, b) => { // bitta maktabning o'quvchilari (faqat CEO va jamoa
   need(isTeam(u)); const sid = +b.school_id; if (!sid || sid === demoIds().school) bad('Maktab topilmadi');
   const rows = all(`SELECT ${BK_ST_COLS} FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1 AND c.school_id=? ORDER BY s.name`, sid);
   return { v: (bkVer().st[sid] || '0') + bkBelgi(u), rows };
+};
+A['bolak.cert'] = (u, b) => { // bitta imtihonning sertifikatlari (faqat CEO va jamoa)
+  need(isTeam(u)); const tid = +b.test_id; if (!tid) bad('Imtihon topilmadi');
+  return { v: bkVer().cert[tid] || '0', rows: all(`SELECT ${BK_CERT_COLS} FROM certificates c LEFT JOIN cert_log l ON l.code=c.code WHERE c.test_id=? ORDER BY c.rowid`, tid) };
 };
 A['bolak.res'] = (u, b) => { // bitta imtihonning natijalari (faqat CEO va jamoa); namuna maktab o'quvchilariniki kirmaydi
   need(isTeam(u)); const tid = +b.test_id; if (!tid) bad('Imtihon topilmadi'); const P = perms(u), dm = demoIds().school;

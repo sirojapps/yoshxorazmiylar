@@ -32,6 +32,7 @@ const tartib = a => JSON.stringify([...a].sort((x, y) => x.id - y.id));
             d.prepare("INSERT INTO students(id,class_id,name,phone,avatar,patronymic,flag,active,created_at) VALUES(?,?,?,?,?,?,?,?,?)").run(sid, cid, nm, '90' + String(1000000 + sid), sid % 9 === 0 ? 'data:image/png;base64,QUJD' : '', sid % 4 ? 'X o‘g‘li' : '', sid % 11 === 0 ? 'f' : '', sid % 13 === 0 ? 0 : 1, now); } } }
       for (const t of [1, 2, 3]) { d.prepare('INSERT INTO tests(id,name,status) VALUES(?,?,?)').run(t, 'Imtihon ' + t, 'tekshiruv');
         for (let s = 1; s <= sid; s += t) d.prepare('INSERT INTO results(test_id,student_id,absent,mode,answers,bits,score,qn,at) VALUES(?,?,?,?,?,?,?,?,?)').run(t, s, s % 17 === 0 ? 1 : 0, 'harf', 'ABCDA', '10101', s % 20, 20, now); }
+      for (let s = 1; s <= 12; s++) d.prepare('INSERT INTO certificates(code,test_id,student_id,at) VALUES(?,?,?,?)').run('YX-' + (1000 + s), s % 2 ? 1 : 3, s, now);
       d.exec('COMMIT'); d.close(); }
     await start();
     const PIN = fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim(); const ceo = (await post('login', { phone: '909999999', pin: PIN })).yx;
@@ -57,6 +58,27 @@ const tartib = a => JSON.stringify([...a].sort((x, y) => x.id - y.id));
     const rp = (await post('pin.issue', { kind: 'rahbar', ref: 11 }, ceo)).j.pin, rah = (await post('login', { phone: '907770001', pin: rp })).yx;
     ok(rah && (await post('bolak.st', { school_id: 1 }, rah)).s === 403 && (await post('bolak.res', { test_id: 1 }, rah)).s === 403, 'sinf rahbari bo‘lak ola olmaydi (403)');
     const rs = (await post('state', { bolak: 1 }, rah)).j; ok(Array.isArray(rs.students) && !rs.bolak, 'sinf rahbarining sahifasi avvalgidek (bo‘laksiz)');
+    // SERTIFIKATLAR ham bo'laklab (01.12.2026): bolak: 2 yuborilsa imtihon-imtihon, bolak: 1 da avvalgidek
+    { const e3 = (await post('state', {}, ceo)).j, b1 = (await post('state', { bolak: 1 }, ceo)).j, b2 = (await post('state', { bolak: 2 }, ceo)).j, kod = a => JSON.stringify([...a].sort((x, y) => x.code < y.code ? -1 : 1));
+      ok(e3.certs.length === 12 && Array.isArray(b1.certs) && !b1.bolak.cert && kod(b1.certs) === kod(e3.certs), 'eski sahifa (bolak: 1): sertifikatlar avvalgidek bitta ro‘yxatda');
+      ok(!b2.certs && b2.bolak.cert && Object.keys(b2.bolak.cert).sort().join() === '1,3', 'yangi sahifa (bolak: 2): sertifikatlar o‘rniga 2 imtihon versiyasi');
+      const cs = []; for (const k in b2.bolak.cert) { const x = (await post('bolak.cert', { test_id: +k }, ceo)).j; if (x.v !== b2.bolak.cert[k]) throw new Error('sertifikat versiyasi mos emas'); cs.push(...x.rows); }
+      ok(kod(cs) === kod(e3.certs), 'bo‘laklardan yig‘ilgan sertifikatlar eski bilan aynan bir xil (12 ta)');
+      const cd = await post('certs.date', { codes: [e3.certs.find(c => c.test_id === 3).code], date: '2026-12-01' }, ceo); if (cd.s !== 200) throw new Error('certs.date ' + JSON.stringify(cd.j));
+      const b3 = (await post('state', { bolak: 2 }, ceo)).j; ok(b3.bolak.cert['3'] !== b2.bolak.cert['3'] && b3.bolak.cert['1'] === b2.bolak.cert['1'], 'bitta sertifikat o‘zgardi — faqat o‘sha imtihon versiyasi o‘zgardi');
+      ok((await post('bolak.cert', { test_id: 1 }, rah)).s === 403, 'sinf rahbari sertifikat bo‘lagini ola olmaydi (403)'); }
+    // PIN RO'YXATI SAHIFALAB (01.12.2026): saralash va sanash serverda; butun ro'yxat bilan aynan mos
+    { const hammasi = (await post('pins', {}, ceo)).j.list, bor = x => !!(x.user && x.user.pin); let mos = true, jami = 0;
+      for (const kind of ['direktor', 'rahbar', 'ota', 'jamoa']) for (const holat of ['no', 'yes']) {
+        const r = (await post('pins', { sah: 1, kind, holat, lim: 5000 }, ceo)).j, kut = hammasi.filter(x => x.kind === kind && bor(x) === (holat === 'yes')).sort((x, y) => holat === 'no' ? (!x.phone) - (!y.phone) : 0);
+        if (JSON.stringify(r.list.map(x => x.kind + ':' + x.ref)) !== JSON.stringify(kut.map(x => x.kind + ':' + x.ref)) || r.jami !== kut.length) mos = false; jami += r.list.length; }
+      ok(mos && jami === hammasi.length, `sahifalab olingan PIN ro‘yxati butun ro‘yxat bilan aynan bir xil (${hammasi.length} ta, 4 tur, berilgan va berilmagan)`);
+      const o1 = (await post('pins', { sah: 1, kind: 'ota', holat: 'no', lim: 7 }, ceo)).j, o2 = (await post('pins', { sah: 1, kind: 'ota', holat: 'no', lim: 7, off: 7 }, ceo)).j, o3 = (await post('pins', { sah: 1, kind: 'ota', holat: 'no', lim: 14 }, ceo)).j;
+      ok(o1.list.length === 7 && o2.list.length === 7 && JSON.stringify([...o1.list, ...o2.list]) === JSON.stringify(o3.list) && o1.jami === o3.jami && o1.jami > 14, 'sahifa hajmi va boshlanish joyi ishlaydi (7 + 7 = 14)');
+      const m2 = (await post('pins', { sah: 1, kind: 'ota', holat: 'no', school_id: 2, lim: 5000 }, ceo)).j; ok(m2.list.length > 0 && m2.list.every(x => x.school_id === 2) && m2.jami < o1.jami, 'maktab bo‘yicha saralash serverda');
+      const q1 = (await post('pins', { sah: 1, kind: 'ota', holat: 'no', q: 'G‘ANI', lim: 5000 }, ceo)).j; ok(q1.list.length > 0 && q1.list.every(x => /g.?ani/i.test(x.name)), 'qidiruv serverda (katta-kichik harf va tutuq belgisi farq qilmaydi)');
+      ok(o1.son.ota.yoq === hammasi.filter(x => x.kind === 'ota' && !bor(x) && x.phone).length && o1.beriladi === o1.son.ota.yoq && o1.bor + o1.yoq === hammasi.filter(x => x.kind === 'ota').length, 'sanoqlar (berilgan, berilmagan, PIN kutayotgan) serverda va butun ro‘yxatga mos');
+      ok((await post('pins', { sah: 1, kind: 'ota' }, rah)).s === 403, 'sinf rahbari PIN ro‘yxatini ola olmaydi (403)'); }
   } catch (e) { xato++; console.log('  XATO: sinov to‘xtadi — ' + e.stack); }
   finally { if (P) P.kill(); await wait(300); fs.rmSync(DIR, { recursive: true, force: true }); }
   console.log(xato ? `\nNATIJA: ${xato} ta xato` : '\nNATIJA: hammasi to‘g‘ri'); process.exit(xato ? 1 : 0);

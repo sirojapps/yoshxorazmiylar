@@ -159,7 +159,7 @@ function extras(u, out) {
   const vis = visibleThreads(u);
   ex.unread = vis.filter(t => !(isTeam(u) && (t.kind === 'ota' || t.kind === 'sinf'))).reduce((n, t) => n + t.unread, 0);
   const sIds = new Set((out.students || []).map(s => s.id));
-  ex.certs = all('SELECT c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason FROM certificates c LEFT JOIN cert_log l ON l.code=c.code').filter(c => isTeam(u) || sIds.has(c.student_id));
+  if (!(isTeam(u) && out.bolak && out.bolak.cert)) ex.certs = all('SELECT c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason FROM certificates c LEFT JOIN cert_log l ON l.code=c.code').filter(c => isTeam(u) || sIds.has(c.student_id)); // jamoa: bo'laklab so'ralsa — bolak.cert
   if (isTeam(u) && can(u, 'pinlar')) ex.tgPending = one("SELECT count(*) n FROM tg_requests WHERE status='kutilmoqda'").n;
   if (isTeam(u) && can(u, 'pinlar')) { ex.rxNew = one("SELECT count(*) n FROM royxat WHERE status='kutilmoqda'").n; ex.rxAll = one('SELECT count(*) n FROM royxat').n; }
   if (u.role === 'rahbar') ex.tgPending = one("SELECT count(*) n FROM tg_requests WHERE status='kutilmoqda' AND class_id=?", u.class_id).n;

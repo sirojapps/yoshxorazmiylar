@@ -6,7 +6,8 @@
 db.function('yxh', { deterministic: true, varargs: true }, (...a) => { let h = 2166136261; const t = a.map(x => x == null ? '' : String(x)).join('\u0001'); for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; });
 const BK_ST_COLS = "s.id,s.class_id,s.name,s.phone,CASE WHEN substr(s.avatar,1,5)='data:' THEN 'ph:'||length(s.avatar) ELSE '' END avatar,s.patronymic,s.flag";
 const BK_RES_COLS = 'id,test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant,ok,nq';
-let bkKesh = { sn: -1, rn: -1, sa: 0, ra: 0, st: {}, res: {} };
+const BK_CERT_COLS = 'c.code,c.test_id,c.student_id,c.at,c.issued,l.status,l.reason'; // 01.12.2026: sertifikatlar ham imtihon-imtihon (bolak.cert)
+let bkKesh = { sn: -1, rn: -1, cn: -1, sa: 0, ra: 0, ca: 0, st: {}, res: {}, cert: {} };
 function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hisoblanmaydi (100 000 o'quvchida hisob ~0,3–0,7 s)
   const t = Date.now(), k = bkKesh; // tashqaridan (masalan, zaxiradan tiklash) o'zgarsa ham 30 daqiqada yangilanadi
   if (k.sn !== BK_ST_N || t - k.sa > 30 * 60e3) { const st = {}; k.sn = BK_ST_N; k.sa = t;
@@ -15,14 +16,18 @@ function bkVer() { // o'quvchi/sinf yoki natija jadvaliga yozilmaguncha qayta hi
   if (k.rn !== BK_RES_N || t - k.ra > 30 * 60e3) { const res = {}; k.rn = BK_RES_N; k.ra = t;
     for (const r of all(`SELECT test_id k, count(*) n, total(yxh(${BK_RES_COLS})) h FROM results GROUP BY test_id`)) res[r.k] = r.n + '.' + r.h;
     k.res = res; }
+  if (k.cn !== BK_CERT_N || t - k.ca > 30 * 60e3) { const cert = {}; k.cn = BK_CERT_N; k.ca = t;
+    for (const r of all(`SELECT c.test_id k, count(*) n, total(yxh(${BK_CERT_COLS})) h FROM certificates c LEFT JOIN cert_log l ON l.code=c.code GROUP BY c.test_id`)) cert[r.k] = r.n + '.' + r.h;
+    k.cert = cert; }
   return k;
 }
 const bkBelgi = u => { const P = perms(u); return (P.ceo || P.kalit ? 'k' : 'y') + demoIds().school; }; // kalitni ko'rish huquqi va namuna maktab ham versiyaga kiradi
 function bolakVer(u) {
-  const k = bkVer(), b = bkBelgi(u), dm = demoIds().school, st = {}, res = {};
+  const k = bkVer(), b = bkBelgi(u), dm = demoIds().school, st = {}, res = {}, cert = {};
   for (const id in k.st) if (+id !== dm) st[id] = k.st[id] + b;
   for (const id in k.res) res[id] = k.res[id] + b;
-  return { st, res };
+  for (const id in k.cert) cert[id] = k.cert[id];
+  return { st, res, cert };
 }
 function state(u, sb) {
   if (u.role === 'tekshiruvchi') return { me: { id: u.id, role: u.role, name: u.name, perms: {}, consent: true, avatar: '', phone: u.phone || '', school_id: null, class_id: null }, tests: [], perms: [] }; // tekshiruvchi: hech qanday maktab ma'lumoti yo'q
@@ -35,7 +40,7 @@ function state(u, sb) {
     out.classes = all('SELECT * FROM classes ORDER BY school_id,grade,name').filter(x => x.school_id !== DM.school);
     const okC = new Set(out.classes.map(c => c.id));
     // tezlik (29.11, AUDIT Y2): bola surati (base64, har biri o'nlab KB) bazadan o'qilmaydi — faqat belgisi (kidPh bilan bir xil: 'ph:'+uzunlik)
-    if (sb && sb.bolak) out.bolak = bolakVer(u); // 30.11.2026 (miqyos): o'quvchilar va natijalar alohida bo'laklarda (bolak.st / bolak.res), sahifa o'zgarmagan bo'lakni qayta so'ramaydi
+    if (sb && sb.bolak) { out.bolak = bolakVer(u); if (!(+sb.bolak >= 2)) delete out.bolak.cert; } // bolak: 2 — sertifikatlar ham bo'laklab (eski sahifa 1 yuboradi va sertifikatlarni avvalgidek oladi) // 30.11.2026 (miqyos): o'quvchilar va natijalar alohida bo'laklarda (bolak.st / bolak.res), sahifa o'zgarmagan bo'lakni qayta so'ramaydi
     else {
       out.students = all("SELECT id,class_id,name,phone,CASE WHEN substr(avatar,1,5)='data:' THEN 'ph:'||length(avatar) ELSE '' END avatar,patronymic,flag FROM students WHERE active=1 ORDER BY name").filter(x => okC.has(x.class_id));
       const okS = new Set(out.students.map(x => x.id));

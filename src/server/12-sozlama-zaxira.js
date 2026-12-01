@@ -182,9 +182,16 @@ A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f),
 A['backup.restore'] = (u, b) => {
   need(u.role === 'ceo', 'Bazani faqat CEO tiklaydi');
   if (b.confirm !== 'TIKLASH') bad('Tasdiqlash uchun TIKLASH deb yozing');
+  // QO'SHIMCHA TASDIQ (01.12.2026, AUDIT Y4 ning qolgan qismi): ochiq qolgan kabinetdan yoki o'g'irlangan kirish belgisi bilan bazani
+  // almashtirib bo'lmasin — CEO parolini (parol o'rnatilmagan bo'lsa PIN kodini) QAYTA kiritadi. 5 ta xato urinish — 15 daqiqa to'xtam.
+  need(!u._demo, 'Namuna kabinetda bazani tiklab bo‘lmaydi');
+  const rk = 'pw:' + u.id; if (failBlocked(rk)) bad('Ko‘p marta xato kiritildi. 15 daqiqadan keyin urinib ko‘ring');
+  const me = one('SELECT pin,pass FROM users WHERE id=?', u.id), sir = String(b.sir == null ? '' : b.sir).slice(0, 128);
+  const togri = !!sir && (me.pass ? passOk(sir, me.pass) : /^\d{6}$/.test(sir) && !!me.pin && (me.pin === pinH(sir) || me.pin === pinH1(sir)));
+  if (!togri) { if (sir) { failBump(rk, 5); log(u.id, 'zaxira.tiklash.rad', {}); } bad(me.pass ? 'Tiklash uchun parolingizni qayta kiriting' + (sir ? ': parol noto‘g‘ri' : '') : 'Tiklash uchun PIN kodingizni qayta kiriting' + (sir ? ': PIN noto‘g‘ri' : '')); }
   const x = bkFind(b.f), c = bkCheck(x.f); if (!c.ok) bad('Bu nusxa buzilgan — undan tiklab bo‘lmaydi. Boshqa kunni tanlang');
   // hozirgi baza yo'qolmasin: avval uning o'zi alohida nusxaga olinadi
-  const safe = path.join(BACKUPS, `oldin-${now().slice(0, 19).replace(/:/g, '-')}.db`);
+  const safe = oldinNom();
   db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
   const tmp = path.join(DATA, 'restore.tmp'); fs.copyFileSync(path.join(BACKUPS, x.f), tmp);
   log(u.id, 'zaxira.tiklash', { from: x.f, safety: path.basename(safe) });

@@ -266,14 +266,25 @@ function pinTargetsOfPhone(p) {
   for (const t of all("SELECT id FROM users WHERE +role='tekshiruvchi' AND active=1 AND phone=?", p)) out.push(pinTarget('tekshiruvchi', t.id));
   return out.filter(Boolean);
 }
-A['pins'] = u => {
+A['pins'] = (u, b) => {
   if (u.role === 'direktor') { // direktor: faqat o'z maktabidagi sinf rahbarlari
     return { list: pinTargets().filter(x => x.kind === 'rahbar' && x.school_id === u.school_id).map(x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null })) };
   }
   need(can(u, 'pinlar'));
   const show = can(u, 'pin_korish'), DS = demoIds().school;
   // 'pin_korish' huquqi borga (CEO'ga doim) PIN raqamlari ko'rinadi; eski ko'rinishdagi PIN egasi kirguncha yulduzcha bo'lib turadi
-  return { list: pinTargets().filter(x => !DS || x.school_id !== DS).map(x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? (show && pinOchir(x.user.pin)) || '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null })) };
+  const korin = x => ({ ...x, user: x.user ? { id: x.user.id, pin: x.user.pin ? (show && pinOchir(x.user.pin)) || '••••••' : '', pin_at: x.user.pin_at, last_login: x.user.last_login, ...saytda(x.user) } : null });
+  let l = pinTargets().filter(x => !DS || x.school_id !== DS);
+  if (!(b && b.sah)) return { list: l.map(korin) }; // avvalgi ko'rinish: butun ro'yxat (eski sahifa uchun saqlanadi)
+  // SAHIFALAB (01.12.2026, miqyos): ro'yxat turi, maktab, PIN bor/yo'q va qidiruv bo'yicha serverda saralanadi; sahifaga faqat so'ralgan bo'lak boradi.
+  // Hisob (nechta berilgan, nechta berilmagan, har turda nechta kutmoqda) ham shu yerda — sahifa hech narsani o'zi sanamaydi.
+  const bor = x => !!(x.user && x.user.pin), bersa = x => !!(x.phone || x.kind === 'jamoa'), nrm = s => String(s || '').toLowerCase().replace(/[‘’ʻʼ']/g, '').trim();
+  const son = {}; for (const x of l) { const o = son[x.kind] ||= { yoq: 0 }; if (!bor(x) && bersa(x)) o.yoq++; }
+  const kind = ['direktor', 'rahbar', 'ota', 'jamoa'].includes(b.kind) ? b.kind : 'ota', sid = +b.school_id || 0, q = nrm(String(b.q || '').slice(0, 80));
+  l = l.filter(x => x.kind === kind && (!sid || x.school_id === sid) && (!q || nrm(x.name + ' ' + (x.phone || '') + ' ' + (x.kids || []).join(' ')).includes(q)));
+  const has = l.filter(bor), no = l.filter(x => !bor(x)).sort((x, y) => (!x.phone) - (!y.phone)), view = b.holat === 'yes' ? has : no;
+  const off = Math.max(0, Math.floor(+b.off) || 0), lim = Math.max(1, Math.min(5000, Math.floor(+b.lim) || 80));
+  return { sah: 1, list: view.slice(off, off + lim).map(korin), jami: view.length, bor: has.length, yoq: no.length, beriladi: no.filter(bersa).length, son };
 };
 A['pin.issue'] = (u, b) => {
   need(u.role === 'ceo' || u.role === 'direktor', 'PIN‘ni CEO yoki direktor beradi');

@@ -119,8 +119,8 @@ const now = () => new Date().toISOString();
 const one = (sql, ...a) => db.prepare(sql).get(...a);
 const all = (sql, ...a) => db.prepare(sql).all(...a);
 let WRITES = 0; // har yozuv sanaladi: amal bazani o'zgartirgan bo'lsa, o'sha odamning boshqa ochiq qurilmalariga "yangilan" deyiladi (liveSend)
-let BK_ST_N = 0, BK_RES_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
-const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; return db.prepare(sql).run(...a); };
+let BK_ST_N = 0, BK_RES_N = 0, BK_CERT_N = 0; // o'quvchi/sinf va natija jadvaliga yozuvlar soni (bo'laklab yuklash versiyasini qachon qayta hisoblash kerakligi uchun)
+const run = (sql, ...a) => { WRITES++; if (/\b(students|classes)\b/.test(sql)) BK_ST_N++; if (/\bresults\b/.test(sql)) BK_RES_N++; if (/\b(certificates|cert_log)\b/.test(sql)) BK_CERT_N++; return db.prepare(sql).run(...a); };
 // Har so'rovdagi xizmat yozuvlari (sessiya "oxirgi harakat", "oxirgi kirish", kunlik tashrif): ular sahifa ma'lumotini o'zgartirmaydi,
 // shuning uchun "ma'lumot o'zgardimi" hisobiga (stateVer) kirmaydi. 100 000 odam onlayn bo'lsa ham bo'sh yangilanish arzon bo'lsin.
 let HK = 0;

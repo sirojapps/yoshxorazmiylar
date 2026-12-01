@@ -70,7 +70,7 @@ A['tuman.import'] = (u, b) => {
   need(u.role === 'ceo' && !u._demo, 'Tuman ro‘yxatini faqat CEO kiritadi');
   if (!b.dry) { // kiritishdan oldin butun bazaning nusxasi (Zaxira nusxa bo'limidan tiklasa bo'ladi)
     fs.mkdirSync(BACKUPS, { recursive: true });
-    const safe = path.join(BACKUPS, `oldin-${now().slice(0, 19).replace(/:/g, '-')}.db`); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
+    const safe = oldinNom(); db.exec(`VACUUM INTO '${safe.replace(/'/g, "''")}'`);
   }
   return tumanImport(u, b.data, !!b.dry);
 };
