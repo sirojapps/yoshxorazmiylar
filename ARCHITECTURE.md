@@ -33,7 +33,7 @@ Hisob API orqali tayyor holda chiqadigan joylar: `yol.yoz` / `yol.get` (ball, yu
 
 ## 3. Server kodi: bo'laklar
 
-Manba — `src/server/NN-nom.js`. `node asbob/yig.js` ularni tartib bilan ulab, uchta fayl yozadi: `server.js`, `test-server.js` (aynan bir xil) va `test-index.html` (`index.html` + sarlavhada «SINOV»). CI `node asbob/yig.js --tekshir` bilan yig'ilgan fayllar manbaga mosligini tekshiradi. **Tahrir faqat `src/server/` da qilinadi.**
+Manba — `src/server/NN-nom.js`. Har fayl mustaqil modul (01.12 dan): boshida qaysi moduldan qaysi nomni olishini aniq yozadi (`require`), oxirida nimani berishini (`module.exports`). `node asbob/yig.js` ularni bitta faylga yig'adi (har modul o'z funksiyasi ichida, bir-birining ichki nomlarini ko'rmaydi) va to'rt fayl yozadi: `server.js`, `test-server.js` (aynan bir xil), `test-index.html` (`index.html` + sarlavhada «SINOV») va `src/server/index.js` (yig'ilmagan holda ishga tushirish: `YX_ILDIZ=<papka> node src/server/index.js`). CI `node asbob/yig.js --tekshir` bilan yig'ilgan fayllar manbaga mosligini tekshiradi. **Tahrir faqat `src/server/` da qilinadi.**
 
 | Bo'lak | Vazifasi |
 |---|---|
@@ -60,7 +60,7 @@ Manba — `src/server/NN-nom.js`. `node asbob/yig.js` ularni tartib bilan ulab, 
 | 27-http-server | HTTP, statik fayllar, xavfsizlik sarlavhalari |
 | 28-migratsiyalar | bir martalik migratsiyalar, serverni tinglashga qo'yish |
 
-**Halol eslatma.** Bo'laklar bitta umumiy doirada ulanadi (fayllar ketma-ket qo'shiladi), `require` bilan ajratilgan mustaqil modullar emas. Sabab: serverdagi yangilovchi faqat bitta `server.js` faylini oladi; boshqa tuzilish `install.sh` ni o'zgartirishni va Siroj uni serverda qo'lda yuritishini talab qiladi. Hozirgi ajratish kodni vazifasi bo'yicha topish va tahrirlashni osonlashtiradi; bo'laklar orasidagi bog'lanishni dastur majburlamaydi. To'liq ajratish — keyingi qadam (`MASTER_PLAN.md`).
+**Modullar qoidasi** (`tekshiruv/modullar.js` har yuklashda tekshiradi): modul faqat o'zi e'lon qilgan yoki aniq so'rab olgan nomni ishlatadi; yuklanish paytida faqat o'zidan oldingi modulni so'raydi, keyingi moduldagi funksiyani faqat chaqiruv paytida; hech kim ishlatmaydigan nom tashqariga berilmaydi; yig'ilgan va yig'ilmagan server bir xil javob beradi. Umumiy hisoblagichlar bitta obyektda (`SANOQ`, 01-modul). Serverga hamon bitta `server.js` fayli boradi, shuning uchun `install.sh` va serverdagi yangilovchi bu o'zgarishdan ta'sirlanmaydi.
 
 ## 4. Asosiy va sinov sayti: yagona kod manbasi
 
@@ -95,17 +95,23 @@ Manba — `src/server/NN-nom.js`. `node asbob/yig.js` ularni tartib bilan ulab, 
 - Tarjimadagi sonlar va `{belgi}`lar asl matndagi bilan bir xil bo'lishi shart (matematik mazmun o'zgarmaydi).
 - Dars fayllari, qoliplar va ovozlar bu jadvalga kirmaydi. Ularni boshqa tilga o'tkazish tartibi hali belgilanmagan (pedagogik qaror).
 
-## 8. Katta fayllar
+## 8. Darslar, rasmlar, ovozlar va kabinet sahifalari
 
-| Fayl | Hajm | Ichida |
+**Manba — alohida fayllar** (01.12 dan, Siroj qarori):
+
+| Papka | Ichida | Fayl |
 |---|---|---|
-| `darslar.tar.gz` | kichik | darslar ro'yxati, umumiy skript va uslub, qoliplar (`q/`), `qismlar.txt` |
-| `darslar-<sinf>-<chorak><harf>.tar.gz` (8 ta) | 4–32 MB | dars sahifalari va ularning ovoz, rasm fayllari (`x/`) |
-| `rasmlar.tar.gz` | 55 MB | kabinet sahifalari (`k/`), misol rasmlari (`k/tk/`), bezak rasmlari |
+| `kontent/darslar/` | 61 dars sahifasi, umumiy skript va uslub, qoliplar (`q/`), ovoz va rasmlar (`x/`) | 1 064 |
+| `kontent/a/` | kabinet sahifalari (`k/`), misol rasmlari va qolip sahifalari (`k/tk/`), bezak rasmlari | 3 069 |
 
-- `qismlar.txt` har bo'lakning sha256 yig'indisini saqlaydi; server mos kelmasa darslarni yangilamaydi.
-- Bitta fayl uchun GitHub chegarasi 100 MB. `tekshiruv/arxivlar.js` hajm, yig'indi, takror va 61 dars borligini tekshiradi.
-- `rasmlar.tar.gz` har o'zgarishda to'liq yangi nusxa bo'lib omborga tushadi, shuning uchun ombor tarixi katta (6 GB dan ortiq). Fayllarni ombordan tashqariga chiqarish — ochiq qaror; ruxsatsiz hech narsa ko'chirilmaydi va o'chirilmaydi.
+- **Tahrir faqat `kontent/` da.** Bitta sahifa o'zgarsa, omborga faqat o'sha fayl tushadi (ilgari har safar 55 MB lik arxiv to'liq yangi nusxa bo'lib tushardi; ombor shu sabab 9 GB ga yetgan).
+- **Arxivni dastur yig'adi:** `node asbob/arxiv.js yig <papka>`. Natija takrorlanadi (bir xil fayllardan har doim baytma-bayt bir xil arxiv). Dars bo'laklari avvalgidek: har dars o'z sinf-chorak bo'lagida; bo'lak 30 MB dan oshsa keyingi harf ochiladi.
+- **GitHub da:** `main` ga yuklanganda «Arxivlarni yig'ish» ishi (`.github/workflows/arxiv.yml`) arxivlarni yig'ib, «Releases» dagi `arxiv` nomli joyga qo'yadi. Fayl nomi mazmun yig'indisidan olinadi, shuning uchun qo'yilgan arxiv o'zgartirilmaydi va o'chirilmaydi. Bu ish hech bir shoxga yozmaydi.
+- **`kontent.kalit`** — `kontent/` mazmunining yig'indisi. Server shu bo'yicha arxivlar ro'yxatini (`arxivlar-<kalit>.txt`) topadi va har arxivni sha256 bilan tekshirib oladi. Mos kelmasa yoki ro'yxat hali tayyor bo'lmasa, sayt eski holida qoladi.
+- **O'tish davri.** Eski arxivlar (`darslar*.tar.gz`, `rasmlar.tar.gz`) hozircha omborda turadi, chunki serverdagi yangilovchi yangi `install.sh` yuritilmaguncha ularni oladi. `kontent/` o'zgarganda `node asbob/arxiv.js eski` ularni yangilaydi; `tekshiruv/arxivlar.js` ikkalasi bir xil ekanini tekshiradi. Serverda yangi `install.sh` yuritilgach (`DEPLOYMENT.md` 5-bo'lim) eski arxivlarni ombordan olib tashlash mumkin — alohida qaror; shundan keyin ombor o'sishi to'xtaydi.
+- Ombor tarixi o'zgartirilmagan, hech narsa o'chirilmagan (Siroj qarori). Mavjud 9 GB tarix qoladi.
+- `tekshiruv/arxiv-ornatish.js`: fayllardan yig'ilgan arxiv serverga o'rnatilganda saytdagi 4 133 fayl `kontent/` bilan aynan bir xil; buzilgan arxiv o'rnatilmaydi; eski tartib ham ishlaydi.
+- Bitta fayl uchun GitHub chegarasi 100 MB; `kontent/` da 25 MB dan katta fayl yo'q (tekshiriladi).
 - Foydalanuvchi yuklagan suratlar (avatar, sozlamadagi logo) bazaning o'zida saqlanadi.
 
 ## 9. Tekshiruvlar

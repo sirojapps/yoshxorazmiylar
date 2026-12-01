@@ -1,5 +1,19 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 (kech) — Sirojning 8 qarori (faqat sinov sayti)
+
+Siroj 01.12 16:40. Asosiy saytga, haqiqiy bazaga va ombor tarixiga tegilmagan. 61 dars, 2 440 qolip, 214 ko'nikma, rasmlar, ovozlar va tarixiy natijalar o'zgarmagan (sinovlar bilan tasdiqlangan). Pedagogik mazmun va dizayn o'zgarmagan.
+
+- **Alohida fayllar:** darslar (`kontent/darslar/`, 1 064 fayl) va kabinet sahifalari, rasmlar (`kontent/a/`, 3 069 fayl) endi omborda alohida fayllarda. Mazmuni avvalgi arxivlardagi bilan baytma-bayt bir xil. `asbob/arxiv.js` ulardan arxiv yig'adi (natija takrorlanadi).
+- **Arxiv avtomatik yig'iladi:** yangi «Arxivlarni yig'ish» ishi (`arxiv.yml`) `main` ga yuklashda arxivlarni GitHub Releases (`arxiv`) ga qo'yadi; shoxlarga yozmaydi. `install.sh`: arxivlarni Releases dan sha256 bilan tekshirib oladi; eski tartib ham qoladi. Eski arxivlar o'tish davrida omborda, `kontent/` bilan bir xil holda turadi.
+- **Mustaqil modullar:** `src/server/` dagi 29 fayl haqiqiy modul (`require`, `module.exports`, `'use strict'`). `asbob/yig.js` ularni o'z doirasi bilan bitta `server.js` ga yig'adi; `src/server/index.js` yig'ilmagan holda ishga tushiradi. Serverga hamon bitta fayl boradi.
+- **Server dalili:** o'quv yo'lida «dars», «mashq», «test» belgisi faqat serverdagi dalildan qo'yiladi; sahifa yuborgan belgi qabul qilinmaydi. Eski belgilar, ball, yulduz saqlanadi. `yol.yoz` javobida `kut` (dalil hali kelmagan belgilar). Dars tugashi voqeasi darhol yuboriladi; `k/yol` sahifasi dalilni bir necha marta qayta so'raydi, yulduzni faqat server tasdiqlagach ko'rsatadi.
+- **Baza:** bog'lanish qoidalari bazaning o'zida (triggerlar, `bogOrnat`), sinov saytida yoqiq, asosiy saytda o'chiq (`YX_BOG=1` bilan yoqiladi). Ruxsatli migratsiya: `migrate(…, {ruxsat:true})`, CEO amali `migratsiya.ruxsat` (raqamni aniq yozish, parolni qayta kiritish, oldindan nusxa). Funksiyalar ro'yxati: 184 amal.
+- **Chiqarish shoxi:** himoyalash ko'rsatmasi (`DEPLOYMENT.md` 3-bo'lim). Chiqarish ishi `CHIQARISH_KALITI` bo'lsa shu kalit bilan, bo'lmasa avvalgidek yozadi.
+- **Yangi sinovlar (CI da):** `modullar.js`, `arxiv-ornatish.js`; kengaytirildi: `yol.js`, `baza.js`, `yangilanish.js`, `chiqarish.js`, `arxivlar.js`.
+- **`install.sh` o'zgardi:** asosiy saytga chiqarilgach Siroj serverda bir marta qo'lda yuritadi. Yuritilmaguncha sayt eski tartibda ishlayveradi.
+- **Qolgan qadamlar (Siroj):** `chiqarish` shoxini himoyalash; asosiy saytga chiqarish va `install.sh`; keyin eski arxivlarni ombordan olish; bog'lanish qoidalarini asosiy saytda yoqish.
+
 ## 01.12.2026 — Texnik arxitekturani yakunlash (faqat sinov sayti)
 
 Siroj 01.12 15:22 topshirig'i. Asosiy saytga va haqiqiy bazaga tegilmagan. Telefon orqali kirish, to'lov, pedagogik mazmun, baholash qoidalari va kabinet dizayni o'zgarmagan.

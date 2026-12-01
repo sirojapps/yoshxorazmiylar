@@ -30,7 +30,8 @@ Hozir daftarda 17 migratsiya (2026-11-17 dan 2026-11-30 gacha).
 - Mavjud ma'lumotni o'zgartiradigan yoki birlashtiradigan har migratsiya — faqat Sirojning aniq ruxsati bilan (saytda haqiqiy foydalanuvchilar bor).
 - Hech narsa o'chirilmaydi; eski qiymat kerak bo'lsa alohida jadvalda saqlanadi (masalan `kirill_eski`).
 
-**Hali qurilmagan:** har migratsiyani asosiy saytda alohida raqam bo'yicha ruxsat bilan yuritish (`MASTER_PLAN.md` 9-bo'lim, 3-qadam). Hozir asosiy saytga chiqarilgan kod ichidagi hamma migratsiya birinchi ishga tushishda bajariladi. Shuning uchun ma'lumotni o'zgartiradigan migratsiya ruxsatsiz `main` ga yuklanmaydi.
+**Ruxsatli migratsiya (01.12, sinov saytida):** mavjud ma'lumotni o'zgartiradigan migratsiya `migrate(raqam, fn, {ruxsat:true, izoh})` deb yoziladi. Sinov saytida u o'zi bajariladi. Asosiy saytda bajarilmaydi, «kutmoqda» ro'yxatida turadi (`baza.tekshir` → `kutmoqda`), sayt esa ishlayveradi. Faqat CEO `migratsiya.ruxsat` amali bilan, o'sha raqamni aniq yozib va parolini (yoki PIN ini) qayta kiritib ruxsat berganda bajariladi; undan oldin bazaning to'liq nusxasi olinadi; xato bo'lsa hech narsa o'zgarmaydi (bitta tranzaksiya). Ruxsat va natija tarixga yoziladi. Namuna rejimida va jamoa a'zosiga yopiq. Sinov: `tekshiruv/baza.js`.
+Hozir kodda ruxsat talab qiladigan migratsiya YO'Q; mavjud migratsiyalarning hammasi qo'shimcha (jadval, ustun, indeks). CEO kabinetida buning uchun alohida tugma hali yo'q (dizayn o'zgartirilmagan) — kerak bo'lganda qo'shiladi.
 
 ## 4. Navbatdagi chiqarishda haqiqiy bazaga nima qo'shiladi
 
@@ -51,7 +52,8 @@ Chiqarilgach `install.sh` ni serverda bir marta qo'lda yuritish kerak (sinov say
 - Qolgan 40 dan ortiq bog'lanish «mantiqiy»: kod saqlaydi, baza majburlamaydi. Ularning ro'yxati `BAZA_BOG` (`src/server/12-sozlama-zaxira.js`).
 - `baza.tekshir` (CEO) har bog'lanish bo'yicha egasiz yozuvlar sonini beradi. `tekshiruv/baza.js`: maktab, sinf, o'quvchi, imtihon o'chirilganda va savatdan qaytarilganda egasiz yozuv qolmaydi; har bog'lanish ustunida indeks bor.
 - **Haqiqiy bazadagi egasiz yozuvlar soni hali ko'rilmagan** (bu yerdan haqiqiy bazaga kirish yo'q). Chiqarilgach CEO hisobi bilan `baza.tekshir` chaqirilsa, sonlar ko'rinadi.
-- Mantiqiy bog'lanishlarni bazaning o'zida e'lon qilish SQLite da jadvalni qayta qurishni talab qiladi. Bu haqiqiy baza tuzilishini o'zgartiradi — Siroj ruxsati bilan, alohida ish.
+- **Bog'lanish qoidalari (01.12, sinov saytida):** `BAZA_BOG` dagi har bog'lanish uchun bazaning o'zida qoida (trigger) o'rnatiladi: egasi yo'q yozuvni qo'shish yoki mavjud yozuvni egasi yo'q qiymatga o'zgartirish rad etiladi. Jadvallar qayta qurilmaydi, mavjud yozuvlarga tegilmaydi, o'chirishga ta'sir qilmaydi. Bo'sh qiymat, 0 va manfiy raqam (savatdagi yozuv belgisi) qoidadan tashqari.
+- Qoidalar faqat sinov saytida (`YX_TEST=1`) va tekshiruvda (`YX_BOG=1`) yoqiq. **Asosiy saytda o'chiq:** avval haqiqiy bazada `baza.tekshir` egasiz yozuv yo'qligini ko'rsatishi kerak; keyin Siroj ruxsati bilan xizmat sozlamasiga `YX_BOG=1` qo'shiladi. O'chirish: o'zgaruvchini olib tashlash, qoidalar keyingi ishga tushishda o'zi olinadi.
 
 ## 6. Sinov saytidagi baza
 

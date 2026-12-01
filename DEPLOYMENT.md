@@ -28,25 +28,37 @@ Holat: 01.12.2026, amaldagi `.github/workflows/chiqarish.yml` va `install.sh` as
 - `chiqarish` ga yozadigan ish bitta va u faqat qo'lda (`workflow_dispatch`), faqat `main` dan boshlanadi;
 - buyruq ichida ikkinchi qulf bor; yozish majburlashsiz, faqat oldinga;
 - jadval bo'yicha ishlaydigan ish omborga yozmaydi; tekshiruv ishi sir ishlatmaydi;
-- GitHub serverga o'zi ulanmaydi (kalit yo'q) — server o'zi olib ketadi;
+- GitHub serverga o'zi ulanmaydi — server o'zi olib ketadi; yagona sir (bo'lsa) — `chiqarish` ga yozish kaliti, faqat chiqarish ishida;
+- «Arxivlarni yig'ish» ishi faqat Releases ga fayl qo'shadi, shoxlarga yozmaydi;
 - yangilovchi asosiy sayt fayllarini faqat `chiqarish` dan oladi.
 
-**Sinov tekshira olmaydigan ikki narsa (GitHub sozlamasi, Siroj tekshiradi):**
+**`chiqarish` shoxini himoyalash (Siroj bajaradi, ~10 daqiqa).** 01.12 da tekshirildi: shox himoyalanmagan. Hozir omborga yozish huquqi bor har dastur unga to'g'ridan-to'g'ri yozsa, asosiy sayt yangilanadi. Quyidagi 4 qadamdan keyin unga faqat «Run workflow» tugmasi yoza oladi.
 
-1. `chiqarish` shoxi GitHub'da himoyalanmagan (01.12 da tekshirildi). Omborga yozish huquqi bor har kim (yoki har dastur) unga to'g'ridan-to'g'ri yozsa, asosiy sayt yangilanadi. Tavsiya: Settings → Branches → `chiqarish` uchun qoida: to'g'ridan-to'g'ri yozishni cheklash, faqat GitHub Actions ga ruxsat.
-2. «asosiy» muhitida «Required reviewers» yoqilganini bu yerdan ko'rib bo'lmaydi. Yoqilgan bo'lsa, tugmadan keyin ham «Approve» so'raladi.
+1. **Kalit yaratish (serverda, Termius):**
+   ```
+   ssh-keygen -t ed25519 -N '' -C chiqarish -f /root/chiqarish-kalit && cat /root/chiqarish-kalit.pub
+   ```
+   Ekranga chiqqan bir qator (`ssh-ed25519 ...`) — ochiq kalit.
+2. **Ochiq kalitni GitHub ga:** ombor → Settings → Deploy keys → Add deploy key. Title: `chiqarish`. Key: 1-qadamdagi qator. **Allow write access** belgilanadi. Add key.
+3. **Yopiq kalitni GitHub ga:** serverda `cat /root/chiqarish-kalit` — chiqqan hamma qatorni (`-----BEGIN` dan `-----END` gacha) nusxalang. Ombor → Settings → Environments → `asosiy` → Environment secrets → Add secret. Name: `CHIQARISH_KALITI`. Value: nusxalangan matn. Shu sahifada **Required reviewers** ga o'zingizni qo'shing (tugmadan keyin «Approve» so'raladi). Keyin serverda: `rm /root/chiqarish-kalit /root/chiqarish-kalit.pub`. Kalit hech kimga yuborilmaydi, chatga yozilmaydi.
+4. **Qoida:** ombor → Settings → Rules → Rulesets → New branch ruleset. Name: `chiqarish`. Enforcement status: **Active**. Bypass list → Add bypass → **Deploy keys**. Target branches → Add target → Include by pattern → `chiqarish`. Belgilanadi: **Restrict updates**, **Restrict deletions**, **Block force pushes**. Create.
+
+Tekshirish: Actions → «Asosiy saytga chiqarish» → Run workflow. «chiqarish branchiga yozish» qadami yashil bo'lsa — kalit ishlayapti. Qizil bo'lsa asosiy saytga hech narsa chiqmaydi (xavfsiz): 2 va 3-qadam qayta ko'riladi.
+Eslatma: 4-qadam 2 va 3-qadamsiz bajarilsa, tugma ham `chiqarish` ga yoza olmaydi (sayt o'zgarmaydi, lekin chiqarib bo'lmaydi). Kalit qo'yilmagan bo'lsa, chiqarish ishi avvalgidek o'z huquqi bilan yozadi.
 
 ## 4. Yangilovchi nimani oladi
 
-Asosiy sayt: `server.js`, `index.html`, `darslar.tar.gz` (+ bo'laklar), `rasmlar.tar.gz`.
-Sinov sayti: `test-server.js`, `test-index.html`, `darslar.tar.gz`, `rasmlar.tar.gz`.
-Boshqa fayl olinmaydi. Dars bo'lagining yig'indisi `qismlar.txt` ga mos kelmasa, darslar yangilanmaydi.
+Asosiy sayt (`chiqarish` dan): `server.js`, `index.html` va arxivlar. Sinov sayti (`main` dan): `test-server.js`, `test-index.html` va arxivlar. Boshqa fayl olinmaydi.
+
+Arxivlar ikki tartibda olinadi:
+- **Yangi tartib** (shoxda `kontent.kalit` bor va serverda 01.12 dan keyingi `install.sh` yuritilgan): arxivlar GitHub «Releases» dan, `arxivlar-<kalit>.txt` ro'yxatidagi sha256 bilan tekshirib olinadi. Qaysi arxiv olinishini o'sha shoxdagi `kontent.kalit` hal qiladi: asosiy sayt uchun faqat `chiqarish` dagi. Ro'yxat hali tayyor bo'lmasa yoki yig'indi mos kelmasa, hech narsa o'rnatilmaydi, 5 daqiqadan keyin yana urinadi.
+- **Eski tartib** (serverda eski `install.sh`): arxivlar shoxning o'zidan (`darslar.tar.gz` + bo'laklar, `rasmlar.tar.gz`). O'tish davrida ikkala tartib bir xil natija beradi (`tekshiruv/arxiv-ornatish.js`).
 
 Asosiy sayt faqat o'zining `server.js` fayli o'zgarganda qayta ishga tushadi (10 soniyacha).
 
 ## 5. `install.sh` o'zgarganda
 
-Yangilovchi o'zining nusxasini (`/usr/local/lib/yx/install.sh`) ishlatadi va `install.sh` ni o'zi yangilamaydi. `install.sh` o'zgargan bo'lsa (01.12: niqob ro'yxatiga yangi jadvallar qo'shildi), asosiy saytga chiqarilgach Siroj serverda bir marta yuritadi:
+Yangilovchi o'zining nusxasini (`/usr/local/lib/yx/install.sh`) ishlatadi va `install.sh` ni o'zi yangilamaydi. `install.sh` o'zgargan bo'lsa (01.12: niqob ro'yxatiga yangi jadvallar; arxivlarni Releases dan olish), asosiy saytga chiqarilgach Siroj serverda bir marta yuritadi. Yuritilmaguncha sayt eski tartibda ishlayveradi (arxivlar shoxdan):
 
 ```
 curl -fsSL https://raw.githubusercontent.com/sirojapps/yoshxorazmiylar/chiqarish/install.sh | sudo bash

@@ -11,3 +11,9 @@ Hujjatdagi qoidaga zid ish qilinmaydi. Ziddiyat ko‘rinsa, ish to‘xtatiladi v
 - [PROGRESS.md](PROGRESS.md) — ishlarning hozirgi holati.
 
 Asosiy tartib: Siroj «qil» demaguncha hech narsa qurilmaydi va saytga qo‘yilmaydi.
+
+## Texnik tartib (01.12.2026)
+
+- Server kodi: tahrir faqat `src/server/` da, keyin `node asbob/yig.js` (`ARCHITECTURE.md` 3-bo‘lim).
+- Darslar, rasmlar, ovozlar, kabinet sahifalari: tahrir faqat `kontent/` da, keyin `node asbob/arxiv.js eski` (o‘tish davrida eski arxivlarni yangilaydi; `ARCHITECTURE.md` 8-bo‘lim). Arxivni qo‘lda ochib-yig‘ish kerak emas.
+- `main` ga yuklash faqat sinov saytiga chiqadi. `chiqarish` shoxiga hech qachon yozilmaydi.

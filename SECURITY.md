@@ -71,9 +71,9 @@ Hamma muhim amal `audit` jadvaliga yoziladi (kim, qachon, nima).
 
 ## 7. Ma'lum cheklovlar va ochiq qarorlar
 
-1. **`chiqarish` shoxi GitHub'da himoyalanmagan.** Omborga yozish huquqi bor har kim unga to'g'ridan-to'g'ri yozib, asosiy saytni yangilashi mumkin. Yechim GitHub sozlamasida (Siroj): `DEPLOYMENT.md` 3-bo'lim.
+1. **`chiqarish` shoxi GitHub'da himoyalanmagan** (01.12 da tekshirildi). Omborga yozish huquqi bor har kim unga to'g'ridan-to'g'ri yozib, asosiy saytni yangilashi mumkin. Himoyalash ko'rsatmasi tayyor, chiqarish ishi alohida kalit bilan yozishga tayyorlangan: `DEPLOYMENT.md` 3-bo'lim (Siroj bajaradi).
 2. **Ombor ochiq:** misollar javoblari bilan hammaga ko'rinadi. Siroj qarori: obuna bilan birga yopiladi.
-3. **O'quv yo'li:** ballni server hisoblaydi, lekin «dars ko'rildi», «mashq tugadi» belgisini serverda dalili bo'lmagan hollarda sahifa aytganicha qabul qiladi (tarix kamaymasligi uchun). Buni qat'iylashtirish baholash qoidasini o'zgartiradi — qaror kutadi.
+3. **O'quv yo'li (01.12 dan qat'iy):** «dars ko'rildi», «mashq tugadi», «test topshirildi» belgisi faqat serverdagi dalildan qo'yiladi: dars — tasdiqlangan dars voqeasi, mashq — server tekshirgan javoblar, test — server baholagan natija. Sahifa yuborgan belgi qabul qilinmaydi (`yolBirlash`, `tekshiruv/yol.js`). Ilgari qo'yilgan belgilar, ball, yulduz va medallar saqlanadi, kamaymaydi. Pedagogik qoidalar (o'tish chegarasi, ball hisobi) o'zgarmagan.
 4. **Darsning o'z savollari (1–2-pog'ona)** hali sahifada tekshiriladi; bazadan berilgan savollar (3–5-pog'ona, test) serverda.
 5. Tashqi zaxira arxivini yaratishda parol 7-Zip buyrug'iga uzatiladi; arxiv tuzilayotgan bir necha soniya davomida serverdagi boshqa jarayon uni ko'rishi mumkin. Serverda begona foydalanuvchi yo'q.
 6. Kunlik zaxira serverning o'zida; tashqi nusxa faqat Telegramda.

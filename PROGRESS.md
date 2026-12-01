@@ -8,8 +8,48 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 - **Asosiy sayt:** `chiqarish` = `07b84d8` (30.11). Undan keyingi hamma ish faqat `main` da, ya'ni **sinov saytida**. Asosiy saytga Siroj «Run workflow» bosganda chiqadi; keyin serverda `install.sh` bir marta qo'lda yuritiladi (`DEPLOYMENT.md`).
 - **Yagona reja:** `MASTER_PLAN.md`. Yangi vazifa faqat o'sha yerga qo'shiladi.
 - **01.12: texnik arxitektura yakunlandi (sinov saytida).** Server kodi bo'laklarda (`src/server/`), asosiy va sinov sayti bitta manbadan yig'iladi; CEO ma'lumoti sahifalab; tiklashda parol qayta so'raladi; o'quv yo'lida mahalliy hisob ko'rinmaydi; tarjima mexanizmi; baza va katta fayllar tekshiruvi; asosiy saytga avtomatik chiqish yo'qligi sinovi; 5 texnik hujjat. Tafsilot pastda («Texnik arxitektura») va `CHANGELOG.md` da.
+- **01.12 kech: Sirojning 16:40 dagi 8 qarori bajarildi (sinov saytida).** Quyidagi «8 qaror» bo'limi. Asosiy sayt, haqiqiy baza va ombor tarixi o'zgarmagan.
 - **Pedagogik mexanizmlar o'zgarmagan:** 61 dars, 2 440 qolip, 214 ko'nikma, besh pog'onali mashq, mukofot va bilim darajasi alohida, bilim pasporti, individual reja.
 - **Tasdiq kutayotganlar** (texnik ishni to'xtatmaydi): xato tasnifi (6 927 taxminiy, 393 noma'lum; tasdiqlangani 0), katalogga 5 yangi tur loyihasi, konspekt mazmuni. Ro'yxat: `MASTER_PLAN.md` 5.1.
+
+## 8 qaror (01.12.2026 16:40) — holat
+
+| № | Qaror | Holat | Dalil |
+|---|---|---|---|
+| 1 | Ombor va tarixi saqlansin | Bajarilgan | hech narsa o'chirilmagan, tarix qayta yozilmagan, yangi ombor ochilmagan |
+| 2 | Darslar, rasmlar, ovozlar, kabinet sahifalari alohida fayllarda; arxiv chiqarishda avtomatik yig'ilsin | Testdan o'tgan (sinov muhitida). To'liq ishga tushishi: serverda yangi `install.sh` yuritilgach | `kontent/` (4 133 fayl), `asbob/arxiv.js`, `arxiv.yml`, `tekshiruv/arxiv-ornatish.js`, `arxivlar.js`, `yangilanish.js` |
+| 3 | Server modullari to'liq mustaqil | Testdan o'tgan | `src/server/` (29 modul), `tekshiruv/modullar.js` |
+| 4 | Dars va mashq tugashi server dalili bilan; tarix va pedagogik qoidalar saqlansin | Testdan o'tgan | `tekshiruv/yol.js`, `sahifa.js`, `tarix.js` (eski ball 4 321 va belgilar saqlangan) |
+| 5 | Chiqarish shoxini himoyalash ko'rsatmasi | Bajarilgan (ko'rsatma). Sozlamani Siroj bajaradi | `DEPLOYMENT.md` 3-bo'lim; `tekshiruv/chiqarish.js` |
+| 6 | Baza bog'lanishlari va xavfsiz migratsiya | Testdan o'tgan (sinov muhitida). Asosiy saytda qoidalar o'chiq | `tekshiruv/baza.js`, `MIGRATION.md` 3 va 5-bo'lim |
+| 7 | Sinov to'plamlarini qayta o'tkazish | Bajarilgan: avvalgi 27 ta + 2 yangi = 29, xato yo'q | quyidagi jadval |
+| 8 | MASTER_PLAN va hujjatlar | Bajarilgan | `MASTER_PLAN.md`, `CHANGELOG.md`, `ARCHITECTURE.md`, `SECURITY.md`, `MIGRATION.md`, `DEPLOYMENT.md`, `CLAUDE.md` |
+
+Saqlangani (sinov bilan): 61 dars (`darslar.js`, `arxiv-ornatish.js`), 2 440 qolip va 214 ko'nikma (`pasport.js`, `mq.js`), rasm va ovoz fayllari (arxivdagi bilan baytma-bayt bir xil), tarixiy natijalar (`tarix.js`), 184 amal (`funksiyalar.js`).
+
+### 8 qarordan keyingi tekshiruv natijalari (01.12.2026 kech)
+
+Bog'lanish qoidalari yoqilgan holda (`YX_BOG=1`) o'tkazildi.
+
+| Sinov | Tekshiruvlar | Natija | | Sinov | Tekshiruvlar | Natija |
+|---|---|---|---|---|---|---|
+| `arxivlar.js` | 9 | o'tdi | | `niqob.js` | 6 | o'tdi |
+| `arxiv-ornatish.js` (yangi) | 16 | o'tdi | | `origin.js` | 9 | o'tdi |
+| `baza.js` | 39 | o'tdi | | `pasport.js` | 63 | o'tdi |
+| `bolak.js` | 24 | o'tdi | | `pin-blok.js` | 5 | o'tdi |
+| `ceo-kod.js` | 18 | o'tdi | | `sahifa.js` | 21 | o'tdi |
+| `chiqarish.js` | 30 | o'tdi | | `sessiya.js` | 9 | o'tdi |
+| `darslar.js` | 61 dars | o'tdi | | `tarjima.js` | 37 | o'tdi |
+| `funksiyalar.js` | 184 amal | o'tdi | | `tarix.js` | asosiy sayt kodi `07b84d8` bazasi ustida | o'tdi |
+| `google.js` | 49 | o'tdi | | `tiklash.js` | 16 | o'tdi |
+| `huquq.js` | rollar va huquq | o'tdi | | `xss.js` | 19 | o'tdi |
+| `javoblar.js` | 37 | o'tdi | | `yangilanish.js` | 17 | o'tdi |
+| `konspekt.js` | 18 | o'tdi | | `yol.js` | 38 | o'tdi |
+| `kuzatuv.js` | 14 | o'tdi | | `yuk.js` | 12 holat chegarada | o'tdi |
+| `modullar.js` (yangi) | 11 | o'tdi | | `zaxira.js` | 30 | o'tdi |
+| `mq.js` | 63 | o'tdi | | | | |
+
+Jami 29 sinov to'plami, xato yo'q. Birinchi to'liq o'tkazishda ikkitasi (`niqob.js`, `sahifa.js`) yiqildi: birinchisida sinov ma'lumoti yangi bog'lanish qoidasiga zid edi, ikkinchisi sahifaning yangi xulqini (dalilni qayta so'rash) kutmagan edi. Ikkalasi tuzatildi va qayta o'tdi. Hammasi sinov mashinasida; haqiqiy server va bazada hech narsa yuritilmagan.
 
 ## Texnik arxitektura (01.12.2026) — Siroj 15:22 topshirig'i
 
@@ -30,7 +70,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | Taxminiy va noma'lum tasnif avtomatik tasdiqlanmagani | Tekshirilgan | serverda tasdiqlangan bog'lanish 0; hech narsa yuklanmagan |
 | Hujjatlar | Bajarilgan | `ARCHITECTURE.md`, `SECURITY.md`, `MIGRATION.md`, `BACKUP_RESTORE.md`, `DEPLOYMENT.md` |
 
-### Yakuniy tekshiruv natijalari (01.12.2026)
+### Avvalgi tekshiruv natijalari (01.12.2026, 15:22 topshirig'i yakunida)
 
 | Sinov | Nimani tekshiradi | Tekshiruvlar | Natija |
 |---|---|---|---|
@@ -157,3 +197,4 @@ Jami 27 sinov to‘plami, xato yo‘q. Hammasi sinov mashinasida (bu yerda) o‘
 - **30.11.2026 (3)** — 6.6: yagona mavzu identifikatori; 8 dars bog'landi (`DARS_MAVZU`, `darsMavzu`, `jv.xulosa`.mavzu, `tk.get`.darsMavzu), `tekshiruv/javoblar.js`. Qolgan 34 dars uchun taqqoslash jadvali. Dars fayllari, qoliplar va baza o'zgarmadi.
 - **30.11 (kech) – 01.12.2026** — chiqarish ajratildi; xarita v6, dars testi qoidalari, pasport, tavsiya, o'quv yo'li bali, dars voqealari, `holat.get`, `reja.get`, xato katalogi mexanizmi, konspekt maydonlari, `pasport.sinf`, indekslar; 7 320 xato javob tasnifi (jadval). Tafsilot `CHANGELOG.md`.
 - **01.12.2026 (texnik arxitektura)** — kod bo'laklarga ajratildi, yagona manba, sertifikat va PIN sahifalash, tiklashda parol, tarjima mexanizmi, `baza.tekshir`, yangi sinovlar (`tiklash`, `tarjima`, `baza`, `chiqarish`, `arxivlar`, `sahifa`, `darslar`, `tarix`), 5 texnik hujjat, reja va holat hujjatlari kod bilan muvofiqlashtirildi.
+- **01.12.2026 (8 qaror)** — alohida fayllar (`kontent/`) va arxivni avtomatik yig'ish, mustaqil modullar, server dalili, bog'lanish qoidalari, ruxsatli migratsiya, chiqarish shoxi ko'rsatmasi; 29 sinov to'plami. Tafsilot `CHANGELOG.md`.

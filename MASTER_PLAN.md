@@ -1,6 +1,6 @@
 # MASTER PLAN — Yosh Xorazmiylar: yagona ish rejasi
 
-**Yangilangan:** 01.12.2026 (Toshkent), amaldagi kod bilan solishtirib. **Asos:** Sirojning 30.11 16:10 dagi yagona boshqaruv buyrug‘i va 01.12 15:22 dagi «texnik arxitekturani yakunlash» topshirig‘i.
+**Yangilangan:** 01.12.2026 kech (Toshkent), amaldagi kod bilan solishtirib. **Asos:** Sirojning 30.11 16:10 dagi yagona boshqaruv buyrug‘i, 01.12 15:22 dagi «texnik arxitekturani yakunlash» topshirig‘i va 01.12 16:40 dagi 8 qarori.
 **Muhim:** quyida «sinov saytida» deyilgan hamma narsa `main` da; asosiy sayt hali `07b84d8` (30.11) da turibdi. Asosiy saytga faqat Siroj «Run workflow» bosganda chiqadi.
 Bu hujjat hamma vazifani bitta joyga yig‘adi. Boshqa mustaqil reja ochilmaydi: yangi vazifa shu yerga qo‘shiladi.
 Kundalik holat va dalillar `PROGRESS.md` da, o‘zgarishlar tarixi `CHANGELOG.md` da, topilmalar `AUDIT.md` da.
@@ -65,14 +65,21 @@ Eski ko‘rsatma yangisiga zid bo‘lsa, eskisi bajarilmaydi. Bajarilgan ish qay
 | Baza tekshiruvi: bog‘lanishlar ro‘yxati, egasiz yozuvlar sanog‘i, indekslar, migratsiyalar qayta bajarilmasligi | 01.12 | `baza.tekshir`, `tekshiruv/baza.js`, `MIGRATION.md` |
 | Katta fayllar tekshiruvi (bo‘lak yig‘indilari, hajm chegarasi) | 01.12 | `tekshiruv/arxivlar.js` |
 | Hujjatlar: ARCHITECTURE, SECURITY, MIGRATION, BACKUP_RESTORE, DEPLOYMENT | 01.12 | ombor ildizida |
+| **01.12 16:40 qarorlari (sinov saytida):** | | |
+| Darslar, rasmlar, ovozlar va kabinet sahifalari alohida fayllarda (`kontent/`, 4 133 fayl); arxivni dastur yig‘adi, GitHub uni Releases ga qo‘yadi | 01.12 | `asbob/arxiv.js`, `arxiv.yml`, `tekshiruv/arxiv-ornatish.js`, `ARCHITECTURE.md` 8-bo‘lim. Serverda yangi `install.sh` yuritilgach to‘liq ishga tushadi |
+| Server modullari to‘liq mustaqil (`require` / `module.exports`), 29 modul | 01.12 | `tekshiruv/modullar.js`, `ARCHITECTURE.md` 3-bo‘lim |
+| Dars, mashq va test tugashi faqat server dalili bilan; eski belgilar va ballar saqlangan | 01.12 | `tekshiruv/yol.js`, `SECURITY.md` 7-bo‘lim |
+| Bog‘lanish qoidalari bazaning o‘zida (sinov saytida yoqiq); ruxsatli migratsiya mexanizmi | 01.12 | `tekshiruv/baza.js`, `MIGRATION.md` 3 va 5-bo‘lim |
+| `chiqarish` shoxini himoyalash ko‘rsatmasi; chiqarish ishi alohida kalit bilan yozishga tayyor | 01.12 | `DEPLOYMENT.md` 3-bo‘lim, `tekshiruv/chiqarish.js` |
 
 ## 4. Bajarilayotgan
 
-Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash» topshirig‘i sinov saytida tugadi; natijasi 3-bo‘limda, qolgan qarorlar 5.1 da.
+Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash» topshirig‘i va 16:40 dagi 8 qaror sinov saytida bajarildi; natijasi 3-bo‘limda, qolgan qadamlar quyida va 5.1 da.
 
 | Ish | Holat | Keyingi qadam |
 |---|---|---|
-| Sinov saytidagi hamma o‘zgarishni asosiy saytga chiqarish | Tayyor, tekshiruvdan o‘tgan. Chiqarilmagan | Siroj «Run workflow» ni bosadi, keyin serverda `install.sh` ni bir marta yuritadi (`DEPLOYMENT.md`) |
+| Sinov saytidagi hamma o‘zgarishni asosiy saytga chiqarish | Tayyor, tekshiruvdan o‘tgan. Chiqarilmagan | Siroj «Run workflow» ni bosadi, keyin serverda `install.sh` ni bir marta yuritadi (`DEPLOYMENT.md` 5-bo‘lim). Shundan keyin arxivlar Releases dan olinadi |
+| Eski arxivlarni (`darslar*.tar.gz`, `rasmlar.tar.gz`) ombordan olib tashlash | O‘tish davri: ular hozircha `kontent/` bilan bir xil holda saqlanadi | Serverda yangi `install.sh` yuritilgach, Siroj qarori bilan. Ombor o‘sishi shundan keyin to‘xtaydi |
 | Xato tasnifini tekshirish | Jadval tayyor | Siroj jamoasi ko‘rib tasdiqlaydi; tasdiqlangani serverga yuklanadi |
 
 ## 5. Bajarilmagan
@@ -85,18 +92,18 @@ Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash
 | 2 | 4 qolip taqdiri: Q-2A4-36, Q-3r1-17, Q-3m2-37, Q-4m11-36 | to‘liq ko‘rinishi yuborilgan |
 | 3 | Dasturga mos kelmagan darslarning o‘rni (3m10, 3m10b, 3m11, 3m13, 3r7, 3m8, 3m8b va boshqalar) | hozircha ko‘chirilmaydi |
 | 4 | Darslar testi rejasi (8-bo‘lim) | sinov saytida qurilgan (30.11); asosiy saytga chiqarish uchun tasdiq kerak |
-| 5 | GitHub sozlamasi: `chiqarish` shoxini himoyalash va «asosiy» muhitiga «Required reviewers» (9-bo‘lim, 1-qadam) | 01.12 da tekshirildi: `chiqarish` shoxi himoyalanmagan. Siroj bajaradi (`DEPLOYMENT.md` 3-bo‘lim) |
+| 5 | GitHub sozlamasi: `chiqarish` shoxini himoyalash va «asosiy» muhitiga «Required reviewers» | 01.12: aniq ko‘rsatma tayyor (`DEPLOYMENT.md` 3-bo‘lim, 4 qadam, ~10 daqiqa). Siroj bajaradi |
 | 6 | Yetishmayotgan misollar (20 ko‘nikmada yo‘q, 33 tasida kam) | faqat talablar tayyor. Misollarni kim va qachon yozadi |
 | 7 | Besh pog‘onaning pedagogik vazifasi | Siroj bilan birga standartlanadi |
 | 8 | Omborni yopiq qilish | Siroj 29.11: obuna bilan birga |
-| 9 | Katta fayllarni (rasm, ovoz, dars) ombordan chiqarish | ochiq. Hozirgi tartib va chegaralar: `ARCHITECTURE.md` 8-bo‘lim. Ruxsatsiz ko‘chirilmaydi |
+| 9 | ~~Katta fayllarni ombordan chiqarish~~ | **Hal bo‘ldi (01.12):** ombor va tarix saqlanadi; fayllar alohida (`kontent/`), arxiv avtomatik yig‘iladi. Qolgani 4-bo‘limda |
 | 10 | CEO «Ulangan» raqamlari va bot ro‘yxati mos emasligi | tuzatish taklif qilingan |
 | 11 | Olimpiada turi bo‘yicha taklif; AI laboratoriya tahlili; CEO boshqaruv panelining keyingi joyi | xotiradagi holat bo‘yicha Siroj javobi kutilmoqda |
 | 12 | Xatolar katalogiga 5 yangi tur | loyiha tayyor: loyiha fayllari `xato-turlari/yangi-5-tur-loyiha.md`. Serverga kiritilmagan |
 | 13 | Mazmun nuqsoni ehtimoli: 4m9 №17, 4m9b №28, 4m10 №27 (izohda ma’nosiz gap); 3r2 №19 va 3m3 №4 (sarlavha savolga zid) | pedagogik qaror; hech narsa o‘zgartirilmagan |
-| 14 | `test-server.js` va `test-index.html` nusxalarini ombordan olib tashlash | `install.sh` o‘zgaradi va serverda qo‘lda yuritiladi |
-| 15 | O‘quv yo‘lida «dars ko‘rildi», «mashq tugadi» belgisini faqat server dalili bilan qabul qilish | baholash qoidasiga ta’sir qiladi (`SECURITY.md` 7-bo‘lim) |
-| 16 | Mantiqiy bog‘lanishlarni bazaning o‘zida e’lon qilish (FOREIGN KEY) | haqiqiy baza tuzilishi o‘zgaradi (`MIGRATION.md` 5-bo‘lim) |
+| 14 | `test-server.js` va `test-index.html` nusxalarini ombordan olib tashlash | `install.sh` o‘zgaradi va serverda qo‘lda yuritiladi. 01.12 qarorlariga kirmagan, o‘zgartirilmadi |
+| 15 | ~~O‘quv yo‘lida belgini faqat server dalili bilan qabul qilish~~ | **Bajarildi (01.12, sinov saytida)** |
+| 16 | Bog‘lanish qoidalarini ASOSIY saytda yoqish | Sinov saytida yoqiq (01.12). Asosiy saytda: avval `baza.tekshir` egasiz yozuv yo‘qligini ko‘rsatadi, keyin Siroj ruxsati bilan (`MIGRATION.md` 5-bo‘lim) |
 
 ### 5.2. Navbatdagi ishlar (har biri alohida «qil» bilan)
 
@@ -105,8 +112,8 @@ Hozir ochiq turgan katta ish yo‘q. 01.12 dagi «texnik arxitekturani yakunlash
 | 5.2 | **Bajarildi (sinov saytida, 01.12):** ball, yulduz, test belgisi, dars va mashq tugashi serverda (dalil bilan), mukofot va bilim darajasi alohida (`holat.get`). «Kelajak matematikasi» sahifasi hozir «Tez orada», medallar serverda saqlanadi va kamaymaydi |
 | 6.7 | Bazadagi savollarga ovoz — **to‘xtatilgan** (Siroj 01.12: ovozga pul sarflanmaydi) |
 | 7 | Diagnostika, bilim pasporti, individual yo‘l. **Sinov saytida (01.12):** pasport, tavsiya, individual reja (`reja.get`), xato diagnostikasi mexanizmi. Qolgani: bog‘lanishlarni odam tasdiqlashi, xatoga mos tushuntirish tanlash (virtual ustoz), direktor ko‘rinishi |
-| 3 | **Telefon orqali kirish o‘zgartirilmaydi** (Siroj 01.12). Tayyor (sinov saytida): migratsiyalar jurnali (`migrate`), bog‘lanishlar ro‘yxati va tekshiruvi (`baza.tekshir`), indekslar, tiklash sinovi. Qolgani: bog‘lanishlarni bazada e’lon qilish (5.1, 16-band), migratsiyani asosiy saytda raqam bo‘yicha ruxsat bilan yuritish (9-bo‘lim, 3-qadam) |
-| 4 | **Bajarildi (sinov saytida, 01.12):** kod bo‘laklarga ajratildi, sinov nusxalari bitta manbadan yig‘iladi, CEO o‘quvchi, natija, sertifikat va PIN ro‘yxati sahifalab. Qolgani: bo‘laklarni `require` bilan to‘liq mustaqil qilish va sinov nusxalarini ombordan olib tashlash (ikkalasi `install.sh` ni o‘zgartiradi); suratlarni bazadan diskka; `ceo.mk` va eski bosh sahifadagi PIN ekrani |
+| 3 | **Telefon orqali kirish o‘zgartirilmaydi** (Siroj 01.12). Tayyor (sinov saytida): migratsiyalar jurnali (`migrate`), bog‘lanishlar ro‘yxati va tekshiruvi (`baza.tekshir`), indekslar, tiklash sinovi. **01.12:** bog‘lanish qoidalari va ruxsatli migratsiya sinov saytida tayyor. Qolgani: qoidalarni asosiy saytda yoqish (5.1, 16-band) |
+| 4 | **Bajarildi (sinov saytida, 01.12):** kod bo‘laklarga ajratildi, sinov nusxalari bitta manbadan yig‘iladi, CEO o‘quvchi, natija, sertifikat va PIN ro‘yxati sahifalab. **01.12:** modullar to‘liq mustaqil. Qolgani: sinov nusxalarini ombordan olib tashlash (5.1, 14-band); suratlarni bazadan diskka; `ceo.mk` va eski bosh sahifadagi PIN ekrani |
 | 8 | Imtihon: qayta hisoblash tarixi, apellyatsiya, savol statistikasi. To‘lov: Click/Payme shartnomasidan keyin |
 | 9 | Kabinetlar va yagona dizayn, Siroj ko‘rsatgan tartibda |
 | 10 | Kuzatuv va yakuniy tekshiruv bajarilgan (01.12, `PROGRESS.md`). Qolgani: yuklama sinovini haqiqiy serverda o‘tkazish |
@@ -205,9 +212,9 @@ Asosiy fikr: bola ko‘radigan «dars testi» va tizim hisoblaydigan «majburiy 
 
 | Qadam | Nima | Kim | Saytga ta’siri |
 |---|---|---|---|
-| 1 | GitHub → Settings → Environments → «asosiy» → Required reviewers ga Sirojni qo‘shish; Settings → Branches → `chiqarish` shoxini himoyalash. **Holati noma’lum / bajarilmagan:** 01.12 da `chiqarish` himoyalanmagani ko‘rildi | Siroj, 5 daqiqa | yo‘q |
+| 1 | `chiqarish` shoxini himoyalash va «asosiy» muhitiga Required reviewers. **Bajarilmagan** (01.12 da ko‘rildi). Aniq ko‘rsatma: `DEPLOYMENT.md` 3-bo‘lim | Siroj, ~10 daqiqa | yo‘q |
 | 2 | **Bajarildi (30.11).** `main` ga yuklashda faqat tekshiruv o‘tadi; asosiy saytga chiqarish faqat «Run workflow» tugmasi bilan | Claude | sayt fayllari o‘zgarmaydi |
-| 3 | Bazani o‘zgartiradigan har migratsiyaga raqam beriladi (bor). Asosiy saytda faqat Siroj shu raqamga ruxsat berganda ishlashi — **qurilmagan** (`MIGRATION.md` 3-bo‘lim); hozircha ma’lumotni o‘zgartiradigan migratsiya ruxsatsiz `main` ga yuklanmaydi | Claude, «qil» dan keyin | 3-bosqich bilan birga |
+| 3 | **Bajarildi (01.12, sinov saytida).** Ma’lumotni o‘zgartiradigan migratsiya asosiy saytda faqat CEO shu raqamga ruxsat berganda ishlaydi (`MIGRATION.md` 3-bo‘lim). Hozir bunday migratsiya yo‘q | Claude | yo‘q |
 | 4 | **Bajarildi (01.12).** `tekshiruv/chiqarish.js`: asosiy saytga avtomatik chiqish yo‘li yo‘qligi har yuklashda sinaladi | Claude | yo‘q |
 
 Eslatmalar:
