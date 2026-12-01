@@ -230,6 +230,10 @@ migrate('2026-11-28-01-botdan-ulangan-manba', () => {
 });
 
 // Avtomatik sinov uchun namuna (faqat YX_MIG_SINOV=1 bilan): ruxsat kutadigan migratsiya mexanizmini tekshirish (tekshiruv/baza.js)
+// (01.12.2026, mustaqil audit) Javob manbasi: ilgari server tekshirgan javob `mq-` bilan boshlanadigan kodidan tanilardi. Endi alohida ustun (manba='srv').
+// Eski qatorlarga belgi faqat SERVER yoza olgan ma'lumot bo'yicha qo'yiladi: `qolip` ustunini sahifa (jv.yoz) hech qachon to'ldira olmagan.
+// Mavjud qiymatlar o'zgarmaydi, hech narsa o'chirilmaydi — faqat yangi (bo'sh) ustun to'ldiriladi; tarixiy test natijalari va pasport saqlanadi.
+migrate('2026-12-01-01-javob-manbasi', () => { const x = run("UPDATE javoblar SET manba='srv' WHERE manba IS NULL AND cid LIKE 'mq-%' AND qolip IS NOT NULL"); return { belgilandi: Number(x && x.changes) || 0 }; });
 if (process.env.YX_MIG_SINOV === '1') migrate('0000-00-00-sinov-ruxsat', () => { setSet('mig_sinov', now()); return { sinov: 1 }; }, { ruxsat: true, izoh: 'Avtomatik sinov uchun namuna' });
 // Bog'lanish qoidalari hamma jadval yaratilgandan keyin qo'yiladi (yoki o'chirilgan bo'lsa olib tashlanadi)
 try { const n = bogOrnat(); if (n) console.log('Bog‘lanish qoidalari bazada: ' + n + ' ta bog‘lanish'); } catch (e) { console.error('Bog‘lanish qoidalari qo‘yilmadi:', e.message); }

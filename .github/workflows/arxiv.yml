@@ -2,6 +2,7 @@
 # Darslar, rasmlar, ovozlar va kabinet sahifalari omborda alohida fayllarda turadi (kontent/). main ga har yuklashda shu ish ularni arxivga
 # yig'adi (asbob/arxiv.js) va GitHub «Releases» dagi `arxiv` nomli joyga qo'yadi. Server arxivni o'sha yerdan, yig'indisini tekshirib oladi.
 # Arxiv nomi — mazmunining sha256 yig'indisidan: bir xil arxiv ikki marta qo'yilmaydi, qo'yilgani o'zgartirilmaydi va o'chirilmaydi.
+# Ro'yxat (arxivlar.txt) ning sha256 i commitdagi kontent.kalit da yozilgan: server ro'yxatni shu qiymat bilan tekshiradi (commit → ro'yxat → arxiv).
 # Bu ish HECH QAYSI shoxga yozmaydi (git push yo'q): asosiy saytga chiqarish faqat «Asosiy saytga chiqarish» ishidagi qo'lda bosiladigan tugma bilan.
 name: Arxivlarni yig'ish
 on:
@@ -34,7 +35,10 @@ jobs:
         run: |
           set -euo pipefail
           T=arxiv
-          K=$(cut -c1-16 chiq/kalit.txt)
+          # ro'yxat shu commitga bog'langan: sha256 i commitdagi kontent.kalit ning ikkinchi qatoriga teng bo'lishi shart, aks holda hech narsa qo'yilmaydi
+          M=$(sha256sum < chiq/arxivlar.txt | cut -d' ' -f1)
+          [ "$(awk '$2=="arxivlar.txt"{print $1}' kontent.kalit)" = "$M" ] || { echo "Yig'ilgan ro'yxat commitdagi kontent.kalit ga mos emas — qo'yilmadi."; exit 1; }
+          K=${M:0:16}
           gh release view "$T" >/dev/null 2>&1 || gh release create "$T" --target "$GITHUB_SHA" --latest=false --title "Sayt arxivlari (avtomatik)" \
             --notes "Darslar, rasmlar, ovozlar va kabinet sahifalarining arxivlari. kontent/ papkasidagi fayllardan avtomatik yig'iladi (asbob/arxiv.js). Qo'lda o'zgartirilmaydi."
           gh release view "$T" --json assets --jq '.assets[].name' > bor.txt

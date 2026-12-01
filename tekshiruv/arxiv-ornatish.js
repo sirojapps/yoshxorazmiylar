@@ -15,14 +15,19 @@ const ins = fs.readFileSync(path.join(ROOT, 'install.sh'), 'utf8');
 const fn = nom => { const a = ins.indexOf('\n' + nom + '(){'); if (a < 0) throw new Error('install.sh da funksiya topilmadi: ' + nom); const m = /; \}\n(?=\S)/.exec(ins.slice(a)); return ins.slice(a + 1, a + m.index + 4); };
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const yur = (dir, old = '') => fs.readdirSync(path.join(dir, old), { withFileTypes: true }).flatMap(e => { const p = old ? old + '/' + e.name : e.name; return e.isDirectory() ? yur(dir, p) : [p]; }).sort();
-const S = { kalit: true, royxat: true, buz: '', log: [] };
+const S = { kalit: true, royxat: true, buz: '', soxta: '', log: [] };
 (async () => {
   let srv;
   try {
     console.log('1. Yig‘ish');
     const REL = path.join(D, 'rel'); execFileSync(process.execPath, [path.join(ROOT, 'asbob', 'arxiv.js'), 'yig', REL], { stdio: 'pipe' });
-    const kalit = fs.readFileSync(path.join(ROOT, 'kontent.kalit'), 'utf8').trim(), royxat = fs.readFileSync(path.join(REL, 'arxivlar.txt'), 'utf8').trim().split('\n').map(l => l.split('  '));
-    ok(/^[0-9a-f]{64}$/.test(kalit) && fs.readFileSync(path.join(REL, 'kalit.txt'), 'utf8').trim() === kalit, 'kontent.kalit kontent/ mazmuniga mos');
+    const KF = fs.readFileSync(path.join(ROOT, 'kontent.kalit'), 'utf8'), kalit = KF.split('\n')[0], msha = (/^([0-9a-f]{64})  arxivlar\.txt$/m.exec(KF) || [])[1] || '', royxat = fs.readFileSync(path.join(REL, 'arxivlar.txt'), 'utf8').trim().split('\n').map(l => l.split('  '));
+    ok(/^[0-9a-f]{64}$/.test(kalit) && fs.readFileSync(path.join(REL, 'kalit.txt'), 'utf8') === KF, 'kontent.kalit kontent/ mazmuniga mos');
+    ok(msha && msha === sha(fs.readFileSync(path.join(REL, 'arxivlar.txt'))), 'arxivlar ro‘yxatining sha256 i commitdagi kontent.kalit da yozilgan (ro‘yxat commitga bog‘langan)');
+    // soxta ro'yxat: hujumchi Releases dagi ro'yxatni va bitta arxivni almashtirgan — ichki yig'indilari o'zaro mos, lekin commitdagi qiymatga mos emas
+    const SOXTA = path.join(D, 'soxta'); fs.mkdirSync(SOXTA); const sxA = Buffer.concat([fs.readFileSync(path.join(REL, 'rasmlar.tar.gz')), Buffer.alloc(0)]), sxNom = 'rasmlar.tar.gz';
+    execFileSync('bash', ['-c', 'mkdir -p "$1/x/k" && echo "<script>soxta</script>" > "$1/x/k/ceo.html" && tar -czf "$1/' + sxNom + '" -C "$1/x" k', 'x', SOXTA]);
+    const sxH = sha(fs.readFileSync(path.join(SOXTA, sxNom))), sxRoyxat = royxat.map(([h, n]) => (n === sxNom ? sxH : h) + '  ' + n + '\n').join('');
     ok(royxat.length >= 4 && royxat.every(([h, n]) => sha(fs.readFileSync(path.join(REL, n))) === h) && ['darslar.tar.gz', 'rasmlar.tar.gz', 'rasmlar-tk.tar.gz'].every(n => royxat.some(r => r[1] === n)), royxat.length + ' arxiv yig‘ildi, ro‘yxatdagi yig‘indilar mos');
     const REL2 = path.join(D, 'rel2'); execFileSync(process.execPath, [path.join(ROOT, 'asbob', 'arxiv.js'), 'yig', REL2], { stdio: 'pipe' });
     ok(fs.readFileSync(path.join(REL2, 'arxivlar.txt'), 'utf8') === fs.readFileSync(path.join(REL, 'arxivlar.txt'), 'utf8'), 'ikkinchi marta yig‘ilganda arxivlar aynan bir xil (natija takrorlanadi)');
@@ -31,11 +36,12 @@ const S = { kalit: true, royxat: true, buz: '', log: [] };
 
     srv = http.createServer((q, r) => { const u = q.url.split('?')[0], [, tur, a, b] = u.split('/'); S.log.push(u);
       const ber = f => { if (!fs.existsSync(f)) { r.writeHead(404); return r.end('yoq'); } let buf = fs.readFileSync(f); if (S.buz && u.endsWith(S.buz)) buf = Buffer.concat([buf.subarray(0, buf.length - 20), Buffer.alloc(20, 7)]); r.writeHead(200); r.end(buf); };
-      if (tur === 'rel') { if (a === 'arxivlar-' + kalit.slice(0, 16) + '.txt') return S.royxat ? ber(path.join(REL, 'arxivlar.txt')) : (r.writeHead(404), r.end('yoq')); const x = royxat.find(([h, n]) => a === h.slice(0, 16) + '.' + n); return x ? ber(path.join(REL, x[1])) : (r.writeHead(404), r.end('yoq')); }
-      if (tur === 'raw') { if (b === 'kontent.kalit') return a === 'main' && S.kalit ? ber(path.join(ROOT, 'kontent.kalit')) : (r.writeHead(404), r.end('yoq')); if (/^(darslar(-[0-9a-z-]+)?|rasmlar)\.tar\.gz$/.test(b)) return ber(path.join(ROOT, b)); }
+      if (tur === 'rel') { if (a === 'arxivlar-' + msha.slice(0, 16) + '.txt') { if (S.soxta === 'royxat') { r.writeHead(200); return r.end(sxRoyxat); } return S.royxat ? ber(path.join(REL, 'arxivlar.txt')) : (r.writeHead(404), r.end('yoq')); }
+        if (a === sxH.slice(0, 16) + '.' + sxNom) return ber(path.join(SOXTA, sxNom)); const x = royxat.find(([h, n]) => a === h.slice(0, 16) + '.' + n); return x ? ber(path.join(REL, x[1])) : (r.writeHead(404), r.end('yoq')); }
+      if (tur === 'raw') { if (b === 'kontent.kalit') { if (a === 'main' && S.soxta === 'birqator') { r.writeHead(200); return r.end(kalit + '\n'); } return a === 'main' && S.kalit ? ber(path.join(ROOT, 'kontent.kalit')) : (r.writeHead(404), r.end('yoq')); } if (/^(darslar(-[0-9a-z-]+)?|rasmlar)\.tar\.gz$/.test(b)) return ber(path.join(ROOT, b)); }
       r.writeHead(404); r.end('yoq'); });
     await new Promise(r => srv.listen(0, '127.0.0.1', r)); const P = srv.address().port;
-    const fns = ['royxat_holat', 'olish', 'tar_toza', 'arxiv_tayyorla', 'put_darslar', 'put_rasmlar'].map(fn).join('\n').replaceAll('--retry 3 --retry-delay 5', '--retry 0');
+    const fns = ['royxat_sha', 'royxat_tasdiq', 'royxat_holat', 'olish', 'tar_toza', 'arxiv_tayyorla', 'put_darslar', 'put_rasmlar'].map(fn).join('\n').replaceAll('--retry 3 --retry-delay 5', '--retry 0');
     // $1 = sayt papkasi, $2 = p (shox «chiqarish»: bu sinovda eski tartib) | t (shox «main»: yangi tartib)
     fs.writeFileSync(path.join(D, 'orn.sh'), `set -euo pipefail\nREPO=http://127.0.0.1:${P}/raw/chiqarish; REPO_T=http://127.0.0.1:${P}/raw/main; REL=http://127.0.0.1:${P}/rel; TS=1; MODE=update\nW=$(mktemp -d "${D}/ish.XXXXXX"); mkdir -p "$W/p/q" "$W/t/q"\n${fns}\nmkdir -p "$1/public"\narxiv_tayyorla "$2"\nput_darslar "$1/public" sinov "$1/.darslar.tgz" "$2"\nput_rasmlar "$1/public" sinov "$1/.rasmlar.tgz" "$2"\nrm -rf "$W"\n`);
     const orn = (sayt, tur, env) => new Promise((ha, yoq) => { S.log = []; execFile('bash', [path.join(D, 'orn.sh'), path.join(D, sayt), tur], { timeout: 300000, env: { ...process.env, YX_P: '', YX_T: '', ...env } }, (e, o, er) => e ? yoq(new Error(String(er || e.message).slice(-600))) : ha(String(o))); });
@@ -59,6 +65,16 @@ const S = { kalit: true, royxat: true, buz: '', log: [] };
     S.royxat = false; o = await orn('kutish', 't');
     ok(!fs.existsSync(path.join(D, 'kutish/public/a')) && !fs.existsSync(path.join(D, 'kutish/public/darslar')) && !S.log.some(u => /tar\.gz$/.test(u)), 'ro‘yxat hali tayyor emas: hech narsa o‘rnatilmadi, eski arxivga ham qaytilmadi');
     S.royxat = true;
+    console.log('3b. Ro‘yxat commitga bog‘langan (salbiy sinovlar)');
+    S.soxta = 'royxat'; o = await orn('soxta1', 't');
+    ok(!fs.existsSync(path.join(D, 'soxta1/public/a')) && !fs.existsSync(path.join(D, 'soxta1/public/darslar')) && !S.log.some(u => /tar\.gz$/.test(u)), 'SALBIY: Releases dagi ro‘yxat almashtirilgan (ichki yig‘indilari o‘zaro mos): commitdagi sha256 ga mos emas — hech narsa o‘rnatilmadi, birorta arxiv yuklanmadi');
+    S.buz = ''; fs.writeFileSync(path.join(D, 'yangi/public/a/k/BELGI'), 'eski holat'); fs.rmSync(path.join(D, 'yangi/.rasmlar.tgz'), { force: true }); o = await orn('yangi', 't');
+    ok(fs.existsSync(path.join(D, 'yangi/public/a/k/BELGI')) && !/soxta/.test(fs.readFileSync(path.join(D, 'yangi/public/a/k/ceo.html'), 'utf8')), 'SALBIY: ishlab turgan saytga soxta ro‘yxat bilan soxta sahifa o‘rnatilmadi (sayt eski holida)');
+    S.soxta = 'birqator'; o = await orn('soxta2', 't');
+    ok(!fs.existsSync(path.join(D, 'soxta2/public/a')) && !S.log.some(u => /tar\.gz$/.test(u)), 'SALBIY: commitdagi kontent.kalit da ro‘yxat yig‘indisi yo‘q — ro‘yxat qabul qilinmaydi, eski tartibga ham qaytilmaydi');
+    S.soxta = ''; o = await orn('yangi', 't'); ok(/Rasmlar yangilandi/.test(o) && !fs.existsSync(path.join(D, 'yangi/public/a/k/BELGI')) && !teng('yangi').length, 'haqiqiy ro‘yxat bilan yana o‘rnatiladi');
+    { const YS = path.join(D, 'ys'); fs.mkdirSync(YS); fs.copyFileSync(path.join(ROOT, 'kontent.kalit'), path.join(YS, 'kontent.kalit')); fs.writeFileSync(path.join(YS, 'arxivlar.txt'), sxRoyxat); fs.copyFileSync(path.join(SOXTA, sxNom), path.join(YS, sxNom));
+      o = await orn('soxta3', 't', { YX_T: YS }); ok(!fs.existsSync(path.join(D, 'soxta3/public/a')), 'SALBIY: yangilovchi papkasidagi ro‘yxat commitdagi qiymatga mos bo‘lmasa — o‘rnatilmaydi'); }
     const YT = path.join(D, 'yt'); fs.mkdirSync(YT); fs.copyFileSync(path.join(ROOT, 'kontent.kalit'), path.join(YT, 'kontent.kalit'));
     o = await orn('yt-sayt', 't', { YX_T: YT }); ok(!fs.existsSync(path.join(D, 'yt-sayt/public/a')), 'yangilovchi ro‘yxatni olmagan bo‘lsa (faqat belgi bor) — o‘rnatilmaydi');
     fs.copyFileSync(path.join(REL, 'arxivlar.txt'), path.join(YT, 'arxivlar.txt')); for (const n of ['darslar.tar.gz', 'rasmlar.tar.gz', 'rasmlar-tk.tar.gz']) fs.copyFileSync(path.join(REL, n), path.join(YT, n));

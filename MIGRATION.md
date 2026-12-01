@@ -35,6 +35,8 @@ Hozir kodda ruxsat talab qiladigan migratsiya YO'Q; mavjud migratsiyalarning ham
 
 ## 4. Navbatdagi chiqarishda haqiqiy bazaga nima qo'shiladi
 
+- `javoblar.manba` ustuni (yangi, bo'sh) va `2026-12-01-01-javob-manbasi` migratsiyasi: server tekshirgan eski javoblarga `manba='srv'` belgisi qo'yiladi (faqat `qolip` to'ldirilgan `mq-` qatorlar). Mavjud qiymatlar o'zgarmaydi, hech narsa o'chirilmaydi (`tekshiruv/tarix.js`).
+
 Asosiy sayt hozir `07b84d8` da. `main` dagi kod chiqarilsa, birinchi ishga tushishda:
 
 - 7 yangi bo'sh jadval: `dars_voqea`, `xato_bog`, `konspekt`, `konspekt_tarix`, `tarjima`, `tarjima_tarix`, `user_til`;

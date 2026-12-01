@@ -137,13 +137,13 @@ A['mq.javob'] = (u, b) => {
   // nechanchi urinish: bola uchun daftardan (server biladi), ko'rib chiqayotgan kattalar uchun sahifa aytadi
   let ur = Math.max(1, Math.min(9, Math.floor(+b.urinish || 1)));
   if (t.s) {
-    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT cid,togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')}) ORDER BY id`, t.s, ...cids);
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT cid,togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')}) ORDER BY id`, t.s, ...cids);
     const oldin = rows.find(r => r.togri === 1) || (t.r === 't' && rows.length ? rows[0] : null);
     if (oldin) return oldin.togri === 1 ? { ok: true, r: t.c } : { ok: false, r: t.c }; // bir savolga ikki marta baho berilmaydi (testda faqat birinchi javob)
     ur = rows.length + 1;
     if (ur <= 9) {
-      const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0);
+      const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0, 'srv'); // manba='srv' ni faqat shu yer yozadi
       SANOQ.HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
     }
   }
@@ -155,7 +155,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
   if (t.s) { // bola: yechim faqat javobdan keyin ochiladi (server daftarga qarab biladi)
-    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
     const mumkin = rows.some(r => r.togri === 1) || (t.r === 't' ? rows.length > 0 : rows.filter(r => r.togri === 0).length >= 2);
     if (!mumkin) throw new HttpErr(403, 'Avval o‘zingiz yechib ko‘ring');
   }
@@ -166,7 +166,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
 A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan berilgan test savollariga birinchi javoblar
   const sid = mqBola(u, b.student_id), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), dars = String(b.dars || '');
   if (!sid || seans.length < 6) return { r: null };
-  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
+  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };

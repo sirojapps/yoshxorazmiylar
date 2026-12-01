@@ -3872,6 +3872,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS javoblar(id INTEGER PRIMARY KEY, student_id 
   seans TEXT DEFAULT '', cid TEXT NOT NULL, qurilma_at TEXT, at TEXT NOT NULL, ochgan TEXT, UNIQUE(student_id,cid));
 CREATE INDEX IF NOT EXISTS ix_javoblar_bola ON javoblar(student_id,dars);
 CREATE INDEX IF NOT EXISTS ix_javoblar_at ON javoblar(student_id,at);`);
+// JAVOB MANBASI (01.12.2026, mustaqil audit): server o'zi tekshirgan javobni (mq.javob) faqat server `manba='srv'` deb belgilaydi. Sahifa yuboradigan
+// yozuvda (jv.yoz) bu ustunga yo'l yo'q, `mq-` bilan boshlanadigan kod ham qabul qilinmaydi. Baho, test natijasi, mashq dalili, bilim pasporti va
+// individual reja faqat manba='srv' qatorlarni «server tekshirgan» deb hisoblaydi. Eski qatorlar: 28-migratsiyalar (faqat server yoza olgan `qolip` bo'yicha).
+try { db.exec('ALTER TABLE javoblar ADD COLUMN manba TEXT'); } catch { }
 const JV_KUN = 3000; // bir bolaga bir kunda ko'pi bilan (to'ldirib tashlashdan himoya)
 const JV_REJ = new Set(['d', 's', 'm', 't']);
 // DARS VA MASHQ TUGASHI SERVERDA (01.12.2026; MASTER_PLAN 5.2, uchinchi bo'lak). Ilgari "dars ko'rildi" va "mashq tugadi" ni faqat bola sahifasi aytardi
@@ -3883,16 +3887,24 @@ db.exec(`CREATE TABLE IF NOT EXISTS dars_voqea(id INTEGER PRIMARY KEY, student_i
   davom_ms INTEGER, n INTEGER DEFAULT 0, ok INTEGER DEFAULT 0, cid TEXT NOT NULL, qurilma_at TEXT, at TEXT NOT NULL, UNIQUE(student_id,cid));
 CREATE INDEX IF NOT EXISTS ix_dars_voqea_bola ON dars_voqea(student_id,dars);`);
 const DV_TUR = new Set(['o', 'k', 'y']), DV_DARS_MS = 60000, DV_MASHQ_N = 5, DV_MASHQ_OYNA = 2 * 3600e3;
+// DARS VAQTI — SERVER SOATI BILAN (01.12.2026, mustaqil audit). Ilgari dars davomiyligi sahifa yuborgan davom_ms dan olinardi (sahifa istagan sonni yozishi mumkin edi).
+// Endi: seansni server ochadi — «dars ochildi» ('o') voqeasi serverga yetib kelgan payt (server soati, `at`) seans boshi. «Dars tugadi» ('k') faqat SHU seansning
+// boshidan server soati bo'yicha kamida DV_DARS_MS o'tgan bo'lsa tasdiqlanadi (tarmoq kechikishi uchun DV_TARMOQ chegirma). davom_ms va qurilma soati hisobga olinmaydi.
+// Internet uzilsa: dars ochilganda 'o' yetib kelgan bo'lsa, 'k' keyin (ulanib) kelsa ham tasdiqlanadi — orada o'tgan vaqt server soatida ko'rinadi.
+// Dars butunlay internetsiz o'tgan bo'lsa (ikkala voqea birga kelgan) server vaqtni tasdiqlay olmaydi: voqea saqlanadi, «tasdiqlanmagan» turadi, dars internet bilan ko'rilganda tasdiqlanadi.
+const DV_TARMOQ = 5000;
 const dvIns = db.prepare('INSERT OR IGNORE INTO dars_voqea(student_id,dars,tur,seans,davom_ms,n,ok,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
 const dvDalil = sid => { // dars -> { dars: {son, tasdiq, at}, mashq: {son, tasdiq, at, eng_yaxshi} } — faqat hisob
   const D = new Map(), g = d => D.get(d) || (D.set(d, { dars: d, ochilgan: 0, korilgan: { son: 0, tasdiq: 0, at: null }, mashq: { son: 0, tasdiq: 0, at: null } }), D.get(d));
-  const M = all("SELECT dars,daraja,togri,at,cid LIKE 'mq-%' AS srv FROM javoblar WHERE student_id=? AND rejim='m' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
-  // 5-pog'onadagi to'g'ri javobni SERVER tekshirgan bo'lishi shart (mq.javob yozgan qator, srv)
-  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.srv && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  const M = all("SELECT dars,daraja,togri,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
+  // faqat SERVER tekshirgan javoblar sanaladi (manba='srv'): sahifa yuborgan mashq javobi dalil emas
+  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  const bosh = new Map(), sanalgan = new Set(); // dars|seans -> seans boshi (server soati); bitta seans bir marta tasdiqlanadi
   for (const r of all('SELECT dars,tur,seans,davom_ms,at FROM dars_voqea WHERE student_id=? ORDER BY id', sid)) {
     const x = g(r.dars);
-    if (r.tur === 'o') x.ochilgan++;
-    else if (r.tur === 'k') { x.korilgan.son++; x.korilgan.at = r.at; if ((+r.davom_ms || 0) >= DV_DARS_MS) x.korilgan.tasdiq++; }
+    const sk = r.dars + '|' + r.seans;
+    if (r.tur === 'o') { x.ochilgan++; if (r.seans && !bosh.has(sk)) bosh.set(sk, Date.parse(r.at)); }
+    else if (r.tur === 'k') { x.korilgan.son++; x.korilgan.at = r.at; if (r.seans && bosh.has(sk) && !sanalgan.has(sk) && Date.parse(r.at) - bosh.get(sk) >= DV_DARS_MS - DV_TARMOQ) { sanalgan.add(sk); x.korilgan.tasdiq++; } }
     else { x.mashq.son++; x.mashq.at = r.at; if (mashqDalil(r.dars, r.at)) x.mashq.tasdiq++; }
   }
   return D;
@@ -3906,7 +3918,7 @@ A['jv.yoz'] = (u, b) => {
   const son = (v, a, z) => Math.max(a, Math.min(z, Math.floor(+v || 0)));
   tx(() => { for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue;
+    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
     if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);
@@ -4092,13 +4104,13 @@ A['mq.javob'] = (u, b) => {
   // nechanchi urinish: bola uchun daftardan (server biladi), ko'rib chiqayotgan kattalar uchun sahifa aytadi
   let ur = Math.max(1, Math.min(9, Math.floor(+b.urinish || 1)));
   if (t.s) {
-    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT cid,togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')}) ORDER BY id`, t.s, ...cids);
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT cid,togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')}) ORDER BY id`, t.s, ...cids);
     const oldin = rows.find(r => r.togri === 1) || (t.r === 't' && rows.length ? rows[0] : null);
     if (oldin) return oldin.togri === 1 ? { ok: true, r: t.c } : { ok: false, r: t.c }; // bir savolga ikki marta baho berilmaydi (testda faqat birinchi javob)
     ur = rows.length + 1;
     if (ur <= 9) {
-      const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0);
+      const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0, 'srv'); // manba='srv' ni faqat shu yer yozadi
       SANOQ.HK += Number(x.changes) || 0; // javoblar daftari sahifa ma'lumoti versiyasiga ta'sir qilmaydi (jv.yoz kabi)
     }
   }
@@ -4110,7 +4122,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
   if (t.s) { // bola: yechim faqat javobdan keyin ochiladi (server daftarga qarab biladi)
-    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
+    const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
     const mumkin = rows.some(r => r.togri === 1) || (t.r === 't' ? rows.length > 0 : rows.filter(r => r.togri === 0).length >= 2);
     if (!mumkin) throw new HttpErr(403, 'Avval o‘zingiz yechib ko‘ring');
   }
@@ -4121,7 +4133,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
 A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan berilgan test savollariga birinchi javoblar
   const sid = mqBola(u, b.student_id), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), dars = String(b.dars || '');
   if (!sid || seans.length < 6) return { r: null };
-  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
+  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };
@@ -4164,7 +4176,7 @@ const kxTur = dars => { const x = KX.d[dars]; if (!x) return 'mashq'; let n = 0;
 const KP_MIN = 5, KP_N = 10, KP_OK = 0.8, KP_PAST = 0.5, KP_KUN = 2, KP_QATOR = 20000;
 const kxPasport = sid => {
   const g = new Map(); let noaniq = 0, qoshimcha = 0;
-  for (const r of all("SELECT dars,qolip,konikma,majburiy,togri,at FROM javoblar WHERE student_id=? AND urinish=1 AND qolip IS NOT NULL AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
+  for (const r of all("SELECT dars,qolip,konikma,majburiy,togri,at FROM javoblar WHERE student_id=? AND urinish=1 AND qolip IS NOT NULL AND manba='srv' AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
     const q = kxQolip(r.dars, r.qolip), k = r.konikma != null && KX_IX.has(r.konikma) ? KX_IX.get(r.konikma) : q ? q.k : -1;
     if (k < 0) { noaniq++; continue; }
     const maj = r.majburiy != null ? r.majburiy === 1 : !!q && q.h === 'H';
@@ -4202,7 +4214,7 @@ const kxQisqa = sid => { const P = kxPasport(sid); if (!P.g.size) return null; c
 // Faqat hisob: ko'rinish yo'q, kabinet dizayniga bog'lanmagan. Eski yol_prog / kj_prog ma'lumoti o'zgarmaydi.
 const kxNatija = sid => {
   const T = new Map();
-  for (const r of all("SELECT dars,seans,togri,majburiy,at FROM javoblar WHERE student_id=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid)) {
+  for (const r of all("SELECT dars,seans,togri,majburiy,at FROM javoblar WHERE student_id=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid)) {
     const k = r.dars + ' ' + r.seans, x = T.get(k) || (T.set(k, { dars: r.dars, n: 0, ok: 0, mj: 0, mjok: 0, at: r.at }), T.get(k));
     x.n++; if (r.togri) x.ok++; if (r.majburiy === 1) { x.mj++; if (r.togri) x.mjok++; } x.at = r.at;
   }
@@ -4307,7 +4319,7 @@ A['xk.sozla'] = (u, b) => { need(u.role === 'ceo'); const n = Math.floor(+b.cheg
 const kxXato = sid => {
   const B = new Map(); for (const r of all("SELECT dars,qolip,variant,asosiy,yordamchi FROM xato_bog WHERE holat='tasdiqlangan' AND asosiy<>?", XK_NOMALUM)) B.set(r.dars + ' ' + r.qolip + ' ' + r.variant, r);
   const son = { tasdiqlangan: 0, boshqa: 0 }, G = new Map(), min = xkMin();
-  if (B.size) for (const r of all("SELECT dars,qolip,xato,at FROM javoblar WHERE student_id=? AND urinish=1 AND togri=0 AND qolip IS NOT NULL AND xato IS NOT NULL AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
+  if (B.size) for (const r of all("SELECT dars,qolip,xato,at FROM javoblar WHERE student_id=? AND urinish=1 AND togri=0 AND qolip IS NOT NULL AND xato IS NOT NULL AND manba='srv' AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
     const a = KX.d[r.dars] ? KX_NOM[r.dars][kxSha(r.qolip)] : null, b = a && a.length === 1 ? B.get(r.dars + ' ' + (a[0] + 1) + ' ' + r.xato) : null;
     if (!b) { son.boshqa++; continue; } son.tasdiqlangan++;
     const g = G.get(b.asosiy) || (G.set(b.asosiy, { q: new Set(), n: 0, yor: new Set(), oxirgi: r.at }), G.get(b.asosiy));
@@ -5707,6 +5719,10 @@ migrate('2026-11-28-01-botdan-ulangan-manba', () => {
 });
 
 // Avtomatik sinov uchun namuna (faqat YX_MIG_SINOV=1 bilan): ruxsat kutadigan migratsiya mexanizmini tekshirish (tekshiruv/baza.js)
+// (01.12.2026, mustaqil audit) Javob manbasi: ilgari server tekshirgan javob `mq-` bilan boshlanadigan kodidan tanilardi. Endi alohida ustun (manba='srv').
+// Eski qatorlarga belgi faqat SERVER yoza olgan ma'lumot bo'yicha qo'yiladi: `qolip` ustunini sahifa (jv.yoz) hech qachon to'ldira olmagan.
+// Mavjud qiymatlar o'zgarmaydi, hech narsa o'chirilmaydi — faqat yangi (bo'sh) ustun to'ldiriladi; tarixiy test natijalari va pasport saqlanadi.
+migrate('2026-12-01-01-javob-manbasi', () => { const x = run("UPDATE javoblar SET manba='srv' WHERE manba IS NULL AND cid LIKE 'mq-%' AND qolip IS NOT NULL"); return { belgilandi: Number(x && x.changes) || 0 }; });
 if (process.env.YX_MIG_SINOV === '1') migrate('0000-00-00-sinov-ruxsat', () => { setSet('mig_sinov', now()); return { sinov: 1 }; }, { ruxsat: true, izoh: 'Avtomatik sinov uchun namuna' });
 // Bog'lanish qoidalari hamma jadval yaratilgandan keyin qo'yiladi (yoki o'chirilgan bo'lsa olib tashlanadi)
 try { const n = bogOrnat(); if (n) console.log('Bog‘lanish qoidalari bazada: ' + n + ' ta bog‘lanish'); } catch (e) { console.error('Bog‘lanish qoidalari qo‘yilmadi:', e.message); }

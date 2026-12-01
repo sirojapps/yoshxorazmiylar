@@ -38,15 +38,20 @@ W=$(mktemp -d /tmp/yx-ish.XXXXXXXX); trap 'rm -rf "$W"' EXIT; mkdir -p "$W/p/q" 
 # arxiv Releases dan olinadi va yig'indisi tekshiriladi. Ro'yxat hali yo'q bo'lsa (GitHub yig'ib ulgurmagan) — bu safar arxivlarga tegilmaydi.
 # `kontent.kalit` yo'q bo'lsa — eski tartib (arxiv shoxning o'zidan).
 # Natija: 0 = yangi tartib, ro'yxat tayyor ($W/<p|t>/arxivlar.txt); 1 = eski tartib; 2 = yangi tartib, ro'yxat hali yo'q.
+# RO'YXAT COMMITGA BOG'LANGAN (01.12.2026, mustaqil audit): shoxdagi kontent.kalit ning ikkinchi qatori — arxivlar.txt ning sha256 i.
+# Releases dan olingan ro'yxat shu qiymatga teng bo'lmasa qabul qilinmaydi (ro'yxat ham, undagi arxivlar ham o'rnatilmaydi).
+royxat_sha(){ awk '$2=="arxivlar.txt"{print $1}' "$1" 2>/dev/null | grep -Eo '^[0-9a-f]{64}$' | head -n 1 || true; } # $1 = kontent.kalit
+royxat_tasdiq(){ local m; m=$(royxat_sha "$1"); [ -n "$m" ] && [ -s "$2" ] && [ "$(sha256sum < "$2" | cut -d' ' -f1)" = "$m" ]; } # $1 = kontent.kalit, $2 = arxivlar.txt
 royxat_holat(){ # $1 = p | t
-  local d="$W/$1" src url k h=1
+  local d="$W/$1" src url k m h=1
   if [ -f "$d/royxat.holat" ]; then cat "$d/royxat.holat"; return 0; fi
   if [ "$1" = p ]; then src="${YX_P:-}"; url="$REPO"; else src="${YX_T:-}"; url="$REPO_T"; fi
   if [ -n "$src" ]; then # yangilovchi olib qo'ygan
-    if [ -s "$src/arxivlar.txt" ]; then cp "$src/arxivlar.txt" "$d/arxivlar.txt"; h=0; elif [ -s "$src/kontent.kalit" ]; then h=2; fi
+    if [ -s "$src/arxivlar.txt" ] && royxat_tasdiq "$src/kontent.kalit" "$src/arxivlar.txt"; then cp "$src/arxivlar.txt" "$d/arxivlar.txt"; h=0; elif [ -s "$src/kontent.kalit" ] || [ -s "$src/arxivlar.txt" ]; then h=2; fi
   elif curl -fsSL "$url/kontent.kalit?$TS" -o "$d/kontent.kalit" 2>/dev/null; then
     k=$(grep -Eo '^[0-9a-f]{64}$' "$d/kontent.kalit" | head -n 1 || true)
-    if [ -n "$k" ]; then if curl -fsSL "$REL/arxivlar-${k:0:16}.txt" -o "$d/arxivlar.txt" 2>/dev/null && [ -s "$d/arxivlar.txt" ]; then h=0; else h=2; fi; fi
+    if [ -n "$k" ]; then m=$(royxat_sha "$d/kontent.kalit")
+      if [ -n "$m" ] && curl -fsSL "$REL/arxivlar-${m:0:16}.txt" -o "$d/arxivlar.txt" 2>/dev/null && royxat_tasdiq "$d/kontent.kalit" "$d/arxivlar.txt"; then h=0; else rm -f "$d/arxivlar.txt"; h=2; fi; fi
   fi
   echo "$h" > "$d/royxat.holat"; echo "$h"; }
 olish(){
@@ -561,9 +566,12 @@ g $RP server.js p; g $RP index.html p
 # Ro'yxat hali yo'q bo'lsa (GitHub yig'ib ulgurmagan) — bu safar hech narsa o'rnatilmaydi. Saqlangan nusxa o'sha arxivning o'zi bo'lsa qayta yuklanmaydi.
 # ESKI TARTIB (kontent.kalit yo'q): arxiv shoxning o'zidan.
 ar(){ # $1 commit yoki branch, $2 p|t, $3 sayt papkasi
-  local k h n e
+  local k m h n e
   if curl -fsSL --retry 2 --max-time 30 "$B/$1/kontent.kalit?$TS" -o "$T/$2/kontent.kalit" 2>/dev/null && k=$(grep -Eo '^[0-9a-f]{64}$' "$T/$2/kontent.kalit" | head -n 1) && [ -n "$k" ]; then
-    curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 60 "$REL/arxivlar-${k:0:16}.txt" -o "$T/$2/arxivlar.txt" 2>/dev/null || { rm -f "$T/$2/arxivlar.txt"; YOQ=1; return 0; }
+    # ro'yxat shu commitdagi kontent.kalit ga bog'langan: sha256 i ikkinchi qatordagi qiymatga teng bo'lmasa qabul qilinmaydi
+    m=$(awk '$2=="arxivlar.txt"{print $1}' "$T/$2/kontent.kalit" | grep -Eo '^[0-9a-f]{64}$' | head -n 1 || true)
+    [ -n "$m" ] || { YOQ=1; return 0; }
+    curl -fsSL --retry 3 --retry-all-errors --retry-delay 10 --max-time 60 "$REL/arxivlar-${m:0:16}.txt" -o "$T/$2/arxivlar.txt" 2>/dev/null && [ "$(sha256sum < "$T/$2/arxivlar.txt" | cut -d' ' -f1)" = "$m" ] || { rm -f "$T/$2/arxivlar.txt"; YOQ=1; return 0; }
     for n in darslar.tar.gz rasmlar.tar.gz rasmlar-tk.tar.gz; do
       h=$(awk -v n="$n" '$2==n{print $1}' "$T/$2/arxivlar.txt"); [ -n "$h" ] || { YOQ=1; continue; }
       case "$n" in darslar.tar.gz) e="$3/.darslar.tgz";; rasmlar.tar.gz) e="$3/.rasmlar.tgz";; *) e="$3/.rasmlar.tgz.tk";; esac

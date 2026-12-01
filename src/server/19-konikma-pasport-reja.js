@@ -33,7 +33,7 @@ const kxTur = dars => { const x = KX.d[dars]; if (!x) return 'mashq'; let n = 0;
 const KP_MIN = 5, KP_N = 10, KP_OK = 0.8, KP_PAST = 0.5, KP_KUN = 2, KP_QATOR = 20000;
 const kxPasport = sid => {
   const g = new Map(); let noaniq = 0, qoshimcha = 0;
-  for (const r of all("SELECT dars,qolip,konikma,majburiy,togri,at FROM javoblar WHERE student_id=? AND urinish=1 AND qolip IS NOT NULL AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
+  for (const r of all("SELECT dars,qolip,konikma,majburiy,togri,at FROM javoblar WHERE student_id=? AND urinish=1 AND qolip IS NOT NULL AND manba='srv' AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
     const q = kxQolip(r.dars, r.qolip), k = r.konikma != null && KX_IX.has(r.konikma) ? KX_IX.get(r.konikma) : q ? q.k : -1;
     if (k < 0) { noaniq++; continue; }
     const maj = r.majburiy != null ? r.majburiy === 1 : !!q && q.h === 'H';
@@ -71,7 +71,7 @@ const kxQisqa = sid => { const P = kxPasport(sid); if (!P.g.size) return null; c
 // Faqat hisob: ko'rinish yo'q, kabinet dizayniga bog'lanmagan. Eski yol_prog / kj_prog ma'lumoti o'zgarmaydi.
 const kxNatija = sid => {
   const T = new Map();
-  for (const r of all("SELECT dars,seans,togri,majburiy,at FROM javoblar WHERE student_id=? AND rejim='t' AND urinish=1 AND cid LIKE 'mq-%' ORDER BY id", sid)) {
+  for (const r of all("SELECT dars,seans,togri,majburiy,at FROM javoblar WHERE student_id=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid)) {
     const k = r.dars + ' ' + r.seans, x = T.get(k) || (T.set(k, { dars: r.dars, n: 0, ok: 0, mj: 0, mjok: 0, at: r.at }), T.get(k));
     x.n++; if (r.togri) x.ok++; if (r.majburiy === 1) { x.mj++; if (r.togri) x.mjok++; } x.at = r.at;
   }

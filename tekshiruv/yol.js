@@ -43,7 +43,10 @@ const se = () => crypto.randomBytes(6).toString('hex');
       for (let n = 0; n < 10; n++) { const r = await f('mq.savol', { dars, rejim: 't', seans, n, bor, student_id: sid }); if (r.s !== 200) throw new Error('test: ' + r.s + ' ' + JSON.stringify(r.j)); const t = och(r.j.tok); bor.push(r.j.k); await f('mq.javob', { tok: r.j.tok, i: javob(t, n) }); } };
     // server dalili: dars — 4 daqiqa ko'rilgan «tugadi» voqeasi; mashq — bazadan berilgan 5 pog'ona savoliga to'g'ri javob (server tekshiradi) va «mashq yakunlandi» voqeasi
     const voqea = (dars, r, x) => ({ c: 'dv' + se() + '-' + r, d: dars, r, q: '', a: '', ok: 1, u: 1, lv: 0, se: 'dv1234567', t: Date.now(), s: kA, ...x });
-    const korildi = (f, dars) => f('jv.yoz', { student_id: kA, rows: [voqea(dars, 'k', { ms: 240000 })] });
+    // Dars vaqti SERVER soati bilan o'lchanadi. Sinov bir daqiqa kutmasligi uchun «dars ochildi» voqeasining server yozgan vaqti bazaning o'zida orqaga suriladi
+    // (buni sahifa qila olmaydi — faqat baza fayliga yo'li bor odam). Internet uzilgan holat ham shu: dars ochilgani yetib kelgan, «tugadi» keyinroq kelgan.
+    const orqaga = (dars, seans, sek) => baza("UPDATE dars_voqea SET at=? WHERE student_id=? AND dars=? AND seans=? AND tur='o'", new Date(Date.now() - sek * 1000).toISOString(), kA, dars, seans);
+    const korildi = async (f, dars) => { const s = 'kr' + se(); await f('jv.yoz', { student_id: kA, rows: [voqea(dars, 'o', { se: s })] }); orqaga(dars, s, 240); return f('jv.yoz', { student_id: kA, rows: [voqea(dars, 'k', { se: s, ms: 1 })] }); };
     const mashq = async (f, sid, dars) => { const seans = se(), bor = [];
       for (let lv = 1; lv <= 5; lv++) { const r = await f('mq.savol', { dars, rejim: 'm', seans, daraja: lv, n: lv - 1, bor, student_id: sid }); if (r.s !== 200) throw new Error('mashq: ' + r.s + ' ' + JSON.stringify(r.j)); bor.push(r.j.k); await f('mq.javob', { tok: r.j.tok, i: och(r.j.tok).c }); }
       await wait(1100); return f('jv.yoz', { student_id: sid, rows: [voqea(dars, 'y', { vn: 5, vk: 5 })] }); };
@@ -53,9 +56,11 @@ const se = () => crypto.randomBytes(6).toString('hex');
     let r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1, mashq: 1, test: 1, tb: 10, tn: 3, mn: 4 } }, days: { '2026-11-01': 3 }, sum: { v: 1, ball: 9999, stars: 99, done: 50, total: 1 } } });
     ok(r.s === 200 && r.j.sum && r.j.sum.hisob === 'server' && r.j.sum.ball === 0 && r.j.sum.stars === 0 && r.j.sum.done === 0 && r.j.sum.total === N && !r.j.st['2A1'], 'sahifa aytgan «dars, mashq, test tugadi» serverda dalilsiz QABUL QILINMAYDI: ball 0, yulduz 0');
     ok(r.j.kut && r.j.kut['2A1'] && r.j.kut['2A1'].dars === 1 && r.j.kut['2A1'].mashq === 1 && r.j.kut['2A1'].test === 1 && !('kut' in saqlangan()), 'dalili kelmagan belgilar javobda «kutilmoqda» bo‘lib qaytadi, bazaga yozilmaydi');
-    await otaA('jv.yoz', { student_id: kA, rows: [voqea('2A1', 'k', { ms: 5000 })] });
+    // SALBIY (audit): sahifa davomiylikni o'zi yozadi (davom_ms = 4 daqiqa, qurilma soati 5 daqiqa oldin) — server soatida esa bir necha soniya o'tgan
+    { const s = 'tz' + se(); await otaA('jv.yoz', { student_id: kA, rows: [voqea('2A1', 'o', { se: s, t: Date.now() - 300000 })] }); await otaA('jv.yoz', { student_id: kA, rows: [voqea('2A1', 'k', { se: s, ms: 240000 })] });
+      await otaA('jv.yoz', { student_id: kA, rows: [voqea('2A1', 'k', { se: 'ochilmagan' + se(), ms: 3000000 })] }); } // «ochildi» siz «tugadi»
     r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: { '2A1': { dars: 1 } }, days: {} } });
-    ok(r.j.sum.ball === 0 && !r.j.st['2A1'], '5 soniyada «tugagan» dars tasdiqlanmagan: belgi qo‘yilmaydi');
+    ok(r.j.sum.ball === 0 && !r.j.st['2A1'], 'sahifa «4 daqiqa ko‘rildi» deb yozgani bilan dars tasdiqlanmaydi: server soatida vaqt o‘tmagan (davom_ms va qurilma soati hisobga olinmaydi)');
     await korildi(otaA, '2A1');
     r = await otaA('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } });
     ok(r.j.sum.ball === Math.round(ul * .2) && r.j.sum.stars === 1 && r.j.st['2A1'].dars === 1 && !r.j.kut, 'dars oxirigacha ko‘rilgani serverda bor: sahifa aytmasa ham dars belgisi va 20 %');
@@ -121,7 +126,17 @@ const se = () => crypto.randomBytes(6).toString('hex');
     await otaA('jv.yoz', { student_id: kA, rows: [vq('k', 3, { ms: 240000 })] });
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
     g = (await otaA('yol.get', { student_id: kA })).j;
-    ok(nq.korilgan.son === 2 && nq.korilgan.tasdiq === 1 && g.prog.st['2A4'] && g.prog.st['2A4'].dars === 1 && !g.prog.st['2A4'].mashq, '4 daqiqa ko‘rilgan dars tasdiqlanadi; bola sahifasi aytmasa ham dars belgisi serverda');
+    ok(nq.korilgan.son === 2 && nq.korilgan.tasdiq === 0 && !(g.prog.st['2A4'] && g.prog.st['2A4'].dars), 'SALBIY: sahifa «4 daqiqa» deb yozgan ikkinchi «tugadi» ham tasdiqlanmaydi — seans ochilganidan beri server soatida 1 daqiqa o‘tmagan');
+    // butunlay internetsiz o'tgan dars: «ochildi» va «tugadi» birga keladi, qurilma soatlari orasi 5 daqiqa — server tasdiqlay olmaydi
+    { const s = 'of' + se(); await otaA('jv.yoz', { student_id: kA, rows: [{ ...vq('o', 6), d: '2A5', se: s, t: Date.now() - 300000 }, { ...vq('k', 7, { ms: 300000 }), d: '2A5', se: s }] });
+      const q5 = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A5');
+      ok(q5 && q5.korilgan.son === 1 && q5.korilgan.tasdiq === 0, 'SALBIY: internetsiz o‘tgan dars (ikkala voqea birga kelgan) saqlanadi, lekin tasdiqlanmaydi'); }
+    orqaga('2A4', 'sv1234567', 30);
+    ok((await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4').korilgan.tasdiq === 0, 'SALBIY: server soatida 30 soniya — yetmaydi (chegara 1 daqiqa)');
+    orqaga('2A4', 'sv1234567', 70); // internet uzilgan holat: dars ochilgani 70 soniya oldin yetib kelgan, «tugadi» keyin kelgan
+    nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
+    g = (await otaA('yol.get', { student_id: kA })).j;
+    ok(nq.korilgan.son === 2 && nq.korilgan.tasdiq === 1 && g.prog.st['2A4'] && g.prog.st['2A4'].dars === 1 && !g.prog.st['2A4'].mashq, 'seans ochilganidan server soatida 1 daqiqadan ko‘p o‘tgan dars tasdiqlanadi (bitta seans bir marta); bola sahifasi aytmasa ham dars belgisi serverda');
     await otaA('jv.yoz', { student_id: kA, rows: [vq('y', 4, { vn: 12, vk: 9 })] });
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
     g = (await otaA('yol.get', { student_id: kA })).j;
@@ -131,11 +146,26 @@ const se = () => crypto.randomBytes(6).toString('hex');
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4');
     g = (await otaA('yol.get', { student_id: kA })).j;
     ok(nq.mashq.son === 2 && nq.mashq.tasdiq === 0 && !g.prog.st['2A4'].mashq, 'sahifaning o‘zi aytgan «5-pog‘onada to‘g‘ri» javoblar yetmaydi: 5-pog‘onani server tekshirgan bo‘lishi shart');
-    ok(baza("SELECT count(*) n FROM javoblar WHERE rejim IN ('o','k','y')")[0].n === 0 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 5, 'voqealar javoblar daftariga aralashmaydi (alohida jadval)');
-    ok((await otaA('jv.yoz', { student_id: kA, rows: [vq('k', 3, { ms: 240000 })] })).s === 200 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 6, 'yangi voqea qo‘shiladi');
+    ok(baza("SELECT count(*) n FROM javoblar WHERE rejim IN ('o','k','y')")[0].n === 0 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 7, 'voqealar javoblar daftariga aralashmaydi (alohida jadval)');
+    ok((await otaA('jv.yoz', { student_id: kA, rows: [vq('k', 3, { ms: 240000 })] })).s === 200 && baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 8, 'yangi voqea qo‘shiladi');
     const tk = vq('k', 9, { ms: 99000 }); await otaA('jv.yoz', { student_id: kA, rows: [tk] }); await otaA('jv.yoz', { student_id: kA, rows: [tk] });
-    ok(baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 7, 'takror yuborilgan voqea ikki marta yozilmaydi');
+    ok(baza('SELECT count(*) n FROM dars_voqea WHERE student_id=?', kA)[0].n === dv0 + 9, 'takror yuborilgan voqea ikki marta yozilmaydi');
     ok((await otaB('jv.yoz', { student_id: kA, rows: [vq('k', 8, { ms: 99000 })] })).s === 403, 'begona ota-ona voqea yoza olmaydi');
+
+    // SALBIY (audit): sahifa «server tekshirgan» javobni o'zi yoza olmaydi
+    { const srv0 = baza("SELECT count(*) n FROM javoblar WHERE manba='srv'")[0].n, j0 = baza('SELECT count(*) n FROM javoblar')[0].n, sx = 'sx' + se();
+      const P0 = JSON.stringify((await otaA('pasport.get', { student_id: kA })).j.konikmalar), R0 = JSON.stringify((await otaA('reja.get', { student_id: kA })).j), T0 = JSON.stringify((await otaA('natija.get', { student_id: kA })).j.testlar || null);
+      const soxta = (i, x) => ({ c: 'mq-' + crypto.randomBytes(6).toString('hex') + '-' + i, d: '2A4', r: 'm', q: 'soxta', a: '1', ok: 1, u: 1, lv: 5, se: sx, t: Date.now(), s: kA, manba: 'srv', mb: 'srv', qolip: 'x', majburiy: 1, konikma: 'K-MAT-0001', ...x });
+      const y = await otaA('jv.yoz', { student_id: kA, rows: [1, 2, 3, 4, 5, 6].map(i => soxta(i)).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => soxta('t' + i, { r: 't', lv: 0 }))) });
+      ok(y.s === 200 && y.j.n === 0 && baza('SELECT count(*) n FROM javoblar')[0].n === j0, 'SALBIY: sahifa `mq-` kodli (server javobiga o‘xshatilgan) qator yoza olmaydi — birortasi ham yozilmadi');
+      const y2 = await otaA('jv.yoz', { student_id: kA, rows: [1, 2, 3, 4, 5, 6].map(i => ({ ...soxta(i), c: 'sox' + se() + i })).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => ({ ...soxta(i, { r: 't', lv: 0 }), c: 'sot' + se() + i }))) });
+      ok(y2.j.n === 16 && baza("SELECT count(*) n FROM javoblar WHERE manba='srv'")[0].n === srv0 && baza("SELECT count(*) n FROM javoblar WHERE seans=? AND (manba IS NOT NULL OR qolip IS NOT NULL OR majburiy IS NOT NULL OR konikma IS NOT NULL)", sx)[0].n === 0, 'SALBIY: sahifa yuborgan «manba», «qolip», «majburiy», «ko‘nikma» maydonlari yozilmaydi: manba belgisini faqat server qo‘yadi');
+      const tn = (await otaA('mq.natija', { student_id: kA, seans: sx, dars: '2A4' })).j;
+      ok(tn.jami === 0 && tn.togri === 0 && tn.majburiy.jami === 0, 'SALBIY: sahifa yozgan 10 ta «to‘g‘ri test javobi» test bahosiga kirmaydi (mq.natija: 0 tadan 0)');
+      await wait(1100); await otaA('jv.yoz', { student_id: kA, rows: [vq('y', 11, { vn: 6, vk: 6 })] });
+      nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4'); g = (await otaA('yol.get', { student_id: kA })).j;
+      ok(nq.mashq.tasdiq === 0 && !g.prog.st['2A4'].mashq, 'SALBIY: sahifa yozgan mashq javoblari (5-pog‘ona «to‘g‘ri») mashq dalili emas: belgi qo‘yilmaydi');
+      ok(JSON.stringify((await otaA('pasport.get', { student_id: kA })).j.konikmalar) === P0 && JSON.stringify((await otaA('reja.get', { student_id: kA })).j) === R0 && JSON.stringify((await otaA('natija.get', { student_id: kA })).j.testlar || null) === T0, 'SALBIY: soxta javoblardan keyin bilim pasporti, individual reja va test natijalari aynan avvalgidek'); }
 
     await mashq(otaA, kA, '2A4');
     nq = (await otaA('natija.get', { student_id: kA })).j.qadamlar.find(x => x.dars === '2A4'); g = (await otaA('yol.get', { student_id: kA })).j;

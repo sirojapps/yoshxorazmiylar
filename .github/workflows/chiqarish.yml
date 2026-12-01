@@ -62,6 +62,12 @@ jobs:
         run: node tekshiruv/chiqarish.js
       - name: Katta fayllar — dars bo'laklari yig'indisi mos, hajm chegarada, 61 dars joyida, alohida fayllar bilan bir xil (tekshiruv/arxivlar.js)
         run: node tekshiruv/arxivlar.js
+      - name: Tarixiy ma'lumot — asosiy saytdagi kod yaratgan baza yangi kod bilan ochiladi; ball, medal, test natijalari saqlanadi (tekshiruv/tarix.js)
+        run: |
+          # asosiy saytdagi kod faqat O'QIB olinadi (hech narsa yozilmaydi)
+          git fetch --depth 1 origin chiqarish
+          git show FETCH_HEAD:server.js > "$RUNNER_TEMP/asosiy-server.js"
+          node --no-warnings tekshiruv/tarix.js "$RUNNER_TEMP/asosiy-server.js" server.js .
       - name: Arxivlar fayllardan yig'iladi va serverga to'g'ri o'rnatiladi — hech narsa yo'qolmaydi (tekshiruv/arxiv-ornatish.js)
         run: node tekshiruv/arxiv-ornatish.js
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)

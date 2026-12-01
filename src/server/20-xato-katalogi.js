@@ -47,7 +47,7 @@ A['xk.sozla'] = (u, b) => { need(u.role === 'ceo'); const n = Math.floor(+b.cheg
 const kxXato = sid => {
   const B = new Map(); for (const r of all("SELECT dars,qolip,variant,asosiy,yordamchi FROM xato_bog WHERE holat='tasdiqlangan' AND asosiy<>?", XK_NOMALUM)) B.set(r.dars + ' ' + r.qolip + ' ' + r.variant, r);
   const son = { tasdiqlangan: 0, boshqa: 0 }, G = new Map(), min = xkMin();
-  if (B.size) for (const r of all("SELECT dars,qolip,xato,at FROM javoblar WHERE student_id=? AND urinish=1 AND togri=0 AND qolip IS NOT NULL AND xato IS NOT NULL AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
+  if (B.size) for (const r of all("SELECT dars,qolip,xato,at FROM javoblar WHERE student_id=? AND urinish=1 AND togri=0 AND qolip IS NOT NULL AND xato IS NOT NULL AND manba='srv' AND rejim IN ('m','t') ORDER BY id DESC LIMIT ?", sid, KP_QATOR)) {
     const a = KX.d[r.dars] ? KX_NOM[r.dars][kxSha(r.qolip)] : null, b = a && a.length === 1 ? B.get(r.dars + ' ' + (a[0] + 1) + ' ' + r.xato) : null;
     if (!b) { son.boshqa++; continue; } son.tasdiqlangan++;
     const g = G.get(b.asosiy) || (G.set(b.asosiy, { q: new Set(), n: 0, yor: new Set(), oxirgi: r.at }), G.get(b.asosiy));

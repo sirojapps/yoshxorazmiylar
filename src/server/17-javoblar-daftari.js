@@ -20,6 +20,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS javoblar(id INTEGER PRIMARY KEY, student_id 
   seans TEXT DEFAULT '', cid TEXT NOT NULL, qurilma_at TEXT, at TEXT NOT NULL, ochgan TEXT, UNIQUE(student_id,cid));
 CREATE INDEX IF NOT EXISTS ix_javoblar_bola ON javoblar(student_id,dars);
 CREATE INDEX IF NOT EXISTS ix_javoblar_at ON javoblar(student_id,at);`);
+// JAVOB MANBASI (01.12.2026, mustaqil audit): server o'zi tekshirgan javobni (mq.javob) faqat server `manba='srv'` deb belgilaydi. Sahifa yuboradigan
+// yozuvda (jv.yoz) bu ustunga yo'l yo'q, `mq-` bilan boshlanadigan kod ham qabul qilinmaydi. Baho, test natijasi, mashq dalili, bilim pasporti va
+// individual reja faqat manba='srv' qatorlarni «server tekshirgan» deb hisoblaydi. Eski qatorlar: 28-migratsiyalar (faqat server yoza olgan `qolip` bo'yicha).
+try { db.exec('ALTER TABLE javoblar ADD COLUMN manba TEXT'); } catch { }
 const JV_KUN = 3000; // bir bolaga bir kunda ko'pi bilan (to'ldirib tashlashdan himoya)
 const JV_REJ = new Set(['d', 's', 'm', 't']);
 // DARS VA MASHQ TUGASHI SERVERDA (01.12.2026; MASTER_PLAN 5.2, uchinchi bo'lak). Ilgari "dars ko'rildi" va "mashq tugadi" ni faqat bola sahifasi aytardi
@@ -31,16 +35,24 @@ db.exec(`CREATE TABLE IF NOT EXISTS dars_voqea(id INTEGER PRIMARY KEY, student_i
   davom_ms INTEGER, n INTEGER DEFAULT 0, ok INTEGER DEFAULT 0, cid TEXT NOT NULL, qurilma_at TEXT, at TEXT NOT NULL, UNIQUE(student_id,cid));
 CREATE INDEX IF NOT EXISTS ix_dars_voqea_bola ON dars_voqea(student_id,dars);`);
 const DV_TUR = new Set(['o', 'k', 'y']), DV_DARS_MS = 60000, DV_MASHQ_N = 5, DV_MASHQ_OYNA = 2 * 3600e3;
+// DARS VAQTI — SERVER SOATI BILAN (01.12.2026, mustaqil audit). Ilgari dars davomiyligi sahifa yuborgan davom_ms dan olinardi (sahifa istagan sonni yozishi mumkin edi).
+// Endi: seansni server ochadi — «dars ochildi» ('o') voqeasi serverga yetib kelgan payt (server soati, `at`) seans boshi. «Dars tugadi» ('k') faqat SHU seansning
+// boshidan server soati bo'yicha kamida DV_DARS_MS o'tgan bo'lsa tasdiqlanadi (tarmoq kechikishi uchun DV_TARMOQ chegirma). davom_ms va qurilma soati hisobga olinmaydi.
+// Internet uzilsa: dars ochilganda 'o' yetib kelgan bo'lsa, 'k' keyin (ulanib) kelsa ham tasdiqlanadi — orada o'tgan vaqt server soatida ko'rinadi.
+// Dars butunlay internetsiz o'tgan bo'lsa (ikkala voqea birga kelgan) server vaqtni tasdiqlay olmaydi: voqea saqlanadi, «tasdiqlanmagan» turadi, dars internet bilan ko'rilganda tasdiqlanadi.
+const DV_TARMOQ = 5000;
 const dvIns = db.prepare('INSERT OR IGNORE INTO dars_voqea(student_id,dars,tur,seans,davom_ms,n,ok,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
 const dvDalil = sid => { // dars -> { dars: {son, tasdiq, at}, mashq: {son, tasdiq, at, eng_yaxshi} } — faqat hisob
   const D = new Map(), g = d => D.get(d) || (D.set(d, { dars: d, ochilgan: 0, korilgan: { son: 0, tasdiq: 0, at: null }, mashq: { son: 0, tasdiq: 0, at: null } }), D.get(d));
-  const M = all("SELECT dars,daraja,togri,at,cid LIKE 'mq-%' AS srv FROM javoblar WHERE student_id=? AND rejim='m' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
-  // 5-pog'onadagi to'g'ri javobni SERVER tekshirgan bo'lishi shart (mq.javob yozgan qator, srv)
-  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.srv && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  const M = all("SELECT dars,daraja,togri,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
+  // faqat SERVER tekshirgan javoblar sanaladi (manba='srv'): sahifa yuborgan mashq javobi dalil emas
+  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  const bosh = new Map(), sanalgan = new Set(); // dars|seans -> seans boshi (server soati); bitta seans bir marta tasdiqlanadi
   for (const r of all('SELECT dars,tur,seans,davom_ms,at FROM dars_voqea WHERE student_id=? ORDER BY id', sid)) {
     const x = g(r.dars);
-    if (r.tur === 'o') x.ochilgan++;
-    else if (r.tur === 'k') { x.korilgan.son++; x.korilgan.at = r.at; if ((+r.davom_ms || 0) >= DV_DARS_MS) x.korilgan.tasdiq++; }
+    const sk = r.dars + '|' + r.seans;
+    if (r.tur === 'o') { x.ochilgan++; if (r.seans && !bosh.has(sk)) bosh.set(sk, Date.parse(r.at)); }
+    else if (r.tur === 'k') { x.korilgan.son++; x.korilgan.at = r.at; if (r.seans && bosh.has(sk) && !sanalgan.has(sk) && Date.parse(r.at) - bosh.get(sk) >= DV_DARS_MS - DV_TARMOQ) { sanalgan.add(sk); x.korilgan.tasdiq++; } }
     else { x.mashq.son++; x.mashq.at = r.at; if (mashqDalil(r.dars, r.at)) x.mashq.tasdiq++; }
   }
   return D;
@@ -54,7 +66,7 @@ A['jv.yoz'] = (u, b) => {
   const son = (v, a, z) => Math.max(a, Math.min(z, Math.floor(+v || 0)));
   tx(() => { for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue;
+    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
     if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);

@@ -24,6 +24,9 @@ const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')
   ok((await ota('jv.yoz', { student_id: kA, rows })).j.n === 30, 'eski kodda 30 ta javob daftarga yozildi');
   let seans = crypto.randomBytes(6).toString('hex'), bor = [], tn = 0; for (let n = 0; n < 10; n++) { const r = await ota('mq.savol', { dars: '2A1', rejim: 't', seans, n, bor, student_id: kA }); if (r.s !== 200) { console.log('   mq.savol: ' + r.s + ' ' + JSON.stringify(r.j)); break; } bor.push(r.j.k); await ota('mq.javob', { tok: r.j.tok, i: 0 }); tn++; }
   ok(tn === 10, 'eski kodda dars testi yechildi (10 savol)');
+  // (audit) eski kod sahifadan `mq-` kodli qatorni qabul qilardi: shunday soxta «test javobi» ham bazaga tushib qolgan bo'lishi mumkin
+  const soxtaSeans = 'soxta' + crypto.randomBytes(4).toString('hex'), soxta = []; for (let i = 0; i < 10; i++) soxta.push({ c: 'mq-soxta' + i + '-1', d: '2A2', r: 't', q: 'soxta', a: '1', ok: 1, u: 1, lv: 0, se: soxtaSeans, t: Date.now(), s: kA });
+  const soxtaN = (await ota('jv.yoz', { student_id: kA, rows: soxta })).j.n;
   await toxta(P); const A = surat();
   console.log('2. O‘sha baza ustida yangi kod'); P = await ishga(YANGI); const Bz = surat();
   const farq = []; for (const t of JAD) { if (!A[t]) continue; if (!Bz[t]) { farq.push(t + ': jadval yo‘q'); continue; } if (Bz[t].n < A[t].n) farq.push(t + ': qator kamaydi'); const yo = A[t].cols.filter(c => !Bz[t].cols.includes(c)); if (yo.length) farq.push(t + ': ustun yo‘qoldi ' + yo);
@@ -40,5 +43,9 @@ const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')
   ok(p.konikmalar.length > 0 && d1 && d1.testlar === 1 && nt.kunlar.jami >= 1, 'eski javoblar (belgisiz) bilim pasporti va natijada o‘qiladi: ' + p.konikmalar.length + ' ko‘nikma, ' + (d1 ? d1.testlar : 0) + ' ta test');
   const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const eski = d.prepare("SELECT count(*) n FROM javoblar WHERE konikma IS NOT NULL OR majburiy IS NOT NULL").get().n; d.close();
   ok(eski === 0, 'eski javoblarga taxminiy ko‘nikma yoki «majburiy» belgisi yozib qo‘yilmagan');
+  { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true });
+    const srv = d.prepare("SELECT count(*) n FROM javoblar WHERE manba='srv'").get().n, srvQ = d.prepare("SELECT count(*) n FROM javoblar WHERE manba='srv' AND (qolip IS NULL OR cid NOT LIKE 'mq-%')").get().n, sx = d.prepare("SELECT count(*) n, sum(manba IS NOT NULL) m FROM javoblar WHERE seans=?").get(soxtaSeans), mig = d.prepare("SELECT count(*) n FROM migrations WHERE id='2026-12-01-01-javob-manbasi'").get().n; d.close();
+    ok(srv === 10 && srvQ === 0 && mig === 1, 'eski kodda server tekshirgan 10 ta test javobi yangi kodda «server tekshirgan» belgisini oldi (migratsiya bir marta bajarildi)');
+    ok(sx.n === soxtaN && !sx.m && (!d1 || d1.testlar === 1) && (await ota('mq.natija', { student_id: kA, seans: soxtaSeans, dars: '2A2' })).j.jami === 0, 'SALBIY: eski kod davrida sahifa yozgan `mq-` kodli ' + soxtaN + ' ta soxta javob o‘chirilmadi, lekin «server tekshirgan» deb belgilanmadi va test natijasiga kirmaydi'); }
   const rj = (await ota('reja.get', { student_id: kA })).j.qadamlar; ok(rj.length > 0, 'individual reja eski ma’lumot ustida ishlaydi (' + rj.map(x => x.tur).join(', ') + ')');
 } catch (e) { xato++; console.log('  XATO (to‘xtadi): ' + (e.stack || e)); } finally { try { if (P) P.kill(); } catch { } fs.rmSync(DIR, { recursive: true, force: true }); console.log(xato ? 'NATIJA: ' + xato + ' ta xato' : 'NATIJA: hammasi to‘g‘ri'); setTimeout(() => process.exit(xato ? 1 : 0), 300); } })();

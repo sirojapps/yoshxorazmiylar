@@ -130,8 +130,8 @@ const se = () => crypto.randomBytes(6).toString('hex');
     console.log('5. Tarixiy javoblar');
     const oldin = baza('SELECT count(*) n FROM javoblar')[0].n, nom = i => fs.readFileSync(path.join(PUB, 'k', 'tk', '2A1-qoliplar.html'), 'utf8').match(/\{tn:"[^"]*"/g)[i].slice(5, -1);
     const hI = [...KX.d['2A1'][3]].findIndex(c => c === 'H'), kod = KX.s[KX.d['2A1'][2][hI]][0], at0 = new Date(Date.now() - 3 * 86400e3).toISOString(), at1 = new Date(Date.now() - 2 * 86400e3).toISOString();
-    for (let i = 0; i < 6; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-' + i, i % 2 ? at0 : at1, nom(hI));
-    baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-x', at0, 'Bunday qolip yo‘q');
+    for (let i = 0; i < 6; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'srv')", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-' + i, i % 2 ? at0 : at1, nom(hI)); // manba: eski qatorlarga migratsiya qo'yadigan belgi (tarix.js haqiqiy migratsiyani sinaydi)
+    baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,'srv')", kD, '2A1', 'm', 'eski savol', '1', 1, 1, 3, 'eskiseans', 'mq-eski-x', at0, 'Bunday qolip yo‘q');
     p = (await otaD('pasport.get', { student_id: kD })).j;
     const es = p.konikmalar.find(k => k.konikma === kod);
     ok(es && es.holat === 'egallagan' && es.javob === 6, 'belgisiz eski javobning ko‘nikmasi qolip nomidan topildi (' + kod + ')');
@@ -143,7 +143,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
 
     console.log('6. Shartli qolip: ko‘nikma egallangach chiqadi');
     const sI = [...KX.d['2B2'][3]].map((c, i) => c === 'S' ? i : -1).filter(i => i >= 0), sK = [...new Set(sI.map(i => KX.d['2B2'][2][i]))];
-    for (const k of sK) for (let i = 0; i < 8; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,konikma,majburiy) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)", kB, '2B5', 'm', 'savol', '1', 1, 1, 3, 'shart', 'mq-shart-' + k + '-' + i, i % 2 ? at0 : at1, 'x', KX.s[k][0], 1);
+    for (const k of sK) for (let i = 0; i < 8; i++) baza("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,qolip,konikma,majburiy,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,'srv')", kB, '2B5', 'm', 'savol', '1', 1, 1, 3, 'shart', 'mq-shart-' + k + '-' + i, i % 2 ? at0 : at1, 'x', KX.s[k][0], 1);
     let sB = 0, sM = 0; for (let i = 0; i < 30 && !sB; i++) { const y = await test(otaB, kB, '2B2', null); for (const t of y.qs) if (KX.d['2B2'][3][t.k] === 'S') { sB++; if (t.m === 1) sM++; } }
     ok(sB > 0 && sB === sM, 'ko‘nikmani egallagan bolaning 2B2 testida shartli qolip chiqdi va majburiy baholashga kirdi');
     let sA2 = 0; for (let i = 0; i < 6; i++) { const y = await test(otaA, kA, '2B2', null); sA2 += y.qs.filter(t => KX.d['2B2'][3][t.k] === 'S').length; }

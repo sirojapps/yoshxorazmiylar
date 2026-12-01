@@ -1,5 +1,15 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 (kech, 2) — Mustaqil audit kamchiliklari (faqat sinov sayti)
+
+Siroj 01.12 18:26. Faqat uch kamchilik tuzatildi; pedagogik qoidalar, asosiy sayt, haqiqiy baza va ombor tarixi o'zgarmagan.
+
+- **Dars vaqti server soati bilan:** `dvDalil` endi sahifa yuborgan `davom_ms` ga ishonmaydi. Seans «dars ochildi» voqeasi serverga kelgan paytda ochiladi; «dars tugadi» shu seans boshidan server soatida kamida 1 daqiqa o'tgan bo'lsa tasdiqlanadi. Internet uzilishi hisobga olingan (`SECURITY.md` 7-bo'lim).
+- **Javob manbasi:** yangi ustun `javoblar.manba`; `'srv'` ni faqat `mq.javob` yozadi. `jv.yoz` `mq-` kodli qatorni qabul qilmaydi. Test bahosi, mashq dalili, pasport, xato diagnostikasi va individual reja faqat `manba='srv'` qatorlarni hisoblaydi. Mashq dalilida endi faqat server tekshirgan javoblar sanaladi. Eski javoblar migratsiya bilan belgilandi.
+- **Arxivlar ro'yxati commitga bog'landi:** `kontent.kalit` ning ikkinchi qatori — `arxivlar.txt` ning sha256 i. `install.sh`, yangilovchi va «Arxivlarni yig'ish» ishi ro'yxatni shu qiymat bilan tekshiradi.
+- **Salbiy sinovlar:** `yol.js` (soxta davomiylik, internetsiz dars, 30 soniya, `mq-` kodli soxta javob, soxta maydonlar, soxta test, pasport va reja o'zgarmasligi), `tarix.js` (eski kod davridagi soxta `mq-` qatorlar belgilanmaydi), `arxiv-ornatish.js` va `yangilanish.js` (almashtirilgan ro'yxat rad etiladi).
+- **`tarix.js` GitHub tekshiruvida:** har yuklashda asosiy saytdagi (`chiqarish`) kod yaratgan baza ustida yangi kod sinaladi.
+
 ## 01.12.2026 (kech) — Sirojning 8 qarori (faqat sinov sayti)
 
 Siroj 01.12 16:40. Asosiy saytga, haqiqiy bazaga va ombor tarixiga tegilmagan. 61 dars, 2 440 qolip, 214 ko'nikma, rasmlar, ovozlar va tarixiy natijalar o'zgarmagan (sinovlar bilan tasdiqlangan). Pedagogik mazmun va dizayn o'zgarmagan.
