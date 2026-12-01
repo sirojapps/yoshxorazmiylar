@@ -3,19 +3,74 @@
 Holatlar: **Bajarilmagan** · **Jarayonda** · **Bajarilgan** · **Testdan o'tgan** · **Kutilmoqda** (tashqi ma'lumot yoki tasdiq).
 Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl yangilanadi.
 
-## Hozirgi holat (30.11.2026)
+## Hozirgi holat (01.12.2026, kod bilan solishtirilgan)
 
-- **Yagona reja: `MASTER_PLAN.md`** (30.11 qayta tuzildi, Siroj tasdiqladi). Yangi vazifa faqat o'sha yerga qo'shiladi.
-- **30.11 (kech): chiqarish ajratildi** — `main` → faqat sinov sayti; asosiy saytga faqat "Run workflow" tugmasi bilan.
-- **01.12: dars/mashq tugashi serverda** (`dars_voqea`), **mukofot va bilim alohida** (`holat.get`), **individual reja** (`reja.get`). Testdan o'tgan, sinov saytida. Xato katalogi tuzilishi tasdiqlangan (01.12 06:54), texnik mexanizmi — jarayonda.
-- **30.11 (kech): o'quv yo'li bali serverda** (`yolHisob`, `tekshiruv/yol.js`): ball, yulduz, tugagan mavzu soni serverda; tarix kamaymaydi. Testdan o'tgan, sinov saytida. Qolgani: dars/mashq dalili, `kj_prog` medallari.
-- **30.11 (kech): ko'nikmalar xaritasi v6 serverda**, dars testi qoidalari, bilim pasporti (`pasport.get`) va individual tavsiya yozildi, `tekshiruv/pasport.js` dan o'tdi. Sinov saytida. Asosiy saytga chiqmagan. Kabinetlarda ko'rinishi hali yo'q.
+- **Asosiy sayt:** `chiqarish` = `07b84d8` (30.11). Undan keyingi hamma ish faqat `main` da, ya'ni **sinov saytida**. Asosiy saytga Siroj «Run workflow» bosganda chiqadi; keyin serverda `install.sh` bir marta qo'lda yuritiladi (`DEPLOYMENT.md`).
+- **Yagona reja:** `MASTER_PLAN.md`. Yangi vazifa faqat o'sha yerga qo'shiladi.
+- **01.12: texnik arxitektura yakunlandi (sinov saytida).** Server kodi bo'laklarda (`src/server/`), asosiy va sinov sayti bitta manbadan yig'iladi; CEO ma'lumoti sahifalab; tiklashda parol qayta so'raladi; o'quv yo'lida mahalliy hisob ko'rinmaydi; tarjima mexanizmi; baza va katta fayllar tekshiruvi; asosiy saytga avtomatik chiqish yo'qligi sinovi; 5 texnik hujjat. Tafsilot pastda («Texnik arxitektura») va `CHANGELOG.md` da.
+- **Pedagogik mexanizmlar o'zgarmagan:** 61 dars, 2 440 qolip, 214 ko'nikma, besh pog'onali mashq, mukofot va bilim darajasi alohida, bilim pasporti, individual reja.
+- **Tasdiq kutayotganlar** (texnik ishni to'xtatmaydi): xato tasnifi (6 927 taxminiy, 393 noma'lum; tasdiqlangani 0), katalogga 5 yangi tur loyihasi, konspekt mazmuni. Ro'yxat: `MASTER_PLAN.md` 5.1.
+
+## Texnik arxitektura (01.12.2026) — Siroj 15:22 topshirig'i
+
+| Vazifa | Holat | Dalil |
+|---|---|---|
+| Server kodini vazifasiga qarab bo'laklarga ajratish | Testdan o'tgan | `src/server/` (29 bo'lak), `asbob/yig.js --tekshir`; birinchi ajratishda yig'ilgan fayl eski `server.js` bilan baytma-bayt bir xil edi. Bo'laklar hali bitta doirada ulanadi (`ARCHITECTURE.md` 3-bo'lim) |
+| Asosiy va sinov sayti uchun yagona kod manbasi | Testdan o'tgan | `test-server.js`, `test-index.html` yig'iladi; muhit, baza va chiqarish huquqi alohida |
+| Dizayn, pedagogik kontent va hisobni ajratish | Bajarilgan | `ARCHITECTURE.md` 2-bo'lim; hisob API orqali tayyor chiqadi |
+| Mavjud API va funksiyalar buzilmagani | Testdan o'tgan | `tekshiruv/funksiyalar.js`: hech narsa yo'qolmagan; `huquq.js` |
+| Tarjima mexanizmi (kontent tarjima qilinmagan) | Testdan o'tgan | `src/server/22-tarjima.js`, `tekshiruv/tarjima.js` |
+| Baza: bog'lanishlar, indekslar, migratsiyalar, tiklash | Testdan o'tgan | `baza.tekshir`, `tekshiruv/baza.js`, `tiklash.js`, `MIGRATION.md`. Haqiqiy bazadagi egasiz yozuvlar soni ko'rilmagan (kirish yo'q) |
+| Katta fayllar tartibi | Bajarilgan | `tekshiruv/arxivlar.js`, `ARCHITECTURE.md` 8-bo'lim. Hech narsa ko'chirilmagan va o'chirilmagan |
+| CEO ma'lumotini yuklash va sahifalash | Testdan o'tgan | `bolak.cert`, `pins {sah:1}`; `tekshiruv/bolak.js`, `sahifa.js`. Qolgani: `ceo.mk`, eski bosh sahifadagi PIN ekrani |
+| O'quv yo'lidagi mahalliy hisobning vaqtincha ko'rinishi | Testdan o'tgan | `k/yol/index.html`; `tekshiruv/sahifa.js` (server javobigacha ekranda eski holat) |
+| Tiklashda qo'shimcha autentifikatsiya | Testdan o'tgan | `backup.restore` (`sir`), `tekshiruv/tiklash.js`, `sahifa.js` |
+| Asosiy saytga avtomatik chiqish yo'qligi | Testdan o'tgan | `tekshiruv/chiqarish.js`. Topilma: `chiqarish` shoxi GitHub'da himoyalanmagan (Siroj sozlaydi) |
+| 5 yangi xato turi: kod va ta'rif loyihasi | Bajarilgan (loyiha) | loyiha fayllari `xato-turlari/yangi-5-tur-loyiha.md`. Serverga kiritilmagan |
+| Taxminiy va noma'lum tasnif avtomatik tasdiqlanmagani | Tekshirilgan | serverda tasdiqlangan bog'lanish 0; hech narsa yuklanmagan |
+| Hujjatlar | Bajarilgan | `ARCHITECTURE.md`, `SECURITY.md`, `MIGRATION.md`, `BACKUP_RESTORE.md`, `DEPLOYMENT.md` |
+
+### Yakuniy tekshiruv natijalari (01.12.2026)
+
+| Sinov | Nimani tekshiradi | Tekshiruvlar | Natija |
+|---|---|---|---|
+| `arxivlar.js` | Katta fayllar: yig‘indi, hajm, 61 dars | 8 | o‘tdi |
+| `baza.js` | Baza: bog‘lanish, indeks, migratsiya, o‘chirish va qaytarish | 26 | o‘tdi |
+| `bolak.js` | CEO ma’lumoti bo‘laklab, eski bilan aynan bir xil | 24 | o‘tdi |
+| `ceo-kod.js` | CEO kirishida Telegram kodi | 18 | o‘tdi |
+| `chiqarish.js` | Asosiy saytga avtomatik chiqish yo‘q | 22 | o‘tdi |
+| `funksiyalar.js` | Funksiyalar ro‘yxati: hech narsa yo‘qolmagan | — | o‘tdi |
+| `google.js` | Google qidiruvi qoidasi | 49 | o‘tdi |
+| `huquq.js` | Rollar va kirish huquqi: 183 amal, 9 050 chaqiriq, server xatosi 0 | — | o‘tdi |
+| `javoblar.js` | Javoblar daftari, dars voqealari | 37 | o‘tdi |
+| `konspekt.js` | Konspekt maydonlari | 18 | o‘tdi |
+| `kuzatuv.js` | Kuzatuv xabarlari | 14 | o‘tdi |
+| `mq.js` | Mashq va test bazadan, baho serverda (besh pog‘ona) | 63 | o‘tdi |
+| `niqob.js` | Sinov bazasi niqobi | 6 | o‘tdi |
+| `origin.js` | Begona saytdan so‘rov to‘siladi | 9 | o‘tdi |
+| `pasport.js` | Ko‘nikmalar xaritasi, dars testi qoidalari, pasport, tavsiya, xato diagnostikasi | 63 | o‘tdi |
+| `pin-blok.js` | PIN urinishlari bloki | 5 | o‘tdi |
+| `sahifa.js` | Sahifalar brauzerda: o‘quv yo‘li, PIN, tiklash oynasi | 19 | o‘tdi |
+| `sessiya.js` | Kirish belgisi, so‘rov chegarasi | 9 | o‘tdi |
+| `tarjima.js` | Tarjima mexanizmi | 37 | o‘tdi |
+| `tiklash.js` | Tiklashda qo‘shimcha parol, ma’lumot qaytishi | 16 | o‘tdi |
+| `xss.js` | Zararli matn (4 rol) | 19 | o‘tdi |
+| `yangilanish.js` | Serverdagi yangilovchi | 11 | o‘tdi |
+| `yol.js` | O‘quv yo‘li bali, mukofot va bilim alohida, individual reja | 33 | o‘tdi |
+| `yuk.js` | Yuklama: 30 000 o‘quvchi, 12 holat, hammasi chegarada (aralash yuk 628 so‘rov/s, p95 114 ms; sinov mashinasida) | — | o‘tdi |
+| `zaxira.js` | Tashqi zaxira va undan tiklash | 30 | o‘tdi |
+| `darslar.js` | 61 dars brauzerda: hammasi ochildi, skript xatosi yo‘q, daftar va bazaga ulangan | 61 | o‘tdi |
+| `tarix.js` | Tarixiy ma’lumot: asosiy saytdagi kod (`07b84d8`) yaratgan baza yangi kod bilan ochiladi; natija, ball, medal, javob saqlanadi, eski PIN bilan kiriladi | 15 | o‘tdi |
+
+Jami 27 sinov to‘plami, xato yo‘q. Hammasi sinov mashinasida (bu yerda) o‘tkazildi; `tarix.js` dan boshqasi GitHub tekshiruvida ham yuritiladi. Haqiqiy serverda va haqiqiy bazada hech narsa yuritilmagan.
+
+## Avvalgi holat yozuvlari (29–30.11)
 
 - 1-bosqich tugadi. Siroj 29.11 21:30 (Toshkent) tartibni tasdiqladi: **1) tashqi zaxira → 2) har javobni serverda saqlash (5-bosqich) → 3) dars dvigateli (6-bosqich)**; qolgani keyin.
 - **2.1 tashqi zaxira** tugadi, haqiqiy saytda tasdiqlangan.
-- **5.1 javoblar daftari** (Siroj 29.11 22:10 "ha"): yozildi, sinovdan o'tdi, saytga chiqarildi. Hozir faqat ma'lumot yig'iladi.
-- Keyingi (har biri alohida "qil"): 5.2 ball/medalni shu daftardan serverda hisoblash; ota-ona kabinetida "qaysi mavzuda qiynalyapti" ko'rinishi (7-bosqichning boshi); 2.2 yangilanish.
-- **30.11: 6-bosqich boshlandi** (Siroj 29.11 "MUHIM TUZATISH": darslar qayta yozilmaydi, misollar bazasiga ulanadi). 61 darsning hammasi ulandi: mashq (3–5-pog'ona) va test savoli bazadan, javob tekshiruvi va test bahosi serverda, xato varianti daftarga yoziladi. Dars fayllari o'zgarmadi.
+- **5.1 javoblar daftari** (Siroj 29.11 22:10 "ha"): yozildi, sinovdan o'tdi, asosiy saytda.
+- **30.11: 6-bosqich** (Siroj 29.11 "MUHIM TUZATISH": darslar qayta yozilmaydi, misollar bazasiga ulanadi). 61 darsning hammasi ulandi: mashq (3–5-pog'ona) va test savoli bazadan, javob tekshiruvi va test bahosi serverda, xato varianti daftarga yoziladi. Dars fayllari o'zgarmadi. Asosiy saytda.
+- **30.11 (kech) – 01.12:** chiqarish ajratildi; xarita v6, dars testi qoidalari, bilim pasporti, tavsiya; o'quv yo'li bali, dars va mashq tugashi serverda; mukofot va bilim alohida; individual reja; xato katalogi mexanizmi; konspekt maydonlari; sinf bo'yicha pasport. Hammasi sinov saytida.
 
 ## 1-bosqich — Audit
 
@@ -39,7 +94,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 2.1 | Tashqi shifrlangan zaxira (Telegramga, har kecha) | Testdan o'tgan (mahalliy: `tekshiruv/zaxira.js` 29 tekshiruv, `huquq.js` 7 350). Haqiqiy saytda tasdiqlandi: 29.11 22:02 Siroj Telegramiga 12 MB nusxa keldi (56 maktab, 12 147 o'quvchi) |
 | 2.2 | Yangilanish: commit solishtirish, qayta urinish, xabar | Testdan o'tgan (`tekshiruv/yangilanish.js`); serverda Siroj install.sh ni bir marta qo'lda ishga tushiradi |
 | 2.3 | PIN urinish hisobi bazada | Testdan o'tgan (`tekshiruv/pin-blok.js`) |
-| 2.4 | CEO 2FA | Testdan o'tgan (`tekshiruv/ceo-kod.js`); zaxira tiklashda parolni qayta so'rash — hali yo'q |
+| 2.4 | CEO 2FA | Testdan o'tgan (`tekshiruv/ceo-kod.js`). Zaxiradan tiklashda parolni qayta so'rash — 01.12 da qo'shildi (`tekshiruv/tiklash.js`), sinov saytida |
 | 2.5 | Origin tekshiruvi, so'rov chegarasi | Testdan o'tgan (`tekshiruv/origin.js`). Umumiy so'rov chegarasi qo'shilmadi (kirishda bor; yuklama sinovida server bemalol) |
 | 2.6 | Sinov bazasi niqobini to'ldirish | Testdan o'tgan (`tekshiruv/niqob.js`); serverda install.sh bir marta (NIQOB_V=4, sinov PIN'lari yangilanadi) |
 | 2.7 | CI: funksiyalar, yuklama, XSS sinovi | Testdan o'tgan: CI'da `yuk.js` (CHEGARA), `xss.js` (4 rol, 12 bo'lim), `origin.js`, `niqob.js` |
@@ -51,7 +106,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 |---|---|---|
 | 5.1 | Har javob serverda (`javoblar`, `jv.yoz`, `jv.xulosa`, `/darslar/jv.js`) | Testdan o'tgan (`tekshiruv/javoblar.js` 29 tekshiruv; 61 dars brauzerda) |
 | 5.3 | Internet uzilganda navbat | Testdan o'tgan (5.1 ichida) |
-| 5.2 | Ball, medal, dars tugallangani serverda | Bajarilmagan |
+| 5.2 | Ball, yulduz, dars va mashq tugashi serverda; mukofot va bilim alohida | Testdan o'tgan (`tekshiruv/yol.js`, `javoblar.js`), sinov saytida. «Kelajak matematikasi» medallarini hisoblaydigan kod yo'q (sahifa «Tez orada»); yig'ilgan medallar saqlanadi |
 | — | To'g'ri/xatoni server o'zi tekshirishi | Testdan o'tgan — bazadan berilgan savollar uchun (`mq.javob`, `mq.natija`; `tekshiruv/mq.js`). Darsning o'z savollari (1–2-pog'ona) hali sahifada tekshiriladi |
 
 ## 6-bosqich — Dars dvigateli: mavjud darslar + misollar bazasi
@@ -65,19 +120,28 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 | 6.3 | Xato turlari daftarda (bilim diagnostikasi uchun) | Bajarilgan: `javoblar.qolip`, `javoblar.xato` (7 320 xato varianti, hammasi izohli). Ko'rinishi (ota-ona, ustoz) — keyingi ish. 01.12: 7 320 xato javob xato turiga taxminan bog'landi (6 927 taxminiy, 393 noma'lum; tasdiqlangani 0, serverga yuklanmagan) — jamoa tekshiruvi kutilmoqda |
 | 6.4 | "Ustoz yechadi" bazadagi qadamlar bilan | Testdan o'tgan |
 | 6.5 | 61 darsda brauzer sinovi, 2 440 rasm telefonda | Bajarilgan (qo'lda; CI da 2A1, 2A7) |
-| 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | 30.11: nomi va mazmuni to'liq mos 8 dars bog'landi (`DARS_MAVZU`, testdan o'tgan). Qolgan 34 tasi — Kutilmoqda: taqqoslash jadvali tayyor, qaror Siroj bilan birga: https://claude.ai/artifact/TmXQ68BcgD9VC4ncwmR3bb |
-| 6.7 | Bazadagi savollarga ovoz | Bajarilmagan (dars o'z savollarida ovoz bor; bazadagi savol matn bilan) |
+| 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | 30.11: nomi va mazmuni to'liq mos 8 dars bog'landi (`DARS_MAVZU`, testdan o'tgan). Qolgan 34 tasi — bekor qilingan: o'rniga ko'nikmalar reyestri (`MASTER_PLAN.md` 6-bo'lim) |
+| 6.7 | Bazadagi savollarga ovoz | To'xtatilgan (Siroj 01.12: ovozga pul sarflanmaydi). Dars o'z savollarida ovoz bor; bazadagi savol matn bilan |
 
 ## 3–4, 7–10-bosqichlar
-Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval qo'shiladi.
+
+| Bosqich | Holat |
+|---|---|
+| 3 (baza) | Qisman: migratsiyalar daftari, bog'lanishlar tekshiruvi, indekslar, tiklash sinovi — testdan o'tgan. Telefon orqali kirish o'zgartirilmaydi (Siroj 01.12). Bog'lanishlarni bazada e'lon qilish — qaror kutadi |
+| 4 (kod tuzilishi) | Testdan o'tgan (sinov saytida): bo'laklar, yagona manba, CEO sahifalash. To'liq mustaqil modullar — keyin (`install.sh` o'zgaradi) |
+| 7 (diagnostika, pasport, individual yo'l) | Hisob va API testdan o'tgan (sinov saytida). Xato diagnostikasi tasdiqlangan bog'lanishni kutadi; to'liq ko'rinish dizayn bilan birga |
+| 8 (imtihon, to'lov) | Bajarilmagan (hozircha o'zgartirilmaydi) |
+| 9 (kabinet dizayni) | Bajarilmagan (hozircha o'zgartirilmaydi) |
+| 10 (kuzatuv, yakuniy tekshiruv) | Kuzatuv testdan o'tgan; yakuniy tekshiruv 01.12 da o'tkazildi (yuqorida). Yuklama sinovi haqiqiy serverda o'tkazilmagan |
 
 ## Siroj qarori kutilayotgan savollar
 
 1. ~~Qaysi bosqichdan boshlaymiz~~ — hal bo'ldi (29.11 21:30: tashqi zaxira → javoblar serverda → dars dvigateli).
 2. ~~Tashqi zaxira qayerga~~ — hal bo'ldi (Telegram, shifrlangan; 2.1).
 3. GitHub ombori yopiq qilinsinmi (Y7) — Siroj 29.11 23:49: obuna bilan birga.
-4. Katta fayllar (rasm, ovoz, dars) gitdan tashqariga chiqarilsinmi (Y6) — ochiq.
-5. 3–4-sinfning qolgan 34 darsi qaysi test mavzusiga to'g'ri keladi — taqqoslash jadvali tayyor (6.6), pedagogik qaror Siroj bilan birga. 8 tasi bog'landi (30.11).
+4. Katta fayllar (rasm, ovoz, dars) gitdan tashqariga chiqarilsinmi (Y6) — ochiq. Hozirgi tartib tekshiruv bilan mustahkamlangan (`tekshiruv/arxivlar.js`).
+5. ~~3–4-sinfning qolgan 34 darsi qaysi test mavzusiga to'g'ri keladi~~ — bekor: o'rniga ko'nikmalar reyestri. 8 tasi bog'langan holicha ishlaydi.
+6. To'liq ro'yxat (16 band): `MASTER_PLAN.md` 5.1. 01.12 da qo'shilganlari: `chiqarish` shoxini himoyalash; 5 yangi xato turi; ehtimoliy mazmun nuqsonlari; sinov nusxalarini ombordan olib tashlash; o'quv yo'lida dalilsiz belgini qabul qilmaslik; bog'lanishlarni bazada e'lon qilish.
 
 ## Ish jurnali
 
@@ -91,3 +155,5 @@ Bajarilmagan. Bandlar `MASTER_PLAN.md` da; bosqich boshlanganda shu yerga jadval
 - **30.11.2026** — Y2 birinchi qadam: CEO state'da suratlar o'qilmaydi (~45% tezroq suratli bazada). To'liq yechim 4.6 ga qoldi (o'lchov: 30 000 o'quvchida 15 MB, ~0,5 s bitta so'rov).
 - **30.11.2026 (2)** — 6-bosqich: darslar misollar bazasiga ulandi (`mq.*` amallari, `/darslar/mq.js`, `/darslar/mq.css`, `javoblar.qolip/xato`), `tekshiruv/mq.js`, CI. Dars fayllari o'zgarmadi. Tafsilot `CHANGELOG.md`.
 - **30.11.2026 (3)** — 6.6: yagona mavzu identifikatori; 8 dars bog'landi (`DARS_MAVZU`, `darsMavzu`, `jv.xulosa`.mavzu, `tk.get`.darsMavzu), `tekshiruv/javoblar.js`. Qolgan 34 dars uchun taqqoslash jadvali. Dars fayllari, qoliplar va baza o'zgarmadi.
+- **30.11 (kech) – 01.12.2026** — chiqarish ajratildi; xarita v6, dars testi qoidalari, pasport, tavsiya, o'quv yo'li bali, dars voqealari, `holat.get`, `reja.get`, xato katalogi mexanizmi, konspekt maydonlari, `pasport.sinf`, indekslar; 7 320 xato javob tasnifi (jadval). Tafsilot `CHANGELOG.md`.
+- **01.12.2026 (texnik arxitektura)** — kod bo'laklarga ajratildi, yagona manba, sertifikat va PIN sahifalash, tiklashda parol, tarjima mexanizmi, `baza.tekshir`, yangi sinovlar (`tiklash`, `tarjima`, `baza`, `chiqarish`, `arxivlar`, `sahifa`, `darslar`, `tarix`), 5 texnik hujjat, reja va holat hujjatlari kod bilan muvofiqlashtirildi.

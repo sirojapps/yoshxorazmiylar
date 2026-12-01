@@ -1,5 +1,22 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Texnik arxitekturani yakunlash (faqat sinov sayti)
+
+Siroj 01.12 15:22 topshirig'i. Asosiy saytga va haqiqiy bazaga tegilmagan. Telefon orqali kirish, to'lov, pedagogik mazmun, baholash qoidalari va kabinet dizayni o'zgarmagan.
+
+- **Kod bo'laklarda:** `server.js` vazifasi bo'yicha 29 bo'lakka ajratildi (`src/server/`). `asbob/yig.js` ulardan `server.js`, `test-server.js` va `test-index.html` ni yig'adi; CI mosligini tekshiradi. Birinchi ajratishda yig'ilgan fayl eskisi bilan baytma-bayt bir xil edi. Tahrir endi faqat `src/server/` da.
+- **Yagona kod manbasi:** sinov sayti nusxalari qo'lda yozilmaydi. Farq faqat muhitda (papka, port, baza, `YX_TEST`).
+- **CEO ma'lumoti:** sertifikatlar ham bo'laklab (`bolak.cert`, `state {bolak:2}`); PIN ro'yxati serverda sahifalanadi (`pins {sah:1}`); «faqat ko'radigan» jamoa a'zosi bo'laklarni ola olmas edi — tuzatildi. `k/ceo.html` v155.
+- **Tiklash:** `backup.restore` parolni (yoki PIN ni) qayta so'raydi; 5 xato — 15 daqiqa blok; rad etilgan urinish tarixda. Tiklashdan oldingi nusxa nomi endi takrorlanmaydi (bir soniyada ikki nusxa to'qnashardi).
+- **O'quv yo'li sahifasi (`k/yol`):** server javobi kelguncha ekranda oxirgi tasdiqlangan holat turadi; mahalliy hisoblangan ball va belgilar ko'rsatilmaydi. Internet bo'lmasa ball o'zgarmaydi, keyin o'zi yuboriladi.
+- **Tarjima mexanizmi** (`src/server/22-tarjima.js`, `/til.js`): tillar ro'yxati, foydalanuvchi tili, tarjima jadvali (qoralama → tasdiqlangan, asl matn o'zgarsa «eskirgan»), tarix; sonlar va `{belgi}`lar asl matndagi bilan bir xil bo'lishi shart. Tarjima YO'Q, hech bir sahifaga ulanmagan.
+- **Baza:** `baza.tekshir` (CEO, faqat o'qiydi): butunlik, 46 bog'lanish bo'yicha egasiz yozuvlar soni, indekslar, migratsiyalar. Bog'lanish ustunlariga 12 indeks. Yangi jadvallar: `tarjima`, `tarjima_tarix`, `user_til` (bo'sh).
+- **Yangi sinovlar (hammasi CI da):** `tiklash.js`, `tarjima.js`, `baza.js`, `chiqarish.js` (asosiy saytga avtomatik chiqish yo'q), `arxivlar.js` (katta fayllar), `sahifa.js` (brauzer), `darslar.js` (61 dars brauzerda). Qo'lda: `tarix.js` (asosiy saytdagi kod bazasi ustida yangi kod).
+- **Hujjatlar:** `ARCHITECTURE.md`, `SECURITY.md`, `MIGRATION.md`, `BACKUP_RESTORE.md`, `DEPLOYMENT.md` yozildi; `MASTER_PLAN.md` va `PROGRESS.md` kod bilan solishtirib tuzatildi (eski va zid holatlar olib tashlandi).
+- **Loyiha (serverga kiritilmagan):** xatolar katalogiga 5 yangi tur — `/mnt/project-files/xato-turlari/yangi-5-tur-loyiha.md`.
+- **`install.sh` o'zgardi** (niqob ro'yxatiga 3 jadval): asosiy saytga chiqarilgach Siroj uni serverda bir marta qo'lda yuritadi.
+- **Topilmalar (qaror kutadi):** `chiqarish` shoxi GitHub'da himoyalanmagan; o'quv yo'lida server dalili bo'lmagan «dars ko'rildi / mashq tugadi» belgisi hali sahifa aytganicha qabul qilinadi; bo'laklar hali bitta doirada ulanadi (to'liq mustaqil modul emas).
+
 ## 01.12.2026 — Xato izohlari tasnifi (faqat jadval, kod o'zgarmadi)
 
 - 61 darsning 2 440 qolipidagi 7 320 xato javob bittalab ko'rib chiqildi: misol mazmuni, yechimi va xato javob qanday hosil bo'lishi asosida (kalit so'z bilan emas).
