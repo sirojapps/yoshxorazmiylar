@@ -201,7 +201,7 @@ const { now, one, run } = require('./01-baza-sxema');
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'bolak.st', 'bolak.res', 'bolak.cert', 'til.get', 'til.tanla', 'tarjima.get', 'tarjima.royxat', 'tarjima.holat', 'tarjima.tarix', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'pasport.sinf', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'bolak.st', 'bolak.res', 'bolak.cert', 'til.get', 'til.tanla', 'tarjima.get', 'tarjima.royxat', 'tarjima.holat', 'tarjima.tarix', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'reja.natija', 'xk.get', 'xk.royxat', 'konspekt.get', 'konspekt.royxat', 'konspekt.tarix', 'pasport.sinf', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN
@@ -4667,6 +4667,17 @@ A['pasport.sinf'] = (u, b) => {
 const kxBola = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); const s = studentInfo(sid); need(s); return s; };
 A['holat.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, ...kxHolat(s.id, s.grade) }; };
 A['reja.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, qadamlar: kxReja(s.id, s.grade), qoida: { eng_kopi: REJA_MAX } }; };
+// SHAXSIY MASHQ NATIJASI (01.12.2026, audit 2-bosqich). Uch narsa ALOHIDA, bir-biriga qo'shilmaydi:
+//   mashq   — shu mashg'ulotdagi misollar: mustaqil (birinchi urinishda to'g'ri), izohdan_keyin (xato javobga izoh o'qib, ikkinchi urinishda to'g'ri),
+//             ustoz_bilan (ikki marta xato — to'g'ri javob va «Ustoz yechimi» ko'rsatilgan), tugallanmagan (bitta xatodan keyin tashlab ketilgan);
+//   bilim   — ko'nikmaning UMUMIY holati (bilim pasporti, oxirgi javoblar; baholash qoidasi o'zgarmagan: faqat birinchi urinish sanaladi);
+//   yordam bilan topilgan javob bilim holatida to'g'ri deb SANALMAYDI — shu sabab «mustaqil» va «yordam bilan» alohida ko'rsatiladi.
+A['reja.natija'] = (u, b) => { const s = kxBola(u, b), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), kod = String(b.konikma || '');
+  const M = new Map(); if (seans.length >= 6) for (const r of all("SELECT cid,togri FROM javoblar WHERE student_id=? AND seans=? AND manba='srv' AND rejim='m' ORDER BY id", s.id, seans)) { const k = String(r.cid).replace(/-\d+$/, ''); (M.get(k) || (M.set(k, []), M.get(k))).push(r.togri === 1); }
+  const mashq = { misollar: M.size, mustaqil: 0, izohdan_keyin: 0, ustoz_bilan: 0, tugallanmagan: 0 };
+  for (const j of M.values()) mashq[j[0] ? 'mustaqil' : j.some(Boolean) ? 'izohdan_keyin' : j.length >= 2 ? 'ustoz_bilan' : 'tugallanmagan']++;
+  const ki = KX.s.findIndex(x => x[0] === kod), P = ki >= 0 ? kxPasport(s.id) : null, x = P && P.g.get(ki);
+  return { student_id: s.id, mashq, bilim: x ? { konikma: kod, holat: P.H.get(ki), togri: x.sok, jami: x.son, kunlar: x.kun.size } : null, qoida: { oxirgi: KP_N, egallagan: KP_OK, qiynalmoqda: KP_PAST, kun: KP_KUN, faqat_birinchi_urinish: true } }; };
 A['natija.get'] = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); return { student_id: sid, ...kxNatija(sid) }; };
 A['pasport.get'] = (u, b) => { // ko'radi: ota-ona o'z farzandini, sinf rahbari o'z sinfini, direktor o'z maktabini, jamoa hammani (jv.xulosa kabi)
   const sid = +b.student_id; need(sid > 0 && jvKora(u, sid));

@@ -82,6 +82,8 @@ jobs:
         run: node --no-warnings tekshiruv/mq.js
       - name: Qolipning o'zgarmas ID si, versiyasi va barqaror xato kaliti; reyestr qoliplarga mos (tekshiruv/qolip-id.js)
         run: node --no-warnings tekshiruv/qolip-id.js
+      - name: Bola kabineti — «Sizga mos mashq» telefon ekranida, brauzer sinovi (tekshiruv/reja-brauzer.js)
+        run: node --no-warnings tekshiruv/reja-brauzer.js
       - name: Ko'nikmalar xaritasi, dars testi qoidalari, bilim pasporti, tavsiya (tekshiruv/pasport.js)
         run: node --no-warnings tekshiruv/pasport.js
       - name: O'quv yo'li bali serverda (tekshiruv/yol.js)

@@ -224,6 +224,12 @@ const se = () => crypto.randomBytes(6).toString('hex');
       for (const r of baza("SELECT konikma,majburiy,qolip_id FROM javoblar WHERE student_id=? AND seans=?", kF, seans)) kod.add(r.konikma + ' ' + r.majburiy + ' ' + !!r.qolip_id);
       ok(n === 10 && kod.size === 1 && kod.has(z.konikma + ' 1 true'), 'mashqdagi 10 misolning hammasi shu ko‘nikmaniki; javoblar pasportga dalil bo‘lib yoziladi (ko‘nikma, qolip ID si bilan)');
       ok(izoh === 1 && yech === 1, 'mashqda xato javobga izoh, ikkinchi xatodan keyin «Ustoz yechimi» ishlaydi (dars ichidagi mashq bilan bir xil)');
+      const rn = (await otaF('reja.natija', { student_id: kF, seans, konikma: z.konikma })).j;
+      ok(rn.mashq && rn.mashq.misollar === 10 && rn.mashq.mustaqil === 9 && rn.mashq.izohdan_keyin === 0 && rn.mashq.ustoz_bilan === 1 && rn.bilim && rn.bilim.togri === 9 && rn.bilim.jami === 10 && rn.bilim.holat === 'organmoqda',
+        'mashq natijasi uchga ajratilgan: joriy mashq (mustaqil 9), Ustoz yordami bilan (1), umumiy bilim holati alohida (10 tadan 9)');
+      { const s2 = se(), r = await otaF('mq.savol', { dars: z.mashq.dars, rejim: 'm', seans: s2, daraja: 2, konikma: z.konikma, student_id: kF }), t = och(r.j.tok), w = t.o.findIndex((_, x) => x !== t.c);
+        await otaF('mq.javob', { tok: r.j.tok, i: w }); await otaF('mq.javob', { tok: r.j.tok, i: t.c }); const n2 = (await otaF('reja.natija', { student_id: kF, seans: s2, konikma: z.konikma })).j;
+        ok(n2.mashq.misollar === 1 && n2.mashq.izohdan_keyin === 1 && n2.mashq.mustaqil === 0 && n2.bilim.togri === 9 && n2.bilim.jami === 10 && n2.bilim.holat === 'organmoqda', 'izohdan keyin topilgan javob «mustaqil» ga qo‘shilmaydi va umumiy bilim holatida to‘g‘ri deb sanalmaydi (xato bo‘lib kiradi: oxirgi 10 tadan 9)'); }
       const pk = ((await otaF('pasport.get', { student_id: kF })).j.konikmalar || []).find(x => x.konikma === z.konikma); R = (await otaF('reja.get', { student_id: kF })).j.qadamlar;
       ok(pk && pk.holat === 'organmoqda' && pk.togri === 9 && pk.jami === 10 && !R.some(x => x.konikma === z.konikma && x.tur !== 'mashq'), 'qayta baholash: yangi javoblardan keyin holat «qiynalmoqda» dan «o‘rganmoqda» ga o‘tdi (10 tadan 9), reja yangilandi — eski xatolar doimiy belgi bo‘lib qolmadi');
       ok(pk.holat !== 'egallagan', 'bir kunlik mashq bilan «egallagan» deyilmaydi (ikki xil kun qoidasi o‘zgarmagan)');
@@ -240,7 +246,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const cB = (await ceo('class.save', { school_id: sB, name: '2-A', teacher_name: 'Valiyeva Ustoz', teacher_phone: '911000002' })).j.id;
     const cA2 = (await ceo('class.save', { school_id: sA, name: '2-B', teacher_name: 'Qodirova Ustoz', teacher_phone: '901000009' })).j.id;
     const dirA = await kir('901000001', 'direktor', sA), dirB = await kir('911000001', 'direktor', sB), rahB = await kir('911000002', 'rahbar', cB), rahA2 = await kir('901000009', 'rahbar', cA2);
-    const BOLA = ['pasport.get', 'natija.get', 'holat.get', 'reja.get'], kod = async (f, a, b) => (await f(a, b)).s;
+    const BOLA = ['pasport.get', 'natija.get', 'holat.get', 'reja.get', 'reja.natija'], kod = async (f, a, b) => (await f(a, b)).s;
     const hamma = async (f, kutilgan) => { const y = []; for (const a of BOLA) if (await kod(f, a, { student_id: kA }) !== kutilgan) y.push(a); if (await kod(f, 'pasport.sinf', { class_id: cA }) !== kutilgan) y.push('pasport.sinf'); return y; };
     let yq = await hamma(rahA2, 403); ok(!yq.length, 'o‘sha maktabning BOSHQA sinf rahbari bu sinf o‘quvchisini ko‘ra olmaydi' + (yq.length ? ': ' + yq : ''));
     yq = await hamma(rahB, 403); ok(!yq.length, 'boshqa maktab o‘qituvchisi ko‘ra olmaydi' + (yq.length ? ': ' + yq : ''));

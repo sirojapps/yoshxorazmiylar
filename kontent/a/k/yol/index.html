@@ -105,18 +105,19 @@ main{padding:18px 12px}
 .rj .rb2 button.g{background:#fff;color:#1d4a8f;border:1.5px solid #c9d8f0;box-shadow:none}
 .rjo{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#eef6ff;overflow:auto}
 .rjo .rt{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;padding:8px 10px;background:linear-gradient(135deg,#0a3d9c,#2563eb 60%,#0891b2)}
-.rjo .rt h2{flex:1;min-width:0;margin:0;font-size:17px;line-height:1.2;font-weight:900;color:#ffda58}.rjo .rt span{font-size:14px;font-weight:900;color:#fff;white-space:nowrap}
+.rjo .rt h2{flex:1;min-width:0;margin:0;font-size:15.5px;line-height:1.2;font-weight:900;color:#ffda58}.rjo .rq,.rjo .rf,.rjo .ry,.rjo .rn,.rjo .rx{scroll-margin-top:calc(var(--rth,70px) + 10px)}.rjo .rt span{font-size:14px;font-weight:900;color:#fff;white-space:nowrap}
 .rjo .rm{width:100%;max-width:650px;margin:0 auto;padding:14px 12px 40px}
 .rjo .rq{margin:0 0 10px;padding:14px;border-radius:18px;background:#fff;font-size:18px;line-height:1.45;font-weight:800;color:#0d2357;box-shadow:0 3px 10px #0b2a6b1c}
 .rjo .rv{margin:0 0 10px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 3px 10px #0b2a6b1c;overflow:auto}.rjo .rv[hidden]{display:none}
-.rjo .ro{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rjo .ro button{min-height:58px;padding:10px;border-radius:16px;border:2px solid #c9d8f0;background:#fff;font-size:19px;font-weight:900;color:#0d2357}
+.rjo .ro{margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px}.rjo .ro button{min-height:58px;padding:10px;border-radius:16px;border:2px solid #c9d8f0;background:#fff;font-size:19px;font-weight:900;color:#0d2357}
 .rjo .ro button.ok{background:#dcfce7;border-color:#16a34a;color:#0f6b36}.rjo .ro button.x{background:#fff1e0;border-color:#f0b35e;color:#8a5a00}.rjo .ro button:disabled{opacity:1}
 .rjo .rf{margin:12px 0 0;padding:12px 14px;border-radius:16px;font-size:16.5px;line-height:1.45;font-weight:800}.rjo .rf.ok{background:#dcfce7;color:#0f6b36}.rjo .rf.x{background:#fff7d6;color:#6b4a00;border:1px solid #ffe08a}
 .rjo .ry{margin:12px 0 0}.rjo .ry h3{margin:0 0 8px;font-size:17px;font-weight:900;color:#0a2f7a}
 .rjo .ry .rs{margin:0 0 8px;padding:10px 12px;border-radius:14px;background:#fff;font-size:16px;line-height:1.45;font-weight:700;color:#0d2357}.rjo .ry .rs u{display:inline-grid;place-items:center;width:24px;height:24px;margin-right:6px;border-radius:50%;background:#1d4fd8;color:#fff;font-size:14px;font-weight:900;text-decoration:none}
 .rjo .rn{display:flex;gap:8px;margin-top:14px}.rjo .rn button{flex:1;min-height:54px;border-radius:16px;border:0;font-size:17px;font-weight:900;color:#fff;background:#16a34a}.rjo .rn button.g{background:#fff;color:#1d4a8f;border:1.5px solid #c9d8f0}
 .rjo .rx{padding:22px 16px;border-radius:22px;background:#fff;text-align:center}.rjo .rx h3{margin:0 0 8px;font-size:22px;font-weight:900;color:#0a2f7a}.rjo .rx p{margin:0 0 8px;font-size:17px;line-height:1.45;font-weight:800;color:#1d4a8f}
-.rjo .rx .rd{display:flex;gap:10px;justify-content:center;margin:12px 0}.rjo .rx .rd div{flex:1;max-width:170px;padding:10px;border-radius:16px;background:#f1f6ff;font-size:14px;font-weight:800;color:#5b6f96}.rjo .rx .rd b{display:block;font-size:22px;color:#0d2357}
+.rjo .rx h4{margin:16px 0 6px;font-size:15px;font-weight:900;color:#5b6f96;text-transform:none}.rjo .rx .rd{display:flex;gap:8px;justify-content:center;margin:0 0 6px}.rjo .rx .rd div{flex:1;padding:10px 6px;border-radius:16px;background:#f1f6ff;font-size:13.5px;line-height:1.25;font-weight:800;color:#5b6f96}.rjo .rx .rd b{display:block;font-size:24px;color:#0d2357}.rjo .rx .rd .y b{color:#0f6b36}.rjo .rx .rd .u b{color:#b45309}
+.rjo .rx .rb3{padding:12px;border-radius:16px;background:#fff7d6;border:1px solid #ffe08a}.rjo .rx .rb3 b{display:block;font-size:19px;color:#0d2357}.rjo .rx .rb3 small{display:block;margin-top:4px;font-size:13.5px;font-weight:700;color:#6b4a00}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 </style>
@@ -355,31 +356,34 @@ function rjBosh(i){const x=RJ.q&&RJ.q[i];if(!x||RJ.o)return;const se=Array.from(
  const o=RJ.o={x,se,n:0,jami:x.mashq.misollar||5,bir:0,bor:[],css:'',Q:null,el:document.createElement('div')};o.el.className='rjo';
  o.el.innerHTML='<div class="rt"><button class="rb" aria-label="Yopish" onclick="rjYop()"><svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><h2>'+esc(x.nom)+'</h2><span id="rjn"></span></div><div class="rm" id="rjm"></div>';
  document.body.appendChild(o.el);fetch('/darslar/mq.css?k='+encodeURIComponent(x.mashq.dars),{credentials:'same-origin'}).then(r=>r.ok?r.text():'').catch(()=>'').then(t=>{o.css=t;rjSavol()})}
+function rjBal(){const o=RJ.o;if(o)o.el.style.setProperty('--rth',o.el.querySelector('.rt').offsetHeight+'px')} // sarlavha balandligi (yozuvi o'zgarganda qayta o'lchanadi): izoh va yechim uning ostida qolmasin
 function rjYop(){const o=RJ.o;if(!o)return;RJ.o=null;o.el.remove();rjOl()}
 const RJ_D=[1,2,3,3,4,4,5];
-function rjSavol(){const o=RJ.o;if(!o)return;if(o.n>=o.jami)return rjYakun();const m=$('rjm');$('rjn').textContent=o.jami+' tadan '+(o.n+1)+'-misol';m.innerHTML='<div class="rq">Misol tayyorlanmoqda</div>';
+function rjSavol(){const o=RJ.o;if(!o)return;if(o.n>=o.jami)return rjYakun();const m=$('rjm');$('rjn').textContent=o.jami+' tadan '+(o.n+1)+'-misol';rjBal();m.innerHTML='<div class="rq">Misol tayyorlanmoqda</div>';
  API('mq.savol',{dars:o.x.mashq.dars,rejim:'m',seans:o.se,daraja:RJ_D[o.n]||3,konikma:o.x.konikma,bor:o.bor,student_id:KID.id}).then(s=>{if(RJ.o!==o)return;o.Q={tok:s.tok,ur:0,tug:0};o.bor.push(s.k);
-  m.innerHTML='<div class="rq">'+s.q+'</div><div class="rv" id="rjv"></div><div class="ro" id="rjo">'+s.o.map((t,j)=>'<button onclick="rjJavob('+j+')">'+t+'</button>').join('')+'</div><div id="rjf"></div>';rjJoy($('rjv'),s.v,o.css);scrollTo(0,0);o.el.scrollTop=0})
+  m.innerHTML='<div class="rq">'+s.q+'</div><div class="rv" id="rjv"></div><div class="ro" id="rjo">'+s.o.map((t,j)=>'<button onclick="rjJavob('+j+')">'+t+'</button>').join('')+'</div><div id="rjf"></div>';rjJoy($('rjv'),s.v,o.css);o.el.scrollTop=0})
  .catch(e=>{if(RJ.o!==o)return;m.innerHTML='<div class="rx"><h3>Misol ochilmadi</h3><p>'+esc(e.message||'Internetni tekshirib, qayta urinib ko‘ring.')+'</p><div class="rn"><button class="g" onclick="rjYop()">Yopish</button><button onclick="rjSavol()">Qayta urinish</button></div></div>'})}
 function rjJavob(j){const o=RJ.o,Q=o&&o.Q;if(!Q||Q.tug||Q.band)return;Q.band=1;const B=[...$('rjo').children];
  API('mq.javob',{tok:Q.tok,i:j,urinish:Q.ur+1}).then(r=>{if(RJ.o!==o||o.Q!==Q)return;Q.band=0;Q.ur++;const f=$('rjf');
   if(r.ok){Q.tug=1;if(Q.ur===1)o.bir++;B.forEach(b=>b.disabled=true);B[j].className='ok';f.innerHTML='<div class="rf ok">'+(Q.ur===1?'To‘g‘ri! Barakalla!':'To‘g‘ri! Endi topdingiz.')+'</div>'+rjKey(0)}
   else if(r.yechim){Q.tug=1;B.forEach(b=>b.disabled=true);B[j].className='x';if(B[r.r])B[r.r].className='ok';f.innerHTML=(r.fb?'<div class="rf x">'+r.fb+'</div>':'')+rjKey(1)}
   else{B[j].className='x';B[j].disabled=true;f.innerHTML='<div class="rf x">'+(r.fb||'Yana bir o‘ylab ko‘ring.')+'<br>Yana bir marta urinib ko‘ring.</div>'}
-  f.scrollIntoView({block:'nearest',behavior:'smooth'})}).catch(()=>{Q.band=0})}
+  f.scrollIntoView({block:'nearest'})}).catch(()=>{Q.band=0})}
 function rjKey(y){const o=RJ.o,ox=o.n+1>=o.jami;return '<div id="rjy"></div><div class="rn">'+'<button class="g" onclick="rjYechim()" id="rjyb">Ustoz yechimi</button>'+'<button onclick="rjKeyin()">'+(ox?'Natijani ko‘rish':'Keyingi misol')+'</button></div>'}
 function rjYechim(){const o=RJ.o,Q=o&&o.Q;if(!Q)return;const b=$('rjyb');if(b)b.disabled=true;API('mq.yechim',{tok:Q.tok}).then(r=>{if(RJ.o!==o||o.Q!==Q)return;const S=((r&&r.qadam)||[]).filter(x=>x&&(x.t||x.v));if(b)b.remove();
   const y=$('rjy');y.className='ry';y.innerHTML='<h3>Ustoz yechimi</h3>'+S.map((x,i)=>'<div class="rs"><u>'+(i+1)+'</u>'+x.t+'<div class="rv" data-i="'+i+'" style="margin:8px 0 0;box-shadow:none;padding:0"></div></div>').join('');
-  y.querySelectorAll('.rv').forEach(e=>rjJoy(e,S[+e.dataset.i].v,o.css));y.scrollIntoView({block:'start',behavior:'smooth'})}).catch(()=>{if(b)b.disabled=false})}
+  y.querySelectorAll('.rv').forEach(e=>rjJoy(e,S[+e.dataset.i].v,o.css));y.scrollIntoView({block:'start'})}).catch(()=>{if(b)b.disabled=false})}
 function rjKeyin(){const o=RJ.o;if(!o)return;o.n++;o.Q=null;rjSavol()}
-function rjYakun(){const o=RJ.o,m=$('rjm');$('rjn').textContent='Natija';m.innerHTML='<div class="rx"><h3>Mashq tugadi</h3><p>Natija hisoblanmoqda</p></div>';const old=o.x.dalil;
- // qayta baholash: bilim pasporti shu mashqdagi javoblar bilan qayta hisoblangan — yangi holat serverdan olinadi
- const chiq=y=>{if(RJ.o!==o)return;const zaif=y&&y.holat==='qiynalmoqda',son=y&&y.jami?y.jami+' tadan '+y.togri:'';
-  m.innerHTML='<div class="rx"><h3>'+(o.bir>=o.jami-1?'Barakalla!':'Mashq tugadi')+'</h3><p>'+o.jami+' ta misoldan '+o.bir+' tasini birinchi urinishda topdingiz.</p>'+
-   (son?'<div class="rd"><div>Oldin<b>'+old.jami+' tadan '+old.togri+'</b></div><div>Hozir<b>'+son+'</b></div></div>':'')+
-   '<p>'+(!y?'Javoblaringiz yozib olindi.':y.holat==='egallagan'?'Bu mavzuni yaxshi bilasiz. Bilimingiz yangilandi.':!zaif?'Yaxshilandi! Bilim mustahkam bo‘lishi uchun boshqa kuni yana mashq qiling.':y.togri>old.togri?'O‘sish bor. Yana bir oz mashq qilsangiz, mustahkam bo‘ladi.':'Hali mashq kerak. Avval darsni yana bir ko‘rib chiqing, keyin qayta urinib ko‘ring.')+'</p>'+
+function rjYakun(){const o=RJ.o,m=$('rjm');$('rjn').textContent='Natija';rjBal();o.el.scrollTop=0;m.innerHTML='<div class="rx"><h3>Mashq tugadi</h3><p>Natija hisoblanmoqda</p></div>';const old=o.x.dalil;
+ // Natija serverda hisoblanadi (reja.natija) va UCH qismda ko'rsatiladi: bugungi mashq (o'zi topgani, izohdan keyin, Ustoz yordami bilan) va
+ // alohida — umumiy bilim holati (bilim pasporti; unga faqat birinchi urinishdagi javoblar kiradi, yordam bilan topilgani kirmaydi).
+ const chiq=r=>{if(RJ.o!==o)return;const q=r&&r.mashq,y=r&&r.bilim,zaif=y&&y.holat==='qiynalmoqda';
+  const hs=!y?'':y.holat==='egallagan'?'Bu mavzuni yaxshi bilasiz.':zaif?(y.togri>old.togri?'O‘sish bor. Hali mashq kerak.':'Hali mashq kerak. Avval darsni yana bir ko‘rib chiqing.'):'Yaxshilandi. Mustahkam bo‘lishi uchun boshqa kuni yana mashq qiling.';
+  m.innerHTML='<div class="rx"><h3>'+(q&&q.mustaqil>=q.misollar-1?'Barakalla!':'Mashq tugadi')+'</h3>'+
+   (q?'<h4>Bugungi mashq: '+q.misollar+' ta misol</h4><div class="rd"><div class="y"><b>'+q.mustaqil+'</b>o‘zingiz topdingiz</div><div><b>'+q.izohdan_keyin+'</b>izohdan keyin topdingiz</div><div class="u"><b>'+q.ustoz_bilan+'</b>Ustoz yordami bilan</div></div>':'<p>Javoblaringiz yozib olindi.</p>')+
+   (y?'<h4>Umumiy bilim holati</h4><div class="rb3"><b>Oxirgi '+y.jami+' ta misoldan '+y.togri+' tasi to‘g‘ri</b>'+hs+'<small>Oldin: '+old.jami+' tadan '+old.togri+'. Bu yerga faqat o‘zingiz birinchi urinishda topgan javoblar kiradi.</small></div>':'')+
    '<div class="rn"><button class="g" onclick="rjYop()">Yopish</button>'+(zaif?'<button onclick="rjYana()">Yana mashq qilish</button>':'')+'</div></div>'};
- Promise.all([API('pasport.get',{student_id:KID.id}).catch(()=>null),rjOl()]).then(([p])=>chiq(p&&(p.konikmalar||[]).find(z=>z.konikma===o.x.konikma)||null))}
+ Promise.all([API('reja.natija',{student_id:KID.id,seans:o.se,konikma:o.x.konikma}).catch(()=>null),rjOl()]).then(([r])=>chiq(r))}
 function rjYana(){const o=RJ.o;if(!o)return;const k=o.x.konikma;rjYopJim();const i=(RJ.q||[]).findIndex(z=>z.konikma===k);if(i>=0)rjBosh(i)}
 function rjYopJim(){const o=RJ.o;if(!o)return;RJ.o=null;o.el.remove()}
 window.yxYangila=()=>{if($('dv').hidden&&!RJ.o){RJ.y=0;yukla()}};

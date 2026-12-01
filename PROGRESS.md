@@ -230,3 +230,12 @@ Yangi reja yaratilmadi: ish `MASTER_PLAN.md` 4-bo‘lim va 5.2 (7-bosqich) doira
 - **Shaxsiy reja to‘ldirildi** (qayta yaratilmadi): zaif ko‘nikma qadamiga holat, tushuntirish darsi va shu ko‘nikmaning mashqi qo‘shildi; `mq.savol` `konikma` berilsa faqat shu ko‘nikmaning ruxsat etilgan misollarini beradi; javoblar pasportga dalil. Bola kabinetida (`kontent/a/k/yol/index.html`) «Sizga mos mashq»: darsni ko‘rish, 5 misol (izoh, «Ustoz yechimi»), oxirida oldingi va hozirgi natija.
 - **Sinovlar:** `tekshiruv/qolip-id.js` (yangi, CI ga qo‘shildi), `pasport.js` (6c qayta yozildi, 6e yangi), `mq`, `baza`, `niqob`, `javoblar`, `yol`, `darslar`, `huquq`, `modullar`, `funksiyalar`, `tarix` — hammasi o‘tdi. Brauzerda ikki zaif sinov o‘quvchisi bilan to‘liq yo‘l tekshirildi (sahifada xato yo‘q).
 - Holat: faqat `main` (sinov sayti). Asosiy sayt va haqiqiy baza o‘zgarmagan.
+
+## 01.12.2026 (tun, 2) — auditning ikkinchi bosqichi
+
+- **Tekshiruvchi tuzatildi** (`asbob/xato-barqaror.js` + guruhlash): endi xona qiymati (birlik … yuz minglik), ikki xona raqamlarining o‘rin almashishi, to‘liq teskari tartib, raqamlar tarkibi, o‘tish bilan o‘zgargan xona (farq shu xonaning karralisi) hisobga olinadi. Q-3m11-21, Q-4m4-21 (birlik-o‘nlik va o‘nlik-yuzlik almashgan) va Q-3m5-15, Q-3m5b-15 (o‘n minglikda ±1) — sakkizta tasnif endi «isbotlangan». «Ortiqcha o‘nlik qo‘shgan/ayirgan» kabi jarayonni aytadigan da’volarda ishora talab qilinmaydi.
+- **Tasniflar barqaror kalit bo‘yicha qayta tayyorlandi:** 7 591 qator (qolip ID + versiya + kalit). 423 — matematik isbotlangan; 7 120 — pedagogik taxmin; 48 — tasdiqlanmadi (27 tasida oldingi izoh boshqa xato javobga tegishli bo‘lishi mumkin). Holat hamma qatorda «taxminiy»; serverga hech narsa yuklanmagan.
+- **Bir xil izoh:** 431 qolipdan 419 tasi kamchilik emas, 3 tasi mos emas, 9 tasi pedagogga.
+- **Mashq natijasi uchga ajratildi** (`reja.natija`, server hisobi): bugungi mashq — o‘zi topgani, izohdan keyin topgani, Ustoz yordami bilan; alohida — umumiy bilim holati (pasport, faqat birinchi urinish). Baholash qoidalari o‘zgarmagan.
+- **Telefon ekrani:** mashq oynasida savol, izoh, «Ustoz yechimi» va natija sarlavha ostida qolmaydi (`scroll-margin`); `tekshiruv/reja-brauzer.js` 360×640 va 320×568 da tekshiradi (CI ga qo‘shildi).
+- Holat: faqat `main` (sinov sayti).
