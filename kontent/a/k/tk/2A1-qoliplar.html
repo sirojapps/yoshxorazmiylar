@@ -662,7 +662,7 @@ TPL.push(
  make({t,u,v}){const x=90+u,o=dz(x,[100,90,80+u]),V=sh=>SHKALA('Sonlar nuri',LO(v),v,sh?{show:1}:undefined);return {
   q:`Robot strelka ko‘rsatgan sonda turibdi. U har sakrashda 10 ta oldinga o‘tadi va 100 dan o‘tib ketmaydi. Robot eng oxirida qaysi sonda to‘xtaydi?`,
   v:()=>V(),o:o.map(S),r:0,
-  fb:FB3(o,v2=>v2==100||v2==90?`Robot ${v} dan o‘nlab sakraydi. U faqat birliklar raqami ${u} bo‘lgan sonlarga tushadi.`:`${80+u} dan yana bir marta sakrasa ${x} bo‘ladi. Bu 100 dan oshmaydi.`),
+  fb:FB3(o,v2=>v2==80+u?`${80+u} dan yana bir marta sakrasa ${x} bo‘ladi. Bu 100 dan oshmaydi.`:`Robot ${v} dan o‘nlab sakraydi. U faqat birliklar raqami ${u} bo‘lgan sonlarga tushadi.`),
   sol:[[`Robot ${v} da turibdi. O‘nlab sakraganda birliklar raqami o‘zgarmaydi: har doim ${u}.`,()=>V(1)],
        [`100 dan oshmaydigan, birliklar raqami ${u} bo‘lgan eng katta son: ${x}.`,()=>NUMS([v,v+10,'…',x],3,'Kartochkalar')]],
   yb:"O‘nlab sanaganda birliklar raqami bir xil qoladi."}}},

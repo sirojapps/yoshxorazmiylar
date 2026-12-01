@@ -251,3 +251,9 @@ Yangi funksiya qo‘shilmadi: serverda tayyor turgan, lekin hech bir sahifa so�
 - **Bir xil izoh:** 11 qolip — umumiy pedagogik yordam (Siroj qarori); Q-2A1-28 uchun taklif tayyor, Siroj tasdig‘ini kutadi (mazmun o‘zgartirilmagan).
 - Sinov: `pasport.js` 6d ga ikki tekshiruv qo‘shildi; brauzerda telefon (360) va kompyuter (1280) ekranida 2-, 3-, 4-sinf sinov o‘quvchilari bilan ko‘rildi.
 - Holat: faqat `main` (sinov sayti). Asosiy sayt va haqiqiy baza o‘zgarmagan.
+
+## 01.12.2026 (tun, 4) — Q-2A1-28 va yakuniy birgalikdagi tekshiruv
+
+- **Q-2A1-28** (Siroj tasdiqladi): izoh endi tanlangan songa qarab chiqadi — `80+u` (bir sakrash kam) ga «…yana bir marta sakrasa…», boshqa har qanday xato javobga «Robot … o‘nlab sakraydi. U faqat birliklar raqami … bo‘lgan sonlarga tushadi». Savol, rasm, javoblar, Ustoz yechimi o‘zgarmadi. Reyestr: 2-versiya. 120 xil son × 3 xato javob = 360 izoh tekshirildi, nomuvofiq yo‘q.
+- **Birgalikdagi tekshiruv (mahalliy nusxa, 12 sinov o‘quvchisi):** CEO, direktor, sinf rahbari, ota-ona, o‘quvchi kabineti va o‘quv yo‘li sahifasi telefon (360) va kompyuter (1280) ekranida ochildi — sahifa xatosi 0, rad etilgan so‘rov 0. Kirish yo‘li: rozilik → «Men ota-onaman / Men o‘quvchiman» → kabinet.
+- MASTER_PLAN 5.2 dan ruxsat doirasida qoladigan kichik texnik ish topilmadi: qolganlari yo Siroj qarori (5.1), yo mazmun (konspekt, tarjima, tasdiqlash), yo dizayn bilan birga qilinadigan ishlar.
