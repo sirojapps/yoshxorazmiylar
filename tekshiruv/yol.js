@@ -9,7 +9,7 @@ const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-yol-'));
-const PORT = 6500 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+const PORT = 7600 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
 let xato = 0; const ok = (shart, nima) => { if (shart) console.log('  ✓ ' + nima); else { xato++; console.log('  XATO: ' + nima); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const mk = () => { let ck = ''; const f = async (a, b) => { const r = await fetch(B + '/api/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: ck }, body: JSON.stringify(b || {}) });

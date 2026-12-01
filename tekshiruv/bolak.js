@@ -4,7 +4,7 @@
 //   node tekshiruv/bolak.js
 'use strict';
 const { spawn } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'); const { DatabaseSync } = require('node:sqlite');
-const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-bk-')), PORT = 6600 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-bk-')), PORT = 7300 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
 let xato = 0; const ok = (s, n) => { if (s) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const post = async (a, b, ck = '') => { const r = await fetch(B + '/api/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: ck }, body: JSON.stringify(b || {}) }); let j = {}; try { j = await r.json(); } catch { }

@@ -4,7 +4,7 @@
 //   node tekshiruv/xss.js        (playwright kerak)
 'use strict';
 const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
-const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-xss-')), PORT = 6500 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
+const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-xss-')), PORT = 7500 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
 let xato = 0; const ok = (s, n) => { if (s) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const Z = n => `Zarar${n}"><img src=x data-xss onerror="window.__xss=1"><svg data-xss onload="window.__xss=1"></svg>'<iframe data-xss src="javascript:parent.__xss=1"></iframe>`;
