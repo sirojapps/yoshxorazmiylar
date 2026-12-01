@@ -23,9 +23,10 @@ try {
   console.log('1. Reyestr');
   let chiq = ''; try { chiq = execFileSync(process.execPath, ['--no-warnings', path.join(ROOT, 'asbob', 'qolip-reyestr.js'), '--tekshir'], { stdio: 'pipe' }).toString(); } catch (e) { chiq = String(e.stderr || e.message); }
   ok(/Qoliplar reyestri mos: 61 dars, 2440 qolip/.test(chiq), 'reyestr qoliplar fayllariga mos: 61 dars, 2 440 qolip' + (/mos/.test(chiq) ? '' : ' — ' + chiq.trim().slice(0, 300)));
+  const VER2 = { 'Q-2A1-28': 2 }; // matni o‘zgargan qoliplar (Siroj tasdig‘i bilan): boshqa hech bir qolip versiyasi o‘zgarmagan bo‘lishi shart
   const darslar = Object.keys(m.QR); let jami = 0, idsiz = 0; const hamma = new Set();
-  for (const d of darslar) { const Q = m.mqYukla(d); Q.qid.forEach((q, i) => { jami++; if (!q || q[0] !== m.mqId(d, i) || q[1] !== 1) idsiz++; else hamma.add(q[0]); }); }
-  ok(darslar.length === 61 && jami === 2440 && idsiz === 0 && hamma.size === 2440, 'har qolipning o‘z ID si bor (Q-<dars>-NN), versiyasi 1; takror ID yo‘q');
+  for (const d of darslar) { const Q = m.mqYukla(d); Q.qid.forEach((q, i) => { jami++; if (!q || q[0] !== m.mqId(d, i) || q[1] !== (VER2[q[0]] || 1)) idsiz++; else hamma.add(q[0]); }); }
+  ok(darslar.length === 61 && jami === 2440 && idsiz === 0 && hamma.size === 2440, 'har qolipning o‘z ID si bor (Q-<dars>-NN); versiya 1, faqat tasdiq bilan o‘zgargan Q-2A1-28 da 2; takror ID yo‘q');
   console.log('2. Q-2A1-07: tartib raqami aldaydi, barqaror kalit aldamaydi');
   const A = m.mqYukla('2A1'), k7 = A.qid.findIndex(q => q[0] === 'Q-2A1-07'), tur = {}; let c2xato = 0, c1xato = 0, c0xato = 0, n7 = 0;
   for (let s = 1; s <= 400; s++) { const x = A.tuz(k7, s), t = son(x.o[0]); n7++;
