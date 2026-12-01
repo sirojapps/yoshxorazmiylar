@@ -52,6 +52,8 @@ jobs:
         run: node --no-warnings tekshiruv/tiklash.js
       - name: Tarjima mexanizmi — tasdiqlanmagan tarjima ko'rinmaydi, sonlar o'zgarmaydi (tekshiruv/tarjima.js)
         run: node --no-warnings tekshiruv/tarjima.js
+      - name: Baza — bog'lanishlar, indekslar, migratsiyalar qayta bajarilmaydi, o'chirish va qaytarishda egasiz yozuv qolmaydi (tekshiruv/baza.js)
+        run: node --no-warnings tekshiruv/baza.js
       - name: Kuzatuv — disk, zaxira, sayt to'xtasa xabar (tekshiruv/kuzatuv.js)
         run: node --no-warnings tekshiruv/kuzatuv.js
       - name: Serverdagi avtomatik yangilovchi (tekshiruv/yangilanish.js)

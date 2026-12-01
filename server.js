@@ -2785,6 +2785,40 @@ A['backup.list'] = u => {
   const l = bkFiles().map(x => x.safety ? { ...x, tiklash: tk.has(x.f) } : x), last = l.find(x => !x.safety);
   return { list: l, last: last ? { ...last, ...bkCheck(last.f) } : null, live: countsOf(db), restored: getSet('restored'), yuklab: getSet('zaxira_yuklab'), tashqi: tzInfo() };
 };
+// 01.12.2026: BAZA HOLATI TEKSHIRUVI (faqat o'qiydi, hech narsani o'zgartirmaydi; javobda faqat sonlar — ism, telefon yo'q).
+// SQLite jadvallarining ko'pi bir-biriga «mantiqan» bog'langan (masalan results.student_id → students.id), lekin bazaning o'zida bu qoida
+// faqat 4 joyda e'lon qilingan. Shuning uchun bog'lanishlar shu ro'yxatda yozib qo'yilgan va «egasiz» qolgan yozuvlar sanab beriladi.
+// Haqiqiy bazaga FOREIGN KEY qo'shish jadvalni qayta qurishni talab qiladi — bu alohida qaror (MIGRATION.md), bu yerda qilinmaydi.
+const BAZA_BOG = [ // [bola jadval, ustun, ota jadval, ota ustuni]
+  ['classes', 'school_id', 'schools', 'id'], ['students', 'class_id', 'classes', 'id'],
+  ['results', 'test_id', 'tests', 'id'], ['results', 'student_id', 'students', 'id'], ['keys', 'test_id', 'tests', 'id'], ['vkeys', 'test_id', 'tests', 'id'], ['wts', 'test_id', 'tests', 'id'], ['tlinks', 'test_id', 'tests', 'id'],
+  ['certificates', 'test_id', 'tests', 'id'], ['certificates', 'student_id', 'students', 'id'], ['announcements', 'test_id', 'tests', 'id'], ['announcements', 'school_id', 'schools', 'id'],
+  ['approvals', 'test_id', 'tests', 'id'], ['approvals', 'user_id', 'users', 'id'],
+  ['users', 'school_id', 'schools', 'id'], ['users', 'class_id', 'classes', 'id'], ['sessions', 'user_id', 'users', 'id'], ['user_til', 'user_id', 'users', 'id'], ['push_subs', 'user_id', 'users', 'id'],
+  ['threads', 'user_id', 'users', 'id'], ['threads', 'class_id', 'classes', 'id'], ['threads', 'student_id', 'students', 'id'], ['messages', 'thread_id', 'threads', 'id'], ['reads', 'thread_id', 'threads', 'id'], ['msg_hidden', 'msg_id', 'messages', 'id'],
+  ['student_phones', 'student_id', 'students', 'id'], ['phone_hints', 'student_id', 'students', 'id'], ['notes', 'student_id', 'students', 'id'], ['rnotes', 'student_id', 'students', 'id'],
+  ['yol_prog', 'student_id', 'students', 'id'], ['kj_prog', 'student_id', 'students', 'id'], ['javoblar', 'student_id', 'students', 'id'], ['dars_voqea', 'student_id', 'students', 'id'],
+  ['obunalar', 'student_id', 'students', 'id'], ['obuna_sorov', 'student_id', 'students', 'id'], ['tg_requests', 'student_id', 'students', 'id'], ['tg_requests', 'class_id', 'classes', 'id'],
+  ['itests', 'school_id', 'schools', 'id'], ['itests', 'class_id', 'classes', 'id'], ['iresults', 'itest_id', 'itests', 'id'], ['iresults', 'student_id', 'students', 'id'],
+  ['utests', 'class_id', 'classes', 'id'], ['uholat', 'class_id', 'classes', 'id'], ['exercises', 'user_id', 'users', 'id'], ['ex_answers', 'exercise_id', 'exercises', 'id'], ['ex_answers', 'student_id', 'students', 'id'],
+];
+function bazaHolat() {
+  const jad = new Set(all("SELECT name FROM sqlite_master WHERE type='table'").map(r => r.name)), ust = t => new Set(all(`PRAGMA table_info(${t})`).map(c => c.name));
+  const ixBosh = t => all(`PRAGMA index_list(${t})`).map(i => (all(`PRAGMA index_info(${i.name})`)[0] || {}).name); // har indeksning birinchi ustuni
+  const pkBosh = t => { const p = all(`PRAGMA table_info(${t})`).filter(c => c.pk).sort((x, y) => x.pk - y.pk); return p.length ? p[0].name : ''; };
+  const egasiz = [], indekssiz = [];
+  for (const [b, c, o, oc] of BAZA_BOG) {
+    if (!jad.has(b) || !jad.has(o) || !ust(b).has(c)) continue;
+    const n = one(`SELECT count(*) n FROM ${b} x WHERE x.${c} IS NOT NULL AND x.${c}<>0 AND x.${c}<>'' AND NOT EXISTS(SELECT 1 FROM ${o} y WHERE y.${oc}=x.${c})`).n;
+    if (n) egasiz.push({ jadval: b, ustun: c, ota: o, son: n });
+    if (pkBosh(b) !== c && !ixBosh(b).includes(c)) indekssiz.push(b + '(' + c + ')');
+  }
+  const ic = all('PRAGMA integrity_check').map(r => Object.values(r)[0]), fk = all('PRAGMA foreign_key_check');
+  return { butun: ic.length === 1 && ic[0] === 'ok', butun_xabar: ic.slice(0, 5), fk_yoqilgan: one('PRAGMA foreign_keys').foreign_keys === 1, fk_buzilgan: fk.length,
+    jadvallar: jad.size, indekslar: one("SELECT count(*) n FROM sqlite_master WHERE type='index'").n, bog: BAZA_BOG.length, egasiz, indekssiz,
+    migratsiyalar: all('SELECT id,at FROM migrations ORDER BY id'), jurnal: one('PRAGMA journal_mode').journal_mode, hajm_mb: Math.round((one('PRAGMA page_count').page_count * one('PRAGMA page_size').page_size) / 1048576 * 10) / 10 };
+}
+A['baza.tekshir'] = u => { need(u.role === 'ceo', 'Baza holatini faqat CEO ko‘radi'); return bazaHolat(); };
 A['backup.check'] = (u, b) => { need(u.role === 'ceo'); return { ...bkFind(b.f), ...bkCheck(b.f) }; };
 A['backup.restore'] = (u, b) => {
   need(u.role === 'ceo', 'Bazani faqat CEO tiklaydi');
@@ -5000,7 +5034,7 @@ migrate('2026-11-24-02-telefon-yozuvi', () => {
   let n = 0; for (const r of all('SELECT rowid k,phone v FROM student_phones')) { const p = phone9(r.v); if (p && p !== r.v) { run('UPDATE OR IGNORE student_phones SET phone=? WHERE rowid=?', p, r.k); n++; } } o['student_phones.phone'] = n;
   return o;
 });
-for (const q of ['students(phone)', 'student_phones(phone)', 'classes(teacher_phone)', 'schools(director_phone)', 'utests(class_id)', 'itests(school_id)', 'threads(class_id)', 'threads(user_id)', 'certificates(student_id)', 'audit(action)']) // 01.12.2026: ko'p so'raladigan ustunlar (faqat tezlik; ma'lumot o'zgarmaydi)
+for (const q of ['students(phone)', 'student_phones(phone)', 'classes(teacher_phone)', 'schools(director_phone)', 'utests(class_id)', 'itests(school_id)', 'threads(class_id)', 'threads(user_id)', 'certificates(student_id)', 'audit(action)', 'threads(student_id)', 'notes(student_id)', 'obuna_sorov(student_id)', 'tg_requests(student_id)', 'tg_requests(class_id)', 'iresults(student_id)', 'ex_answers(student_id)', 'exercises(user_id)', 'itests(class_id)', 'announcements(school_id)', 'push_subs(user_id)', 'approvals(user_id)']) // 01.12.2026: ko'p so'raladigan ustunlar (faqat tezlik; ma'lumot o'zgarmaydi)
   try { db.exec(`CREATE INDEX IF NOT EXISTS ix_${q.replace(/\W+/g, '_')} ON ${q}`); } catch (e) { }
 // Siroj (25.11.2026): o'quvchi telefon raqamini biz kiritmaymiz. Excel ro'yxatdan kelgan "tekshirilmagan" raqamlar va
 // Telegram botdan KELMAGAN (qo'lda yoki fayldan yozilgan) hamma raqam o'chiriladi. Botdan kelgani = ota-ona botga o'z raqamini

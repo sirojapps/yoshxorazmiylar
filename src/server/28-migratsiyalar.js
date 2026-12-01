@@ -56,7 +56,7 @@ migrate('2026-11-24-02-telefon-yozuvi', () => {
   let n = 0; for (const r of all('SELECT rowid k,phone v FROM student_phones')) { const p = phone9(r.v); if (p && p !== r.v) { run('UPDATE OR IGNORE student_phones SET phone=? WHERE rowid=?', p, r.k); n++; } } o['student_phones.phone'] = n;
   return o;
 });
-for (const q of ['students(phone)', 'student_phones(phone)', 'classes(teacher_phone)', 'schools(director_phone)', 'utests(class_id)', 'itests(school_id)', 'threads(class_id)', 'threads(user_id)', 'certificates(student_id)', 'audit(action)']) // 01.12.2026: ko'p so'raladigan ustunlar (faqat tezlik; ma'lumot o'zgarmaydi)
+for (const q of ['students(phone)', 'student_phones(phone)', 'classes(teacher_phone)', 'schools(director_phone)', 'utests(class_id)', 'itests(school_id)', 'threads(class_id)', 'threads(user_id)', 'certificates(student_id)', 'audit(action)', 'threads(student_id)', 'notes(student_id)', 'obuna_sorov(student_id)', 'tg_requests(student_id)', 'tg_requests(class_id)', 'iresults(student_id)', 'ex_answers(student_id)', 'exercises(user_id)', 'itests(class_id)', 'announcements(school_id)', 'push_subs(user_id)', 'approvals(user_id)']) // 01.12.2026: ko'p so'raladigan ustunlar (faqat tezlik; ma'lumot o'zgarmaydi)
   try { db.exec(`CREATE INDEX IF NOT EXISTS ix_${q.replace(/\W+/g, '_')} ON ${q}`); } catch (e) { }
 // Siroj (25.11.2026): o'quvchi telefon raqamini biz kiritmaymiz. Excel ro'yxatdan kelgan "tekshirilmagan" raqamlar va
 // Telegram botdan KELMAGAN (qo'lda yoki fayldan yozilgan) hamma raqam o'chiriladi. Botdan kelgani = ota-ona botga o'z raqamini
