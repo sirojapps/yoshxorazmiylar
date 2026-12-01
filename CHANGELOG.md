@@ -1,5 +1,13 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Xato turlari katalogi: texnik mexanizm
+
+- Katalog serverda (`XK`: 14 umumiy tur, 37 aniq xato, «sababi noma'lum»; Siroj 01.12 tasdiqladi; kengayadi, mavjud kod o'zgarmaydi).
+- Bog'lanish (`xato_bog`): qolipning har xato javobi → asosiy va yordamchi xato turi; uch holat alohida: tasdiqlangan, taxminiy, noma'lum. `xk.get`, `xk.royxat`, `xk.boglash`, `xk.yukla` (faqat jamoa), `xk.sozla` (chegara, CEO).
+- Diagnostika (`kxXato`, `pasport.get` → `xato`): FAQAT tasdiqlangan bog'lanishdan. Bir xil xato kamida 3 ta (sozlanadi) turli qolipda takrorlansa — «ehtimoliy qiyinchilik» (tashxis emas); ota-ona va o'qituvchi pasportida bitta satr. Javob statistikada bir marta (asosiy tur) sanaladi.
+- Hozir tasdiqlangan bog'lanish YO'Q: kabinetlarda hech narsa ko'rinmaydi. Kalit so'z bo'yicha taxminlar serverga yuklanmagan (`/mnt/project-files/xato-turlari/xato-turlari-katalogi.xlsx` da, «taxminiy»).
+- Tekshiruv: `tekshiruv/pasport.js` 6c (10 ta). `ota.html` v17, `ustoz.html` v101.
+
 ## 01.12.2026 — Dars va mashq tugashi serverda, mukofot va bilim alohida, individual reja (5.2, uchinchi bo'lak)
 
 - **Dars va mashq tugashi serverda** (`dars_voqea` jadvali, `dvDalil`): dars sahifasi "ochildi", "oxirigacha ko'rildi", "mashq yakunlandi" voqeasini javoblar navbati bilan yuboradi. Server dalil bilan solishtiradi (dars kamida 1 daqiqa; mashq — 2 soat ichida kamida 5 javob va 5-pog'onada to'g'ri javob). Dalilsiz voqea "tasdiqlanmagan" bo'lib turadi; mukofot hech kimdan olinmaydi. `natija.get` → `qadamlar`.
