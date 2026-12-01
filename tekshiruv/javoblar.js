@@ -146,6 +146,10 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
         ok((await soni()).length === 2 && await pg.evaluate(() => JSON.parse(localStorage.getItem('yx-jv') || '[]').length) === 1, 'internet yo‘q: javob qurilmada navbatda');
         await cx.setOffline(false); await pg.evaluate(() => dispatchEvent(new Event('online'))); await wait(2500);
         r = await soni(); ok(r.length === 3 && r[2].togri === 1 && await pg.evaluate(() => JSON.parse(localStorage.getItem('yx-jv') || '[]').length) === 0, 'internet qaytdi: navbatdagi javob yuborildi');
+        // dars va mashq tugashi: dars fayli qurilma xotirasiga yozganda (yx-dars-/yx-mashq-<kod>) voqea serverga ham boradi
+        await pg.evaluate(() => { localStorage.setItem('yx-dars-2A1', JSON.stringify({ t: Date.now() })); localStorage.setItem('yx-mashq-2A1', JSON.stringify({ n: 12, ok: 9, t: Date.now() })); localStorage.setItem('yx-dars-9Z9', '{}'); }); await wait(3000);
+        { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const v = d.prepare("SELECT tur,dars,n,ok FROM dars_voqea WHERE student_id=? ORDER BY id").all(kA); d.close();
+          ok(v.length === 3 && v.map(x => x.tur).join('') === 'oky' && v.every(x => x.dars === '2A1') && v[2].n === 12 && v[2].ok === 9, 'dars ochilgani, ko‘rilgani va mashq tugagani serverga yozildi (boshqa dars kaliti yozilmadi): ' + v.map(x => x.tur).join('')); }
         ok(!errs.length, 'dars sahifasida xato yo‘q' + (errs.length ? ': ' + errs[0] : ''));
       }
       // ustoz darsni ochsa — yozilmaydi va qayta urinmaydi

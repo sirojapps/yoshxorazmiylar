@@ -7,6 +7,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 
 - **Yagona reja: `MASTER_PLAN.md`** (30.11 qayta tuzildi, Siroj tasdiqladi). Yangi vazifa faqat o'sha yerga qo'shiladi.
 - **30.11 (kech): chiqarish ajratildi** — `main` → faqat sinov sayti; asosiy saytga faqat "Run workflow" tugmasi bilan.
+- **01.12: dars/mashq tugashi serverda** (`dars_voqea`), **mukofot va bilim alohida** (`holat.get`), **individual reja** (`reja.get`). Testdan o'tgan, sinov saytida. Xato katalogi tuzilishi tasdiqlangan (01.12 06:54), texnik mexanizmi — jarayonda.
 - **30.11 (kech): o'quv yo'li bali serverda** (`yolHisob`, `tekshiruv/yol.js`): ball, yulduz, tugagan mavzu soni serverda; tarix kamaymaydi. Testdan o'tgan, sinov saytida. Qolgani: dars/mashq dalili, `kj_prog` medallari.
 - **30.11 (kech): ko'nikmalar xaritasi v6 serverda**, dars testi qoidalari, bilim pasporti (`pasport.get`) va individual tavsiya yozildi, `tekshiruv/pasport.js` dan o'tdi. Sinov saytida. Asosiy saytga chiqmagan. Kabinetlarda ko'rinishi hali yo'q.
 

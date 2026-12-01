@@ -162,7 +162,7 @@ const log = (uid, action, detail) => { if (MINOR_ACTS.includes(action)) return; 
 const PERMS = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'reyting', 'pinlar', 'pin_korish', 'tarix', 'xabar', 'mashq', 'yuklash', 'sertifikat'];
 // kuzatuvchi: hamma narsani ko'radi, hech narsani o'zgartirmaydi (faqat CEO beradi)
 const KUZ_OFF = ['kiritish', 'maktab', 'tuzatish', 'kalit', 'pinlar', 'pin_korish', 'mashq', 'sardor', 'sertifikat'];
-const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
+const KUZ_READ = new Set(['state', 'jv.xulosa', 'pasport.get', 'natija.get', 'holat.get', 'reja.get', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'ceo.stats', 'kj.list', 'threads', 'thread.get', 'audit', 'ex.list', 'dm.get', 'settings.get', 'cert.assets', 'trash.list', 'consent', 'me.avatar', 'push.key', 'push.sub', 'push.unsub']);
 const KUZ_MSG = new Set(['thread.new', 'thread.reply', 'msg.audio', 'msg.edit', 'msg.delete', 'thread.status']);
 function phone9(p) { const d = String(p || '').replace(/\D/g, ''); return d.length >= 9 ? d.slice(-9) : ''; }
 // PIN kodlar bazada OCHIQ saqlanmaydi (kod auditi, 24.11.2026). 24.11 Siroj: CEO PIN'larni ko'ra olsin — shuning uchun PIN
@@ -639,7 +639,7 @@ A['students.merge'] = (u, b) => {
       const kr = all('SELECT test_id FROM results WHERE student_id=? AND absent=0', d.id); if (kr.length) continue; // ikkinchisida ham ball bo'lsa, qo'lda hal qilinadi
       run('UPDATE students SET phone=CASE WHEN phone IS NULL OR phone=\'\' THEN ? ELSE phone END WHERE id=?', d.phone || '', k.id);
       run('INSERT OR IGNORE INTO student_phones(student_id,phone) SELECT ?,phone FROM student_phones WHERE student_id=?', k.id, d.id);
-      run('UPDATE OR IGNORE javoblar SET student_id=? WHERE student_id=?', k.id, d.id); // javoblar daftari qoladigan yozuvga o'tadi
+      run('UPDATE OR IGNORE javoblar SET student_id=? WHERE student_id=?', k.id, d.id); try { run('UPDATE OR IGNORE dars_voqea SET student_id=? WHERE student_id=?', k.id, d.id); } catch (e) { } // javoblar daftari qoladigan yozuvga o'tadi
       run('INSERT OR IGNORE INTO phone_hints(student_id,phone) SELECT ?,phone FROM phone_hints WHERE student_id=?', k.id, d.id);
       run('INSERT OR IGNORE INTO results(test_id,student_id,absent,mode,answers,bits,score,qn,entered_by,at,variant) SELECT test_id,?,absent,mode,answers,bits,score,qn,entered_by,at,variant FROM results WHERE student_id=?', k.id, d.id);
       run('DELETE FROM results WHERE student_id=?', d.id); run('DELETE FROM phone_hints WHERE student_id=?', d.id); run('DELETE FROM student_phones WHERE student_id=?', d.id);
@@ -3020,7 +3020,7 @@ function tumanImport(u, data, dry) {
         else if (kr.absent && !r.absent) { run('DELETE FROM results WHERE id=?', kr.id); run('UPDATE results SET student_id=? WHERE id=?', k.id, r.id); }
         else run('DELETE FROM results WHERE id=?', r.id);
       }
-      try { run('UPDATE OR IGNORE javoblar SET student_id=? WHERE student_id=?', k.id, d.id); } catch (e) { }
+      try { run('UPDATE OR IGNORE javoblar SET student_id=? WHERE student_id=?', k.id, d.id); } catch (e) { } try { run('UPDATE OR IGNORE dars_voqea SET student_id=? WHERE student_id=?', k.id, d.id); } catch (e) { }
       for (const t of ['notes', 'rnotes', 'ex_answers', 'iresults', 'certificates']) { try { run(`UPDATE OR IGNORE ${t} SET student_id=? WHERE student_id=?`, k.id, d.id); } catch (e) { } }
       run('UPDATE students SET active=0 WHERE id=?', d.id); st.merged++;
     }
@@ -3417,6 +3417,9 @@ const yolBirlash = (p, eski, sid) => { // tarix kamaymaydi + daftardagi dalil qo
     for (const k of ['tn', 'tb', 'mn']) if ((+o[k] || 0) > (+n[k] || 0)) n[k] = +o[k]; if (n.tl == null && o.tl != null) n.tl = o.tl; }
   for (const d of Object.keys(ed)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (+ed[d] || 0) >= (+p.days[d] || 0)) p.days[d] = +ed[d] || 0;
   let N = null; try { N = kxNatija(sid); } catch { }
+  let V = null; try { V = dvDalil(sid); } catch { }
+  for (const d of (V ? V.values() : [])) { if (!d.korilgan.son && !d.mashq.son) continue; const n = yolObj(p.st[d.dars]) || (p.st[d.dars] = {});
+    if (d.korilgan.son || d.mashq.son) n.dars = 1; if (d.mashq.son) { n.mashq = 1; if (d.mashq.son > (+n.mn || 0)) n.mn = d.mashq.son; } }
   for (const d of (N ? N.darslar : [])) { if (d.eng_yaxshi == null) continue; const n = yolObj(p.st[d.dars]) || (p.st[d.dars] = {});
     n.dars = 1; if (d.eng_yaxshi > (+n.tb || 0)) n.tb = d.eng_yaxshi; if (d.testlar > (+n.tn || 0)) n.tn = d.testlar; if (d.eng_yaxshi >= YOL_TEST_OK) n.test = 1; }
   return p;
@@ -3481,6 +3484,28 @@ CREATE INDEX IF NOT EXISTS ix_javoblar_bola ON javoblar(student_id,dars);
 CREATE INDEX IF NOT EXISTS ix_javoblar_at ON javoblar(student_id,at);`);
 const JV_KUN = 3000; // bir bolaga bir kunda ko'pi bilan (to'ldirib tashlashdan himoya)
 const JV_REJ = new Set(['d', 's', 'm', 't']);
+// DARS VA MASHQ TUGASHI SERVERDA (01.12.2026; MASTER_PLAN 5.2, uchinchi bo'lak). Ilgari "dars ko'rildi" va "mashq tugadi" ni faqat bola sahifasi aytardi
+// (yol_prog ichidagi belgi). Endi dars sahifasining o'zi voqeani serverga yozadi: o — dars ochildi, k — dars oxirigacha ko'rildi, y — mashq yakunlandi.
+// Server voqeani DALIL bilan solishtiradi (dvDalil): dars — ochilgandan tugaguncha kamida DV_DARS_MS o'tgan; mashq — tugashidan oldingi 2 soat ichida shu dars bo'yicha javoblar daftarida
+// kamida DV_MASHQ_N ta mashq javobi va 5-pog'onada to'g'ri javob bor. Dalilsiz voqea ham saqlanadi, lekin "tasdiqlanmagan" bo'lib turadi.
+// Mukofot (ball, yulduz) qoidasi o'zgarmaydi va hech kimdan olib qo'yilmaydi; tasdiq holati alohida ko'rsatiladi (natija.get).
+db.exec(`CREATE TABLE IF NOT EXISTS dars_voqea(id INTEGER PRIMARY KEY, student_id INTEGER NOT NULL, dars TEXT NOT NULL, tur TEXT NOT NULL, seans TEXT DEFAULT '',
+  davom_ms INTEGER, n INTEGER DEFAULT 0, ok INTEGER DEFAULT 0, cid TEXT NOT NULL, qurilma_at TEXT, at TEXT NOT NULL, UNIQUE(student_id,cid));
+CREATE INDEX IF NOT EXISTS ix_dars_voqea_bola ON dars_voqea(student_id,dars);`);
+const DV_TUR = new Set(['o', 'k', 'y']), DV_DARS_MS = 60000, DV_MASHQ_N = 5, DV_MASHQ_OYNA = 2 * 3600e3;
+const dvIns = db.prepare('INSERT OR IGNORE INTO dars_voqea(student_id,dars,tur,seans,davom_ms,n,ok,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
+const dvDalil = sid => { // dars -> { dars: {son, tasdiq, at}, mashq: {son, tasdiq, at, eng_yaxshi} } — faqat hisob
+  const D = new Map(), g = d => D.get(d) || (D.set(d, { dars: d, ochilgan: 0, korilgan: { son: 0, tasdiq: 0, at: null }, mashq: { son: 0, tasdiq: 0, at: null } }), D.get(d));
+  const M = all("SELECT dars,daraja,togri,at FROM javoblar WHERE student_id=? AND rejim='m' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
+  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  for (const r of all('SELECT dars,tur,seans,davom_ms,at FROM dars_voqea WHERE student_id=? ORDER BY id', sid)) {
+    const x = g(r.dars);
+    if (r.tur === 'o') x.ochilgan++;
+    else if (r.tur === 'k') { x.korilgan.son++; x.korilgan.at = r.at; if ((+r.davom_ms || 0) >= DV_DARS_MS) x.korilgan.tasdiq++; }
+    else { x.mashq.son++; x.mashq.at = r.at; if (mashqDalil(r.dars, r.at)) x.mashq.tasdiq++; }
+  }
+  return D;
+};
 A['jv.yoz'] = (u, b) => {
   const kids = yolKids(u); const k = kids.find(x => x.id === +b.student_id) || (+b.student_id ? null : kids[0]); need(k);
   const rows = Array.isArray(b.rows) ? b.rows.slice(0, 50) : []; if (!rows.length) return { n: 0 };
@@ -3490,8 +3515,9 @@ A['jv.yoz'] = (u, b) => {
   const son = (v, a, z) => Math.max(a, Math.min(z, Math.floor(+v || 0)));
   tx(() => { for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || !JV_REJ.has(r.r)) continue;
+    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue;
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
+    if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; HK += c; WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);
     const c = Number(x.changes) || 0; n += c; HK += c; WRITES += c; // sahifa ma'lumoti versiyasiga ta'sir qilmaydi: minglab bola javob yozganda hammaning sahifasi qayta yuklanmasin
   } });
@@ -3530,7 +3556,7 @@ function jvQiyin(sid, sm) {
 const jvYashir = ids => { if (ids.length) run(`UPDATE javoblar SET student_id=-student_id, ochgan=? WHERE student_id IN (${inList(ids)})`, now(), ...ids); };
 const jvQaytar = ids => { for (const id of ids) run('UPDATE OR IGNORE javoblar SET student_id=?, ochgan=NULL WHERE student_id=?', id, -id); };
 setInterval(() => { try { run('DELETE FROM javoblar WHERE student_id<0 AND ochgan<?', new Date(Date.now() - 31 * 864e5).toISOString()); } catch (e) { } }, 6 * 36e5).unref();
-const JV_JS = "// JAVOBLAR DAFTARI (29.11.2026): dars ichidagi har javob serverga yoziladi. Dars fayli o'zgarmaydi — server shu faylni dars oxiriga ulaydi.\n// Internet uzilsa javoblar qurilmada navbatda turadi va ulanib yuboriladi. Darsning ko'rinishi va ishlashiga ta'sir qilmaydi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KOD=m[1],NK='yx-jv',TK='yx-jv-toxta',SE=Math.random().toString(36).slice(2,10)+Date.now().toString(36),n=0,band=false,tm=0;\ntry{if(sessionStorage.getItem(TK))return}catch(e){}\nvar sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar qis=function(el,mx){return el?String(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,mx):''};\nvar oqi=function(){try{var a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};\nvar yoz=function(a){try{localStorage.setItem(NK,JSON.stringify(a.slice(-400)))}catch(e){}};\nvar hol=null,savolT=Date.now(),xatoN=0,savolK='';\nvar tur=function(b){var qz=b.closest('#qz');if(qz){if(!b.closest('.qo')||b.dataset.i==null)return null;var rj=document.body.dataset.rj;return rj==='m'?'m':rj==='t'?'t':'s'}return b.closest('.opts')?'d':null};\n// 1-qadam (dars kodidan OLDIN): tugmaning bosilishdan oldingi holati\ndocument.addEventListener('click',function(e){hol=null;var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;var r=tur(b);if(!r)return;\n if(b.disabled||b.classList.contains('ok')||b.classList.contains('no'))return;\n var k,sv;if(r==='d'){var all=[].slice.call(document.querySelectorAll('.opts')),o=b.closest('.opts');k='d'+all.indexOf(o);sv='Dars savoli '+(all.indexOf(o)+1)}\n else{var qv=document.querySelector('#qz .qv');sv=qis(qv,300);k=r+'|'+sv}\n if(k!==savolK){savolK=k;xatoN=0}\n var lv=document.querySelector('#qz .lv b');hol={b:b,r:r,sv:sv,lv:r==='m'&&lv?parseInt(lv.textContent,10)||0:0}},true);\n// 2-qadam (dars kodidan KEYIN): dars tugmani to'g'ri ('ok') yoki xato ('no') deb belgiladimi\ndocument.addEventListener('click',function(){var h=hol;hol=null;if(!h)return;var ok=h.b.classList.contains('ok'),no=h.b.classList.contains('no');if(!ok&&!no)return;\n var t=Date.now(),row={c:SE+'-'+(++n),d:KOD,r:h.r,q:h.sv,a:qis(h.b,120),ok:ok?1:0,u:xatoN+1,lv:h.lv,ms:Math.max(0,Math.min(3600000,t-savolT)),se:SE,t:t,s:sid};\n if(ok)xatoN=0;else xatoN++;var a=oqi();a.push(row);yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)},false);\n// savol almashganda vaqt hisobi yangidan\ntry{var qz=document.getElementById('qz');if(qz)new MutationObserver(function(){savolT=Date.now()}).observe(qz,{childList:true})}catch(e){}\nfunction yubor(){if(band)return;var a=oqi();if(!a.length)return;band=true;var S=a[0].s||0,qism=a.filter(function(x){return(x.s||0)===S}).slice(0,50); // har bolaning javobi o'z nomiga\n fetch('/api/jv.yoz',{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify({student_id:S,rows:qism})}).then(function(r){\n  if(r.ok||r.status===400){var s={};qism.forEach(function(x){s[x.c]=1});yoz(oqi().filter(function(x){return!s[x.c]}))} // 400 — yaroqsiz yozuv: qayta yuborilmaydi\n  else if(r.status===401||r.status===403){try{sessionStorage.setItem(TK,'1')}catch(e){}yoz([])} // bola kabineti emas (ustoz, CEO) — yozilmaydi\n  band=false;if(r.ok&&oqi().length)setTimeout(yubor,300)}).catch(function(){band=false;setTimeout(yubor,20000)})}\naddEventListener('online',yubor);\naddEventListener('pagehide',function(){var a=oqi();if(!a.length)return;try{var S=a[0].s||0;navigator.sendBeacon('/api/jv.yoz',new Blob([JSON.stringify({student_id:S,rows:a.filter(function(x){return(x.s||0)===S}).slice(0,50)})],{type:'application/json'}))}catch(e){}});\nsetTimeout(yubor,2500);\n}catch(e){}\n})();\n";
+const JV_JS = "// JAVOBLAR DAFTARI (29.11.2026): dars ichidagi har javob serverga yoziladi. Dars fayli o'zgarmaydi — server shu faylni dars oxiriga ulaydi.\n// Internet uzilsa javoblar qurilmada navbatda turadi va ulanib yuboriladi. Darsning ko'rinishi va ishlashiga ta'sir qilmaydi.\n(function(){'use strict';\ntry{\nvar m=/\\/darslar\\/([0-9][0-9A-Za-z]{1,11})\\.html/i.exec(location.pathname);if(!m)return;\nvar KOD=m[1],NK='yx-jv',TK='yx-jv-toxta',SE=Math.random().toString(36).slice(2,10)+Date.now().toString(36),n=0,band=false,tm=0;\ntry{if(sessionStorage.getItem(TK))return}catch(e){}\nvar sid=0;try{sid=+new URLSearchParams(parent.location.search).get('sid')||0}catch(e){}\nvar qis=function(el,mx){return el?String(el.textContent||'').replace(/\\s+/g,' ').trim().slice(0,mx):''};\nvar oqi=function(){try{var a=JSON.parse(localStorage.getItem(NK)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}};\nvar yoz=function(a){try{localStorage.setItem(NK,JSON.stringify(a.slice(-400)))}catch(e){}};\nvar hol=null,savolT=Date.now(),xatoN=0,savolK='';\nvar tur=function(b){var qz=b.closest('#qz');if(qz){if(!b.closest('.qo')||b.dataset.i==null)return null;var rj=document.body.dataset.rj;return rj==='m'?'m':rj==='t'?'t':'s'}return b.closest('.opts')?'d':null};\n// 1-qadam (dars kodidan OLDIN): tugmaning bosilishdan oldingi holati\ndocument.addEventListener('click',function(e){hol=null;var b=e.target&&e.target.closest&&e.target.closest('button');if(!b)return;var r=tur(b);if(!r)return;\n if(b.disabled||b.classList.contains('ok')||b.classList.contains('no'))return;\n var k,sv;if(r==='d'){var all=[].slice.call(document.querySelectorAll('.opts')),o=b.closest('.opts');k='d'+all.indexOf(o);sv='Dars savoli '+(all.indexOf(o)+1)}\n else{var qv=document.querySelector('#qz .qv');sv=qis(qv,300);k=r+'|'+sv}\n if(k!==savolK){savolK=k;xatoN=0}\n var lv=document.querySelector('#qz .lv b');hol={b:b,r:r,sv:sv,lv:r==='m'&&lv?parseInt(lv.textContent,10)||0:0}},true);\n// 2-qadam (dars kodidan KEYIN): dars tugmani to'g'ri ('ok') yoki xato ('no') deb belgiladimi\ndocument.addEventListener('click',function(){var h=hol;hol=null;if(!h)return;var ok=h.b.classList.contains('ok'),no=h.b.classList.contains('no');if(!ok&&!no)return;\n var t=Date.now(),row={c:SE+'-'+(++n),d:KOD,r:h.r,q:h.sv,a:qis(h.b,120),ok:ok?1:0,u:xatoN+1,lv:h.lv,ms:Math.max(0,Math.min(3600000,t-savolT)),se:SE,t:t,s:sid};\n if(ok)xatoN=0;else xatoN++;var a=oqi();a.push(row);yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)},false);\n// savol almashganda vaqt hisobi yangidan\ntry{var qz=document.getElementById('qz');if(qz)new MutationObserver(function(){savolT=Date.now()}).observe(qz,{childList:true})}catch(e){}\nfunction yubor(){if(band)return;var a=oqi();if(!a.length)return;band=true;var S=a[0].s||0,qism=a.filter(function(x){return(x.s||0)===S}).slice(0,50); // har bolaning javobi o'z nomiga\n fetch('/api/jv.yoz',{method:'POST',headers:{'Content-Type':'application/json','X-Yx-Bg':'1'},credentials:'same-origin',body:JSON.stringify({student_id:S,rows:qism})}).then(function(r){\n  if(r.ok||r.status===400){var s={};qism.forEach(function(x){s[x.c]=1});yoz(oqi().filter(function(x){return!s[x.c]}))} // 400 — yaroqsiz yozuv: qayta yuborilmaydi\n  else if(r.status===401||r.status===403){try{sessionStorage.setItem(TK,'1')}catch(e){}yoz([])} // bola kabineti emas (ustoz, CEO) — yozilmaydi\n  band=false;if(r.ok&&oqi().length)setTimeout(yubor,300)}).catch(function(){band=false;setTimeout(yubor,20000)})}\naddEventListener('online',yubor);\naddEventListener('pagehide',function(){var a=oqi();if(!a.length)return;try{var S=a[0].s||0;navigator.sendBeacon('/api/jv.yoz',new Blob([JSON.stringify({student_id:S,rows:a.filter(function(x){return(x.s||0)===S}).slice(0,50)})],{type:'application/json'}))}catch(e){}});\n// DARS VA MASHQ TUGASHI SERVERDA (01.12.2026): dars ochilgani ('o'), oxirigacha ko'rilgani ('k') va mashq yakunlangani ('y') ham shu navbat bilan yuboriladi.\n// Dars fayli tugaganini qurilma xotirasiga yozadi (yx-dars-/yx-jonli-/yx-mashq-<kod>) — o'sha yozuvni ushlaymiz, dars kodi o'zgarmaydi.\nvar T0=Date.now(),vq=function(r,x){try{var t=Date.now(),a=oqi();a.push({c:SE+'-'+r+(++n),d:KOD,r:r,q:'',a:'',ok:1,u:1,lv:0,ms:Math.max(0,Math.min(3600000,t-T0)),se:SE,t:t,s:sid,vn:x&&+x.n||0,vk:x&&+x.ok||0});yoz(a);clearTimeout(tm);tm=setTimeout(yubor,1500)}catch(e){}};\ntry{var si=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){si.apply(this,arguments);try{if(this===localStorage){var r=k==='yx-dars-'+KOD||k==='yx-jonli-'+KOD?'k':k==='yx-mashq-'+KOD?'y':'';if(r){var x=null;try{x=JSON.parse(v)}catch(e){}vq(r,x)}}}catch(e){}}}catch(e){}\nvq('o',null);\nsetTimeout(yubor,2500);\n}catch(e){}\n})();\n";
 const JV_TAG = crypto.createHash('sha256').update(JV_JS).digest('hex').slice(0, 16);
 // ---------------- MASHQ VA TEST SERVERDAN (30.11.2026, Siroj: "mavjud darslarni misollar bazasi bilan birlashtir, javobni server tekshirsin").
 // Dars fayllari O'ZGARMAYDI: tushuntirish, ovoz, rasm, animatsiya, pog'onalar, maqtov ovozlari va yakun oynalari o'z joyida qoladi.
@@ -3760,12 +3786,52 @@ const kxNatija = sid => {
     const d = D.get(x.dars) || (D.set(x.dars, { dars: x.dars, nom: KX.d[x.dars] ? KX.d[x.dars][0] : '', tur: kxTur(x.dars), boshlangan: 0, testlar: 0, eng_yaxshi: null, majburiy: null, oxirgi: x.at }), D.get(x.dars));
     d.boshlangan++; if (x.at > d.oxirgi) d.oxirgi = x.at;
     if (x.n < MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi
-    d.testlar++; if (d.eng_yaxshi == null || x.ok > d.eng_yaxshi) { d.eng_yaxshi = x.ok; d.majburiy = { togri: x.mjok, jami: x.mj }; }
+    d.testlar++; if (d.eng_yaxshi == null || x.ok > d.eng_yaxshi) { d.eng_yaxshi = x.ok; d.majburiy = { togri: x.mjok, jami: x.mj }; } d.oxirgi_natija = x.ok; // eng yaxshisi kamaymaydi (mukofot), oxirgisi o'zgarib turadi (bilim)
   }
   const kun = new Set(all('SELECT at FROM javoblar WHERE student_id=? ORDER BY id DESC LIMIT 20000', sid).map(r => new Date(Date.parse(r.at) + 5 * 3600e3).toISOString().slice(0, 10)));
   const td = today(); let kk = 0, i = kun.has(td) ? 0 : 1; while (i < 400 && kun.has(kunOldin(i))) { kk++; i++; }
-  return { darslar: [...D.values()].sort((a, b) => a.dars < b.dars ? -1 : 1), kunlar: { jami: kun.size, ketma_ket: kk, bugun: kun.has(td) } };
+  let V = null; try { V = dvDalil(sid); } catch { }
+  const qadam = [...(V ? V.values() : [])].map(d => ({ dars: d.dars, nom: KX.d[d.dars] ? KX.d[d.dars][0] : '', ochilgan: d.ochilgan, korilgan: d.korilgan, mashq: d.mashq })).sort((a, b) => a.dars < b.dars ? -1 : 1);
+  return { darslar: [...D.values()].sort((a, b) => a.dars < b.dars ? -1 : 1), qadamlar: qadam, kunlar: { jami: kun.size, ketma_ket: kk, bugun: kun.has(td) } };
 };
+// MUKOFOT VA BILIM DARAJASI ALOHIDA (Siroj, 01.12.2026). Mukofot — bola yig'gani: ball, yulduz, tugagan mavzular, eng uzun ketma-ketlik, medallar.
+// U HECH QACHON kamaymaydi. Bilim darajasi — bola HOZIR nimani biladi: bilim pasporti (ko'nikma bo'yicha oxirgi javoblar) va har darsning OXIRGI
+// to'liq testi. U yangi natijaga qarab o'zgaradi, pasayishi ham mumkin. Ikkalasi bir-biridan hisoblanmaydi: ball ko'p bo'lsa ham bilim past chiqishi mumkin.
+const kxHolat = (sid, grade) => {
+  const prog = yolProg(sid); let sum = null;
+  if (yolObj(prog) && prog.v === 1) { const es = prog.sum; yolBirlash(prog, null, sid); sum = yolHisob(prog, grade, es) || yolObj(es); }
+  const o = sum ? olovOf(sum) : { cur: 0, best: 0 };
+  const medal = {}; for (const r of all('SELECT grade,data FROM kj_prog WHERE student_id=?', sid)) { try { const P = yolObj((JSON.parse(r.data) || {}).P) || {}; medal[r.grade] = Object.values(P).reduce((n, v) => n + (Math.floor(+v) || 0), 0); } catch { } }
+  const P = kxPasport(sid), son = { egallagan: 0, organmoqda: 0, qiynalmoqda: 0, kam: 0 }; for (const h of P.H.values()) son[h]++;
+  const bah = son.egallagan + son.organmoqda + son.qiynalmoqda, N = kxNatija(sid);
+  return {
+    mukofot: { ball: sum ? +sum.ball || 0 : 0, yulduz: sum ? +sum.stars || 0 : 0, tugagan_mavzu: sum ? +sum.done || 0 : 0, jami_mavzu: sum ? +sum.total || 0 : 0, eng_uzun_ketma_ket: o.best, kelajak_medal_bali: medal, kamaymaydi: true },
+    bilim: { konikma: son, baholangan: bah, egallagan_foiz: bah ? Math.round(100 * son.egallagan / bah) : null, // baholash uchun javob yetarli bo'lmasa foiz yo'q
+      darslar: N.darslar.filter(d => d.testlar).map(d => ({ dars: d.dars, nom: d.nom, oxirgi_test: d.oxirgi_natija, eng_yaxshi_test: d.eng_yaxshi, testlar: d.testlar })), ozgaradi: true },
+  };
+};
+// INDIVIDUAL TA'LIM REJASI (virtual ustoz uchun server hisobi; tashqi AI yo'q). Tayyor matn emas — QADAMLAR ro'yxati: nima qilish, qaysi dars, nega (dalil sonlari).
+// Tartib: 1) qiynalayotgan ko'nikmaning qiynalayotgan oldingi ko'nikmasi; 2) qiynalayotgan ko'nikmaning darsi; 3) boshlangan mavzuning tugamagan qadami
+// (dars → mashq → test); 4) o'rganilayotgan ko'nikmaga mashq; 5) navbatdagi yangi mavzu. Eng ko'pi REJA_MAX qadam. Pog'onalar mexanizmi o'zgarmaydi.
+// Tartib — texnik taklif; pedagogik jihatdan Siroj jamoasi tasdiqlagach o'zgartiriladi (xato turiga mos tushuntirish — katalog tasdiqlangach).
+const REJA_MAX = 5;
+const kxReja = (sid, grade) => {
+  const out = [], P = kxPasport(sid), T = kxTavsiya(P), qosh = x => { if (out.length < REJA_MAX) out.push(x); };
+  const tv = t => ({ tur: t.tur, konikma: t.konikma, nom: t.nom, sabab: t.sabab, dalil: { togri: t.togri, jami: t.jami }, darslar: t.darslar.slice(0, 2) });
+  for (const t of T) if (t.tur !== 'mashq') qosh(tv(t));
+  const prog = yolProg(sid), M = yolMavzu(grade), p = yolObj(prog) && prog.v === 1 ? yolBirlash(prog, null, sid) : { st: {} };
+  if (M) {
+    const f = (c, k) => p.st[c] && p.st[c][k] ? 1 : 0;
+    for (const t of M.main) { if (!f(t.id, 'dars') || f(t.id, 'known') || (f(t.id, 'mashq') && f(t.id, 'test'))) continue; // boshlangan, tugamagan
+      qosh({ tur: 'davom', qadam: !f(t.id, 'mashq') ? 'mashq' : 'test', darslar: [{ dars: t.id, nom: t.n }], dalil: { test_eng_yaxshi: +p.st[t.id].tb || 0, testlar: +p.st[t.id].tn || 0 } }); if (out.filter(x => x.tur === 'davom').length >= 2) break; }
+  }
+  for (const t of T) if (t.tur === 'mashq') qosh(tv(t));
+  if (M) { const yangi = M.main.find(t => !(p.st[t.id] && (p.st[t.id].dars || p.st[t.id].known))); if (yangi) qosh({ tur: 'yangi', qadam: 'dars', darslar: [{ dars: yangi.id, nom: yangi.n }], dalil: null }); }
+  return out;
+};
+const kxBola = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); const s = studentInfo(sid); need(s); return s; };
+A['holat.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, ...kxHolat(s.id, s.grade) }; };
+A['reja.get'] = (u, b) => { const s = kxBola(u, b); return { student_id: s.id, qadamlar: kxReja(s.id, s.grade), qoida: { eng_kopi: REJA_MAX } }; };
 A['natija.get'] = (u, b) => { const sid = +b.student_id; need(sid > 0 && jvKora(u, sid)); return { student_id: sid, ...kxNatija(sid) }; };
 A['pasport.get'] = (u, b) => { // ko'radi: ota-ona o'z farzandini, sinf rahbari o'z sinfini, direktor o'z maktabini, jamoa hammani (jv.xulosa kabi)
   const sid = +b.student_id; need(sid > 0 && jvKora(u, sid));

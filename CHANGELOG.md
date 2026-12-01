@@ -1,5 +1,14 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Dars va mashq tugashi serverda, mukofot va bilim alohida, individual reja (5.2, uchinchi bo'lak)
+
+- **Dars va mashq tugashi serverda** (`dars_voqea` jadvali, `dvDalil`): dars sahifasi "ochildi", "oxirigacha ko'rildi", "mashq yakunlandi" voqeasini javoblar navbati bilan yuboradi. Server dalil bilan solishtiradi (dars kamida 1 daqiqa; mashq — 2 soat ichida kamida 5 javob va 5-pog'onada to'g'ri javob). Dalilsiz voqea "tasdiqlanmagan" bo'lib turadi; mukofot hech kimdan olinmaydi. `natija.get` → `qadamlar`.
+- **Mukofot va bilim alohida** (`holat.get`, `kxHolat`): mukofot (ball, yulduz, tugagan mavzu, medal) kamaymaydi; bilim darajasi (pasport, har darsning oxirgi testi) yangi natijaga qarab o'zgaradi, pasayishi ham mumkin.
+- **Individual reja** (`reja.get`, `kxReja`): eng ko'pi 5 qadam, dalili bilan; tayyor matn emas, ko'rinishga bog'lanmagan. Tartib — texnik taklif.
+- "Kelajak matematikasi": sahifasi hozir "Tez orada" holatida, medal hisoblaydigan kod saytda yo'q; yig'ilgan medallar serverda saqlanadi va kamaymaydi (`holat.get` da ko'rinadi).
+- Xato turlari katalogi loyihasi: `/mnt/project-files/xato-turlari/` (saytga ulanmagan).
+- Tekshiruv: `tekshiruv/yol.js` (33 ta), `tekshiruv/javoblar.js` (haqiqiy dars sahifasida voqealar).
+
 ## 30.11.2026 — O'quv yo'li bali serverda (5.2, ikkinchi bo'lak)
 
 - Ball, yulduz va tugagan mavzular sonini endi SERVER hisoblaydi (`yolHisob`); bola sahifasi (`k/yol`) faqat voqeani aytadi va server javobini ko'rsatadi. Brauzer yuborgan tayyor ball ishlatilmaydi.
