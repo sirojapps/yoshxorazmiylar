@@ -62,7 +62,7 @@ Reja: `MASTER_PLAN.md`. Topilmalar: `AUDIT.md`. Har ish bo'lagi oxirida shu fayl
 |---|---|---|
 | 6.1 | 61 dars va 2 440 qolip ro'yxati, dars ↔ qolip xaritasi | Bajarilgan: dars kodi = qoliplar fayli kodi, 61/61 ulangan, bazasiz dars yo'q. Xarita: loyiha fayllari `dars-baza-moslik/xarita.json` |
 | 6.2 | Savol, javob tekshiruvi, test bahosi serverda | Testdan o'tgan (`tekshiruv/mq.js`, CI) |
-| 6.3 | Xato turlari daftarda (bilim diagnostikasi uchun) | Bajarilgan: `javoblar.qolip`, `javoblar.xato` (7 320 xato varianti, hammasi izohli). Ko'rinishi (ota-ona, ustoz) — keyingi ish |
+| 6.3 | Xato turlari daftarda (bilim diagnostikasi uchun) | Bajarilgan: `javoblar.qolip`, `javoblar.xato` (7 320 xato varianti, hammasi izohli). Ko'rinishi (ota-ona, ustoz) — keyingi ish. 01.12: 7 320 xato javob xato turiga taxminan bog'landi (6 927 taxminiy, 393 noma'lum; tasdiqlangani 0, serverga yuklanmagan) — jamoa tekshiruvi kutilmoqda |
 | 6.4 | "Ustoz yechadi" bazadagi qadamlar bilan | Testdan o'tgan |
 | 6.5 | 61 darsda brauzer sinovi, 2 440 rasm telefonda | Bajarilgan (qo'lda; CI da 2A1, 2A7) |
 | 6.6 | 3–4-sinf dars kodlarini mavzular daraxti (PB_TOPICS) bilan moslash | 30.11: nomi va mazmuni to'liq mos 8 dars bog'landi (`DARS_MAVZU`, testdan o'tgan). Qolgan 34 tasi — Kutilmoqda: taqqoslash jadvali tayyor, qaror Siroj bilan birga: https://claude.ai/artifact/TmXQ68BcgD9VC4ncwmR3bb |

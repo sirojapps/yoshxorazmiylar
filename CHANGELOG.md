@@ -1,5 +1,13 @@
 # CHANGELOG — o'zgarishlar tarixi
 
+## 01.12.2026 — Xato izohlari tasnifi (faqat jadval, kod o'zgarmadi)
+
+- 61 darsning 2 440 qolipidagi 7 320 xato javob bittalab ko'rib chiqildi: misol mazmuni, yechimi va xato javob qanday hosil bo'lishi asosida (kalit so'z bilan emas).
+- Natija: 6 927 tasi «taxminiy», 393 tasi «noma'lum» (majburlab tasniflanmagan). «Tasdiqlangan» — 0. Serverga HECH NARSA yuklanmagan, diagnostika o'chiq holicha.
+- Fayllar (loyiha fayllari, omborda emas): `/mnt/project-files/xato-turlari/xato-tasnifi-tekshiruvga.xlsx` (tekshiruvchi ustuni bo'sh), `xato-tasnifi-taxminiy.json`, manba `tasnif/<dars>.txt`.
+- Katalogda yetishmagan turlar (qaror kutilmoqda): amal komponenti nomi; shkala yoki son nurini o'qish; yaxlitlash va chamalash; 0 va 1 bilan amal xossalari; bo'luvchi va karrali tushunchasi.
+- O'quv yo'li sahifasi tekshirildi: mahalliy hisob faqat server javobi kelguncha ko'rinadi, keyin server hisobi bilan almashadi; server mijoz yuborgan yig'indini hisobga olmaydi. Kod o'zgarmadi.
+
 ## 01.12.2026 — Sinf bo'yicha pasport, indekslar
 
 - `pasport.sinf` (o'qituvchi o'z sinfi, direktor o'z maktabi, jamoa): qaysi ko'nikmada nechta o'quvchi qiynalmoqda va kimlar; har o'quvchining qisqa holati. Faqat hisob, kabinetda ko'rinish qo'shilmagan.
