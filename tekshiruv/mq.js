@@ -62,7 +62,9 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
     ok((await mk()('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() })).s === 401, 'kirmagan odam savol ola olmaydi');
     { const r = await ceo('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() });
       ok(r.s === 200 && typeof r.j.tok === 'string' && r.j.q && r.j.v && Array.isArray(r.j.o) && r.j.o.length === 4, 'savol, rasm va 4 javob keldi');
-      ok(JSON.stringify(Object.keys(r.j).sort()) === JSON.stringify(['k', 'o', 'q', 'tok', 'v']), 'javobda to‘g‘ri variant, izoh yoki yechim yo‘q (faqat savol)');
+      ok(JSON.stringify(Object.keys(r.j).filter(k => k !== 'oh').sort()) === JSON.stringify(['k', 'o', 'q', 'tok', 'v']), 'javobda to‘g‘ri variant, izoh yoki yechim yo‘q (faqat savol; oh — savol ovozining xeshi)');
+      ok(!r.j.oh, 'Ustoz ovozi kaliti qo‘yilmagan: savol ovozsiz, ElevenLabs‘ga hech narsa yuborilmaydi');
+      ok((await otaA('mq.ovoz', { h: 'a'.repeat(32) })).s === 404 && (await otaA('mq.ovoz', { h: '../x' })).s === 400, 'mq.ovoz: server o‘zi tuzmagan matnga ovoz yasalmaydi (404/400)');
       const t = och(r.j.tok), ochiq = JSON.stringify(r.j); ok(t.f.filter(Boolean).length === 3 && t.f.every(x => !x || !ochiq.includes(x)) && t.z.length > 5 && !ochiq.includes(t.z), 'izohlar va yechim faqat shifrlangan belgida (ochiq javobda yo‘q)');
       ok(t.f[t.c] === '' && t.f.filter((x, i) => i !== t.c).every(x => x.length > 0), 'xato izohlari faqat xato variantlarga bog‘langan, to‘g‘ri javobda izoh yo‘q'); }
     { let yaxshi = true; for (let lv = 1; lv <= 5; lv++) for (let n = 0; n < 12; n++) { const r = await ceo('mq.savol', { dars: '2A1', rejim: 'm', daraja: lv, seans: se() }); const want = { 1: [2], 2: [2], 3: [2, 3], 4: [3, 4], 5: [4, 5] }[lv]; if (r.s !== 200 || !want.includes(LV[r.j.k]) || och(r.j.tok).l !== lv) yaxshi = false; }

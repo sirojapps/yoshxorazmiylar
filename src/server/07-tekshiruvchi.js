@@ -23,7 +23,7 @@ migrate('2026-11-25-01-tekshiruvchi', () => {
   return {};
 });
 const isTk = u => u.role === 'tekshiruvchi';
-const TK_ACTS = new Set(['tk.get', 'tk.mv', 'tk.ok', 'tk.izoh', 'tk.oqildi', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim']); // mq.*: darsdagi mashqni bazadan ko'radi (hech narsa yozilmaydi)
+const TK_ACTS = new Set(['tk.get', 'tk.mv', 'tk.ok', 'tk.izoh', 'tk.oqildi', 'mq.savol', 'mq.javob', 'mq.natija', 'mq.yechim', 'mq.ovoz']); // mq.*: darsdagi mashqni bazadan ko'radi (hech narsa yozilmaydi)
 const tkRef = v => { const r = String(v ?? '').slice(0, 40); if (!/^[qpdm]:[0-9A-Za-z-]{1,30}$/.test(r)) bad('Noto‘g‘ri belgi'); return r; };
 const tkDarslar = () => { try { return fs.readdirSync(path.join(PUBLIC, 'darslar')).map(f => /^([0-9][0-9A-Za-z]{1,11})\.html$/.exec(f)?.[1]).filter(Boolean); } catch { return []; } };
 const tkIzohRow = r => ({ id: r.id, ref: r.ref, nom: r.nom, tur: r.tur, matn: r.matn, at: r.at, javob: r.javob || '', javob_at: r.javob_at || null, javob_seen: !!r.javob_seen });

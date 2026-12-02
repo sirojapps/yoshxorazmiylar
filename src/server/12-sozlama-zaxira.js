@@ -12,8 +12,9 @@ const { TG_API, chatsOfPhone, notifyUsers, sleep, tgLoop } = require('./11-teleg
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const failBlocked = (...a) => require('./25-kirish-sessiya').failBlocked(...a);
 const failBump = (...a) => require('./25-kirish-sessiya').failBump(...a);
+const ovKalitSina = (...a) => require('./18-mashq-test').ovKalitSina(...a);
 // ---------------------------------------------------------------- settings (CEO)
-const SET_KEYS = ['bot_token', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
+const SET_KEYS = ['bot_token', 'el_key', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
   'sch_name', 'sch_about', 'sch_address', 'sch_phone', 'sch_telegram', 'sch_instagram', 'sch_facebook', 'sch_youtube', 'sch_site',
   'cert_top', 'cert_title', 'cert_ribbon', 'cert_award', 'cert_body', 'cert_wish', 'cert_tuman'];
 // sertifikat matnlari: bo'sh qoldirilsa, shu asl matnlar ishlatiladi
@@ -284,7 +285,8 @@ A['backup.restore'] = (u, b) => {
 };
 A['settings.get'] = u => {
   need(u.role === 'ceo');
-  const o = {}; for (const k of SET_KEYS) o[k] = k === 'bot_token' ? (getSet(k) ? '••••••' + getSet(k).slice(-4) : '') : getSet(k);
+  const o = {}; for (const k of SET_KEYS) o[k] = k === 'bot_token' || k === 'el_key' ? (getSet(k) ? '••••••' + getSet(k).slice(-4) : '') : getSet(k);
+  o.el_ok = !!getSet('el_key');
   o.sch_name ||= 'KARAKUL INTERNATIONAL SCHOOL'; o.sch_address ||= 'Qorako‘l tumani, Buxoro viloyati';
   o.signer ||= 'Abdurashidov G‘ulom O‘ktamovich'; o.signer_role ||= 'Loyiha rahbari';
   for (const k in DEFAULT_TEXTS) o[k] ||= DEFAULT_TEXTS[k];
@@ -306,6 +308,7 @@ A['settings.save'] = async (u, b) => {
     if (!me.ok) bad('Kalit noto‘g‘ri. BotFather bergan kalitni to‘liq nusxalang.');
     setSet('bot_username', me.result.username); setSet('bot_error', '');
   }
+  if (b.key === 'el_key' && v) { v = v.trim(); await ovKalitSina(v); } // (02.12.2026) Ustoz ovozi: kalit ishlashini tekshiramiz
   if (b.key === 'ceo_phone') v = phone9(v);
   setSet(b.key, v);
   if (b.key === 'bot_token' && process.env.YX_TEST !== '1') tgLoop();

@@ -9,6 +9,7 @@ const { SANOQ, all, now } = require('./01-baza-sxema');
 const { HttpErr, bad, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
 const { yolKids } = require('./16-oquv-yoli');
+const { getSet } = require('./09-ota-ona-sozlama');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const kxPasport = (...a) => require('./19-konikma-pasport-reja').kxPasport(...a);
 const kxTur = (...a) => require('./19-konikma-pasport-reja').kxTur(...a);
@@ -194,6 +195,61 @@ const mqYechimTuz = (Q, qi, sd) => { // "Ustoz yechadi": qadamlar matni va har q
 };
 const mqBola = (u, sid) => { sid = +sid || 0; return sid && u.role === 'ota' && yolKids(u).some(x => x.id === sid) ? sid : 0; }; // ustoz/CEO ko'rib chiqsa daftarga yozilmaydi
 const MQ_SON = new Map(); let mqKun = ''; // kunlik chegara (bir odamga MQ_KUN savol): faqat xotirada, bazaga yozilmaydi
+// ---------------- USTOZ OVOZI BAZADAGI SAVOLDA (02.12.2026, Siroj: "bazadan kelsa ham ovozlashtir").
+// Bazadagi savol har safar yangi sonlar bilan tuziladi, shuning uchun ovozni oldindan yozib bo'lmaydi. Savol tuzilganda uning matni
+// (sonlar so'z bilan) xeshlanadi; bola sahifasi mq.ovoz bilan shu xeshni so'raydi. Ovoz diskda bo'lsa darhol beriladi, bo'lmasa
+// ElevenLabs (darslardagi Firdavs ovozi) bir marta yasaydi va diskka saqlaydi — keyingi safar pul ketmaydi.
+// Kalit CEO kabinetida (Tizim sozlamalari → Ustoz ovozi) saqlanadi; kalit bo'lmasa savol avvalgidek ovozsiz chiqadi.
+// Faqat server o'zi tuzgan matn ovozlanadi: sahifa xesh yuboradi, matn yubora olmaydi.
+const OV_DIR = path.join(DATA, 'ovoz-kesh'), OV_VOICE = 'tsHbvXAh0M61xzsgDqlk', OV_MATN = new Map(), OV_ISH = new Map();
+const SON1 = ['', 'bir', 'ikki', 'uch', 'to‘rt', 'besh', 'olti', 'yetti', 'sakkiz', 'to‘qqiz'];
+const SON10 = ['', 'o‘n', 'yigirma', 'o‘ttiz', 'qirq', 'ellik', 'oltmish', 'yetmish', 'sakson', 'to‘qson'];
+const son3 = n => { const y = Math.floor(n / 100), o = Math.floor(n % 100 / 10), b = n % 10; return [y ? (y > 1 ? SON1[y] + ' ' : '') + 'yuz' : '', SON10[o], SON1[b]].filter(Boolean).join(' '); };
+const sonSoz = n => { // 0 … 999 999 999 — o'zbekcha so'z bilan (73 -> yetmish uch, 30 000 -> o'ttiz ming)
+  n = Math.floor(n); if (!(n >= 0) || n > 999999999) return String(n); if (n === 0) return 'nol';
+  const mln = Math.floor(n / 1e6), ming = Math.floor(n % 1e6 / 1000), q = n % 1000;
+  return [mln ? son3(mln) + ' million' : '', ming ? (ming > 1 ? son3(ming) + ' ' : '') + 'ming' : '', q ? son3(q) : ''].filter(Boolean).join(' ');
+};
+const tartibSoz = n => { const w = sonSoz(n); return w + (/[aeiouoʻ‘]$/.test(w) ? 'nchi' : 'inchi'); }; // 3- -> uchinchi, 2- -> ikkinchi
+const ovozMatn = h => { // savol HTML -> o'qiladigan matn
+  let t = String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&[a-z]+;/g, ' ');
+  t = t.replace(/(\d)[  ](?=\d{3}(?!\d))/g, '$1'); // 30 000 -> 30000
+  t = t.replace(/\s*[□▢◻]\s*/g, ' noma’lum son ');
+  t = t.replace(/(\d)\s*·\s*(?=\d)/g, '$1 ko‘paytiruv ').replace(/(\d)\s*\+\s*(?=\d)/g, '$1 qo‘shuv ').replace(/(\d)\s*[−–]\s*(?=\d)/g, '$1 ayiruv ').replace(/(\d) - (?=\d)/g, '$1 ayiruv ')
+    .replace(/(\d) : (?=\d)/g, '$1 bo‘linadi ').replace(/\s*=\s*/g, ' teng ').replace(/(\d)\s*>\s*(?=\d)/g, '$1 katta ').replace(/(\d)\s*<\s*(?=\d)/g, '$1 kichik ')
+    .replace(/\+/g, ' qo‘shuv ').replace(/−/g, ' ayiruv ').replace(/·/g, ' ko‘paytiruv ');
+  const BIR = { sm: 'santimetr', mm: 'millimetr', dm: 'detsimetr', km: 'kilometr', kg: 'kilogramm', m: 'metr', g: 'gramm', l: 'litr', min: 'minut', s: 'sekund' };
+  t = t.replace(/(\d)\s*(sm|mm|dm|km|kg|min|m|g|l|s)(?![\p{L}‘’ʻ])/gu, (_, d, b) => d + ' ' + BIR[b]);
+  t = t.replace(/(\d+)-(?=[\p{L}])/gu, (_, d) => tartibSoz(+d) + ' ').replace(/\d+/g, d => sonSoz(+d));
+  t = t.replace(/[—–]/g, ', ').replace(/[“”«»"]/g, '').replace(/\s+([,.!?;:])/g, '$1').replace(/\s+/g, ' ').trim();
+  return t.length >= 3 && t.length <= 600 ? t : '';
+};
+const ovKalit = () => String(getSet('el_key') || '').trim();
+const ovXesh = t => crypto.createHash('sha256').update(OV_VOICE + '|eleven_v4|' + t).digest('hex').slice(0, 32);
+const ovYasa = async (kalit, t, f) => {
+  const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + OV_VOICE + '?output_format=mp3_44100_64', { method: 'POST', headers: { 'Content-Type': 'application/json', 'xi-api-key': kalit },
+    body: JSON.stringify({ text: t, model_id: 'eleven_v4', language_code: 'uz' }), signal: AbortSignal.timeout(30000) });
+  if (!r.ok) { const e = new Error('ElevenLabs ' + r.status); e.st = r.status; throw e; }
+  const buf = Buffer.from(await r.arrayBuffer()); if (buf.length < 500) throw new Error('ovoz bo‘sh keldi');
+  fs.mkdirSync(OV_DIR, { recursive: true }); const tmp = f + '.' + process.pid + '.tmp'; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, f); return buf;
+};
+const ovKalitSina = async v => { // CEO kalitni saqlaganda: bitta qisqa so'z bilan sinab ko'riladi
+  let r = null; try { r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + OV_VOICE + '?output_format=mp3_22050_32', { method: 'POST', headers: { 'Content-Type': 'application/json', 'xi-api-key': v }, body: JSON.stringify({ text: 'Salom.', model_id: 'eleven_v4', language_code: 'uz' }), signal: AbortSignal.timeout(20000) }); } catch (e) { }
+  if (!r) bad('ElevenLabs‘ga ulanib bo‘lmadi. Server internetini tekshiring.');
+  if (r.status === 401 || r.status === 403) bad('Kalit ishlamadi. ElevenLabs‘da kalitga “Text to Speech” ruxsati yoqilganini tekshiring va to‘liq nusxalang.');
+  if (!r.ok) bad('ElevenLabs xato qaytardi (' + r.status + '). Hisobda kredit qolganini tekshiring.');
+};
+const ovozBelgi = q => { // mq.savol javobiga: ovoz xeshi (kalit bo'lmasa — null)
+  const t = ovozMatn(q); if (!t || !ovKalit()) return null; const h = ovXesh(t);
+  OV_MATN.delete(h); OV_MATN.set(h, t); while (OV_MATN.size > 20000) OV_MATN.delete(OV_MATN.keys().next().value); return h;
+};
+A['mq.ovoz'] = async (u, b) => {
+  const h = String(b.h || ''); if (!/^[0-9a-f]{32}$/.test(h)) bad('Ovoz topilmadi');
+  const f = path.join(OV_DIR, h + '.mp3'); try { return { a: fs.readFileSync(f).toString('base64') }; } catch { }
+  const t = OV_MATN.get(h), kalit = ovKalit(); if (!t || !kalit) throw new HttpErr(404, 'Ovoz topilmadi');
+  let p = OV_ISH.get(h); if (!p) { p = ovYasa(kalit, t, f).finally(() => OV_ISH.delete(h)); OV_ISH.set(h, p); }
+  try { return { a: (await p).toString('base64') }; } catch (e) { console.error('Ustoz ovozi yasalmadi:', e.message); throw new HttpErr(503, 'Ovoz hozir yasalmadi'); }
+};
 const yalang = (h, n) => str(String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), n);
 A['mq.savol'] = (u, b) => {
   const dars = String(b.dars || ''), rejim = b.rejim === 't' ? 't' : 'm', seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24);
@@ -235,7 +291,8 @@ A['mq.savol'] = (u, b) => {
   const o = s.ord.map(i => s.o[i]), c = s.ord.indexOf(s.r);
   const tok = mqYop({ u: u.id, s: bola, d: dars, m: rux(qi) && !(rejim === 't' && tur === 'mashq') ? 1 : 0, ki: kx ? kx[2][qi] : -1, r: rejim, l: lv, k: qi, n: Q.tn[qi].slice(0, 120), id: Q.qid[qi] ? Q.qid[qi][0] : null, vr: Q.qid[qi] ? Q.qid[qi][1] : null, xk: s.ord.map(i => s.xk[i]), c, ord: s.ord,
     f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: crypto.randomBytes(6).toString('hex') });
-  return { tok, k: qi, q: s.q, v: s.v, o };
+  let oh = null; try { oh = ovozBelgi(s.q); } catch (e) { }
+  return { tok, k: qi, q: s.q, v: s.v, o, ...(oh ? { oh } : {}) };
 };
 A['mq.javob'] = (u, b) => {
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
@@ -279,4 +336,4 @@ A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan be
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };
 
-module.exports = { MQ_DIR, MQ_TEST, QR, mqBor, mqId, mqYukla };
+module.exports = { MQ_DIR, MQ_TEST, QR, mqBor, mqId, mqYukla, ovKalitSina };
