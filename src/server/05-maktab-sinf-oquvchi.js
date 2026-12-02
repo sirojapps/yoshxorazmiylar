@@ -303,9 +303,91 @@ A['trash.restore'] = (u, b) => {
     run('DELETE FROM trash WHERE id=?', r.id); log(u.id, 'savat.qaytarish', { name: r.label, kind: r.kind }); return {};
   });
 };
+// ---------------------------------------------------------------- izsiz o'chirish (02.12.2026, Siroj): butunlay o'chirilgan odamdan bazada hech narsa qolmaydi —
+// kirishi (ota-ona), Telegram bog'lanishi, botdagi ro'yxati, yozishmalari ham ketadi. To'lov yozuvlari (obunalar) va sertifikatlar daftari qoladi.
+const tr = (q, ...a) => { try { run(q, ...a); } catch (e) { } }; // keyinroq yaratiladigan jadval hali bo'lmasligi mumkin
+const phoneBand = p => !!(one('SELECT 1 x FROM students WHERE phone=?', p) || one('SELECT 1 x FROM student_phones WHERE phone=?', p)); // savatdagi (active=0) bola ham hisob
+const usersOfPhone = p => all('SELECT id,role,phone FROM users WHERE phone LIKE ?', '%' + p).filter(x => phone9(x.phone) === p);
+function userYoq(uids) {
+  uids = uids.filter(id => !demoIds().set.has(+id)); if (!uids.length) return 0; const UL = inList(uids);
+  const ths = all(`SELECT id FROM threads WHERE user_id IN (${UL})`, ...uids).map(r => r.id), TL = inList(ths);
+  const mids = all(`SELECT id FROM messages WHERE thread_id IN (${TL}) OR user_id IN (${UL})`, ...ths, ...uids).map(r => r.id), ML = inList(mids);
+  tr(`DELETE FROM msg_hidden WHERE msg_id IN (${ML}) OR user_id IN (${UL})`, ...mids, ...uids); tr(`DELETE FROM messages WHERE id IN (${ML})`, ...mids);
+  tr(`DELETE FROM reads WHERE thread_id IN (${TL}) OR user_id IN (${UL})`, ...ths, ...uids); tr(`DELETE FROM threads WHERE id IN (${TL})`, ...ths);
+  tr(`DELETE FROM ex_answers WHERE exercise_id IN (SELECT id FROM exercises WHERE user_id IN (${UL}))`, ...uids);
+  for (const t of ['sessions', 'push_subs', 'visits', 'notes', 'rnotes', 'kj_xato', 'exercises', 'approvals', 'audit', 'user_til', 'obuna_sorov']) tr(`DELETE FROM ${t} WHERE user_id IN (${UL})`, ...uids);
+  run(`DELETE FROM users WHERE id IN (${UL})`, ...uids); return uids.length;
+}
+// raqamni unutish: shu raqamda bola qolmagan bo'lsa ota-ona kirishi o'chadi; saytda boshqa kirishi ham qolmasa Telegram bog'lanishi va botdagi ro'yxati ham
+function telTozala(phones) {
+  const n = { kirish: 0, telegram: 0, royxat: 0 };
+  for (const p of new Set([...phones].map(phone9).filter(Boolean))) {
+    if (phoneBand(p)) continue;
+    n.kirish += userYoq(usersOfPhone(p).filter(x => x.role === 'ota').map(x => x.id));
+    if (usersOfPhone(p).length) continue;
+    for (const r of all('SELECT chat_id,phone FROM tg_users WHERE phone LIKE ?', '%' + p)) if (phone9(r.phone) === p) { run('DELETE FROM tg_users WHERE chat_id=?', r.chat_id); n.telegram++; }
+    for (const r of all('SELECT id,phone FROM tg_requests WHERE phone LIKE ?', '%' + p)) if (phone9(r.phone) === p) run('DELETE FROM tg_requests WHERE id=?', r.id);
+    for (const r of all('SELECT id,phone FROM royxat WHERE phone LIKE ?', '%' + p)) if (phone9(r.phone) === p) { tr('DELETE FROM royxat WHERE id=?', r.id); n.royxat++; }
+  }
+  return n;
+}
+function studentIzsiz(sids) {
+  if (!sids.length) return; const SL = inList(sids);
+  const phones = all(`SELECT phone FROM students WHERE id IN (${SL})`, ...sids).concat(all(`SELECT phone FROM student_phones WHERE student_id IN (${SL})`, ...sids)).map(r => r.phone);
+  const ths = all(`SELECT id FROM threads WHERE student_id IN (${SL})`, ...sids).map(r => r.id), TL = inList(ths), mids = all(`SELECT id FROM messages WHERE thread_id IN (${TL})`, ...ths).map(r => r.id);
+  tr(`DELETE FROM msg_hidden WHERE msg_id IN (${inList(mids)})`, ...mids); tr(`DELETE FROM messages WHERE thread_id IN (${TL})`, ...ths); tr(`DELETE FROM reads WHERE thread_id IN (${TL})`, ...ths); tr(`DELETE FROM threads WHERE id IN (${TL})`, ...ths);
+  for (const t of ['tg_requests', 'dars_voqea', 'obuna_sorov']) tr(`DELETE FROM ${t} WHERE student_id IN (${SL})`, ...sids);
+  tr(`UPDATE royxat SET boglash=NULL WHERE boglash IN (${SL})`, ...sids);
+  dropStudents(sids); telTozala(phones);
+}
+// savatdan butunlay chiqayotgan maktab/sinf: o'chirilgan kirishlar va raqamlar ham unutiladi (qaytarib bo'lmaydigan paytda)
+function savatIzsiz(r) {
+  let d = {}; try { d = JSON.parse(r.data || '{}') || {}; } catch (e) { }
+  const off = (d.users || []).filter(id => one('SELECT 1 x FROM users WHERE id=? AND active=0', id));
+  const phones = (d.students || []).concat(d.student_phones || []).map(x => x.phone).concat(off.map(id => (one('SELECT phone FROM users WHERE id=?', id) || {}).phone));
+  userYoq(off); telTozala(phones);
+}
+// qoldiqlar: egasi qolmagan yozuvlar (farzandi yo'q ota-ona, maktabi/sinfi yo'q kirish, botdagi eski ro'yxat, Telegram bog'lanishi). Savatdagi narsaga tegishlilari kirmaydi.
+function qoldiqTop() {
+  const DT = demoIds(), tU = new Set(), tP = new Set(), out = [], uPh = new Set();
+  for (const r of all('SELECT data FROM trash WHERE data IS NOT NULL')) { try { const d = JSON.parse(r.data || '{}') || {}; (d.users || []).forEach(i => tU.add(+i)); for (const x of (d.students || []).concat(d.student_phones || [])) tP.add(phone9(x.phone)); } catch (e) { } }
+  const sch = new Set(all('SELECT id FROM schools').map(r => r.id)), cls = new Set(all('SELECT id FROM classes').map(r => r.id));
+  const bosh = p => !p || (!phoneBand(p) && !tP.has(p));
+  for (const x of all('SELECT id,role,name,phone,school_id,class_id FROM users')) {
+    const p = phone9(x.phone); let why = '';
+    if (!DT.set.has(x.id) && !tU.has(x.id)) {
+      if (x.role === 'ota' && bosh(p)) why = 'Ota-ona kirishi: farzandi qolmagan';
+      else if (x.role === 'direktor' && x.school_id && !sch.has(x.school_id)) why = 'Direktor kirishi: maktabi o‘chirilgan';
+      else if (x.role === 'rahbar' && x.class_id && !cls.has(x.class_id)) why = 'Sinf rahbari kirishi: sinfi o‘chirilgan';
+    }
+    if (why) out.push({ t: 'u', id: x.id, nom: x.name || '', tel: p, info: why }); else if (p) uPh.add(p);
+  }
+  for (const x of all("SELECT s.id,s.name FROM students s WHERE s.active=0 AND NOT EXISTS (SELECT 1 FROM trash t WHERE t.kind='student' AND t.ref_id=s.id)")) out.push({ t: 's', id: x.id, nom: x.name || '', tel: '', info: 'Yashirin o‘quvchi yozuvi: birlashtirilgan takror yoki eski o‘chirilgan, savatda yo‘q' });
+  const kut = new Set(); let rx = []; try { rx = all('SELECT id,phone,rol,fam,ism,maktab_num,maktab_nom,tuman,status FROM royxat'); } catch (e) { }
+  for (const r of rx) { const p = phone9(r.phone); if (r.status === 'yangi') { kut.add(p); continue; }
+    if (!uPh.has(p) && bosh(p)) out.push({ t: 'r', id: r.id, nom: `${r.fam || ''} ${r.ism || ''}`.trim(), tel: p, info: `Botdagi ro‘yxat: ${r.rol || ''}, ${r.tuman || ''} ${r.maktab_num || r.maktab_nom || ''}`.trim() }); }
+  for (const r of all("SELECT phone FROM tg_requests WHERE status='kutilmoqda'")) kut.add(phone9(r.phone));
+  const kecha = new Date(Date.now() - 864e5).toISOString();
+  for (const r of all('SELECT chat_id,phone,at FROM tg_users')) { const p = phone9(r.phone); if (p && !uPh.has(p) && !kut.has(p) && bosh(p) && (r.at || '') < kecha) out.push({ t: 't', id: r.chat_id, nom: '', tel: p, info: 'Telegram bog‘lanishi (bot raqamni eslab qolgan)' }); }
+  return out;
+}
+A['qoldiq.list'] = u => { need(u.role === 'ceo' && !u._demo, 'Buni faqat CEO ko‘radi'); return { rows: qoldiqTop() }; };
+A['qoldiq.tozala'] = u => {
+  need(u.role === 'ceo' && !u._demo, 'Buni faqat CEO qiladi');
+  let n = 0;
+  tx(() => { for (let i = 0; i < 3; i++) { // yashirin bola o'chgach uning ota-onasi ham egasiz qolishi mumkin — shuning uchun qayta qaraladi
+    const l = qoldiqTop(); if (!l.length) break; n += l.length;
+    studentIzsiz(l.filter(x => x.t === 's').map(x => x.id));
+    userYoq(l.filter(x => x.t === 'u').map(x => x.id));
+    for (const x of l) { if (x.t === 'r') tr('DELETE FROM royxat WHERE id=?', x.id); if (x.t === 't') run('DELETE FROM tg_users WHERE chat_id=?', x.id); }
+    telTozala(l.map(x => x.tel));
+  } });
+  if (n) log(u.id, 'qoldiq.tozalash', { name: `Qoldiqlar tozalandi (${n} ta)`, soni: n }); return { n };
+};
 function purgeTrash(id) {
   const r = one('SELECT * FROM trash WHERE id=?', id); if (!r) return;
-  tx(() => { if (r.kind === 'student' && one('SELECT 1 FROM students WHERE id=? AND active=0', r.ref_id)) dropStudents([r.ref_id]);
+  tx(() => { if (r.kind === 'student' && one('SELECT 1 FROM students WHERE id=? AND active=0', r.ref_id)) studentIzsiz([r.ref_id]);
+    if (r.kind === 'school' || r.kind === 'class') savatIzsiz(r);
     if (r.kind === 'probs') { const ids = JSON.parse(r.data || '{}').ids || []; run(`DELETE FROM probs WHERE active=0 AND id IN (${inList(ids)})`, ...ids); } run('DELETE FROM trash WHERE id=?', r.id); });
 }
 // savatni bir yo'la tozalash — faqat CEO; sertifikatlar daftariga tegmaydi (berilgan sertifikatlar QR'da baribir ko'rinadi)

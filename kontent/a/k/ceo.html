@@ -1589,11 +1589,15 @@ function pageZx(){if(!TZ.bk){API('backup.list',{}).then(d=>{TZ.bk=d;if(S.pg==='z
  <p class="im-n" style="margin-top:6px">"O‘zgarishdan oldingi nusxa": sayt yangilanishi yoki bazadagi katta o‘zgarishdan oldin sayt o‘zi olgan nusxa. Bunda baza tiklanmagan. Baza tiklansa, bu o‘zgarishlar tarixida ko‘rinadi.</p>`}
 
 // ---------- O'CHIRILGANLAR
-function pageSv(){if(!TZ.trash){API('trash.list',{}).then(d=>{TZ.trash=d.rows||[];if(S.pg==='sv')draw()}).catch(e=>{TZ.trash=[];tst(e.message,true);if(S.pg==='sv')draw()});return hd('O‘chirilganlar (savat)','')+tKut()}
+function pageSv(){if(!TZ.qol){TZ.qol='kut';API('qoldiq.list',{}).then(d=>{TZ.qol=d.rows||[];if(S.pg==='sv')draw()}).catch(()=>{TZ.qol=[]})}
+ if(!TZ.trash){API('trash.list',{}).then(d=>{TZ.trash=d.rows||[];if(S.pg==='sv')draw()}).catch(e=>{TZ.trash=[];tst(e.message,true);if(S.pg==='sv')draw()});return hd('O‘chirilganlar (savat)','')+tKut()}
  const l=TZ.trash,KL=PC().kindL(),left=at=>Math.max(0,30-Math.floor((Date.now()-new Date(at))/864e5));
  return hd('O‘chirilganlar (savat)',l.length+' ta',l.length>1?`<button class="bt dan" data-m="tTrAll">Hammasini butunlay o‘chirish</button>`:'')+
  `<div class="kc" style="margin-bottom:12px"><small>O‘chirilgan hamma narsa 30 kun shu yerda turadi, keyin butunlay o‘chib ketadi. Shu vaqt ichida qaytarish mumkin.</small></div>
- <div class="plist">${l.map(r=>`<div class="q-row"><div><b>${esc(r.label)} <span class="im-tag">${esc(KL[r.kind]||r.kind)}</span></b><small>${esc(r.info||'')}${r.info?' · ':''}${esc(r.who||'')} · ${tDate(r.at)} · ${left(r.at)} kun qoldi</small></div><div class="im-bs"><button class="bt pri sm" data-m="tTrRs" data-id="${r.id}">Qaytarish</button><button class="bt dan sm" data-m="tTrDel" data-id="${r.id}">Butunlay o‘chirish</button></div></div>`).join('')||'<div class="xe">O‘chirilgan narsa yo‘q</div>'}</div>`}
+ <div class="plist">${l.map(r=>`<div class="q-row"><div><b>${esc(r.label)} <span class="im-tag">${esc(KL[r.kind]||r.kind)}</span></b><small>${esc(r.info||'')}${r.info?' · ':''}${esc(r.who||'')} · ${tDate(r.at)} · ${left(r.at)} kun qoldi</small></div><div class="im-bs"><button class="bt pri sm" data-m="tTrRs" data-id="${r.id}">Qaytarish</button><button class="bt dan sm" data-m="tTrDel" data-id="${r.id}">Butunlay o‘chirish</button></div></div>`).join('')||'<div class="xe">O‘chirilgan narsa yo‘q</div>'}</div>`+svQol()}
+function svQol(){const q=Array.isArray(TZ.qol)?TZ.qol:null;
+ return `<div class="kc" style="margin:22px 0 12px"><b>Qoldiqlar${q&&q.length?` · ${q.length} ta`:''}</b><br><small>Maktabi, sinfi yoki farzandi o‘chirilgandan keyin bazada egasiz qolgan yozuvlar: kirishlar, botdagi ro‘yxat va Telegram bog‘lanishi. Tozalansa, bu odamlar botda yangidan ro‘yxatdan o‘tishi mumkin.</small>${q&&q.length?`<div style="margin-top:10px"><button class="bt dan" data-m="tQolDel">Qoldiqlarni tozalash</button></div>`:''}</div>
+ <div class="plist">${!q?'<div class="xe">Qidirilmoqda…</div>':q.map(r=>`<div class="q-row"><div><b>${esc(r.nom||PC().fmtPhone?.(r.tel)||r.tel)}</b><small>${esc(r.info)}${r.nom&&r.tel?' · '+esc(r.tel):''}</small></div></div>`).join('')||'<div class="xe">Qoldiq yo‘q, baza toza</div>'}</div>`}
 
 // ---------- SOZLAMALAR
 const T_SCH=[['sch_name','Maktab nomi','KARAKUL INTERNATIONAL SCHOOL'],['sch_about','Qisqa tavsif','Masalan: 1–11-sinflar, xususiy maktab'],['sch_address','Manzil','Qorako‘l tumani'],['sch_phone','Telefon','90 123 45 67'],['sch_telegram','Telegram kanal','@kanal_nomi yoki havola'],['sch_instagram','Instagram','@sahifa_nomi yoki havola'],['sch_facebook','Facebook','sahifa nomi yoki havola'],['sch_youtube','YouTube','@kanal yoki havola'],['sch_site','Veb-sayt','masalan: maktab.uz']];
@@ -1796,9 +1800,11 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-m]')
  // o'chirilganlar
  if(a==='tTrRs'){await ish(async()=>{await API('trash.restore',{id:+d.id});TZ.trash=null;tst('Qaytarildi');await PC().load();draw()});return}
  if(a==='tTrDel'){imTasd('Butunlay o‘chirilsinmi?','','Keyin qaytarib bo‘lmaydi.','tTrDelGo','Butunlay o‘chirish','dan',`data-id="${d.id}"`);return}
- if(a==='tTrDelGo'){await ish(async()=>{await API('trash.purge',{id:+d.id});yop();TZ.trash=null;tst('Butunlay o‘chirildi');draw()});return}
+ if(a==='tTrDelGo'){await ish(async()=>{await API('trash.purge',{id:+d.id});yop();TZ.trash=null;TZ.qol=null;tst('Butunlay o‘chirildi');draw()});return}
  if(a==='tTrAll'){oyna('Hammasi butunlay o‘chirilsinmi?',TZ.trash.length+' ta narsa',`<p style="margin:0 0 10px">Ularni keyin qaytarib bo‘lmaydi.</p><label class="im-f"><span>Tasdiqlash uchun o‘chirish deb yozing</span><input id="trC" placeholder="o‘chirish" autocomplete="off"></label>`+saqla('tTrAllGo','Hammasini o‘chirish','dan'));return}
- if(a==='tTrAllGo'){if(val('trC').toLowerCase().replace(/[`'ʻʼ’]/g,'‘')!=='o‘chirish'){tst('o‘chirish deb yozing',true);return}await ish(async()=>{const r=await API('trash.purgeAll',{});yop();TZ.trash=null;tst(r.n+' ta narsa butunlay o‘chirildi');draw()});return}
+ if(a==='tTrAllGo'){if(val('trC').toLowerCase().replace(/[`'ʻʼ’]/g,'‘')!=='o‘chirish'){tst('o‘chirish deb yozing',true);return}await ish(async()=>{const r=await API('trash.purgeAll',{});yop();TZ.trash=null;TZ.qol=null;tst(r.n+' ta narsa butunlay o‘chirildi');draw()});return}
+ if(a==='tQolDel'){imTasd('Qoldiqlar tozalansinmi?',(TZ.qol||[]).length+' ta yozuv','Keyin qaytarib bo‘lmaydi.','tQolGo','Tozalash','dan');return}
+ if(a==='tQolGo'){await ish(async()=>{const r=await API('qoldiq.tozala',{});yop();TZ.qol=null;tst(r.n+' ta qoldiq tozalandi');draw()});return}
  // sozlamalar
  if(a==='tZo'){S.open['z'+d.v]=!S.open['z'+d.v];draw();return}
  if(a==='tZsv'){const v=val(d.src);if((d.k==='bot_token'||d.k==='el_key')&&!v){tst('Kalitni kiriting',true);return}await ish(async()=>{const r=await API('settings.save',{key:d.k,value:v});tst(d.k==='bot_token'?'Bot ulandi: @'+r.bot_username:d.k==='el_key'?'Ustoz ovozi ulandi':'Saqlandi');await tSetQayta()});return}

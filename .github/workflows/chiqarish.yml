@@ -58,6 +58,8 @@ jobs:
         run: node --no-warnings tekshiruv/tarjima.js
       - name: Baza — bog'lanishlar, indekslar, migratsiyalar qayta bajarilmaydi, o'chirish va qaytarishda egasiz yozuv qolmaydi (tekshiruv/baza.js)
         run: node --no-warnings tekshiruv/baza.js
+      - name: Butunlay o'chirish — kirish, Telegram bog'lanishi va botdagi ro'yxat qolmaydi; qoldiqlarni tozalash (tekshiruv/qoldiq.js)
+        run: node --no-warnings tekshiruv/qoldiq.js
       - name: Asosiy saytga avtomatik chiqish yo'q — qulflar joyida (tekshiruv/chiqarish.js)
         run: node tekshiruv/chiqarish.js
       - name: Katta fayllar — dars bo'laklari yig'indisi mos, hajm chegarada, 61 dars joyida, alohida fayllar bilan bir xil (tekshiruv/arxivlar.js)
