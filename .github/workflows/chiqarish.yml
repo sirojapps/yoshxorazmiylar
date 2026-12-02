@@ -1,9 +1,10 @@
 # Tekshiruv va asosiy saytga chiqarish.
-# 30.11.2026 dan sinov sayti va asosiy sayt AJRATILGAN (Siroj qarori, MASTER_PLAN.md 9-bo'lim):
-# 1) main ga har yuklashda faqat kod tekshiriladi. Sinov sayti main dan o'zi yangilanadi (5 daqiqa). Asosiy saytga HECH NARSA chiqmaydi.
-# 2) Asosiy saytga chiqarish faqat qo'lda: GitHub -> Actions -> "Asosiy saytga chiqarish" -> Run workflow (main).
-#    Tekshiruv qayta o'tadi; o'tsa, main ning o'sha nusxasi `chiqarish` branchiga yoziladi. Asosiy sayt faqat `chiqarish` dan yangilanadi.
+# 03.12.2026 dan (Siroj qarori: «hozircha tugmasiz; bolalar kira boshlaganda yana avval sinov sayti»):
+# 1) main ga har yuklashda kod tekshiriladi. Sinov sayti main dan o'zi yangilanadi (5 daqiqa).
+# 2) Tekshiruv o'tsa, main ning o'sha nusxasi O'ZI `chiqarish` branchiga yoziladi (tugma bosilmaydi). Tekshiruv yiqilsa hech narsa chiqmaydi.
+#    Asosiy sayt faqat `chiqarish` dan yangilanadi. "Run workflow" tugmasi ham ishlaydi (qayta chiqarish uchun).
 # 3) 7 daqiqadan keyin haqiqiy sayt tekshiriladi.
+# Yana qo'lda tartibga qaytish: `chiqar` ishidagi if va ichki qulfdan `push` ni olib tashlash (30.11–02.12 dagi holat git tarixida).
 # Qo'shimcha qulf: GitHub -> Settings -> Environments -> "asosiy" -> Required reviewers. Shunda tugmadan keyin ham "Approve" so'raladi.
 name: Asosiy saytga chiqarish
 on:
@@ -13,8 +14,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: chiqarish-${{ github.event_name }} # yuklashdagi tekshiruv qo'lda boshlangan chiqarishni bekor qilmaydi
-  cancel-in-progress: true
+  group: chiqarish # bir vaqtda bitta chiqarish; navbatdagisi oldingisi tugashini kutadi (yarim yo'lda uzilmaydi)
+  cancel-in-progress: false
 jobs:
   tekshir:
     name: Kod tekshiruvi
@@ -60,7 +61,7 @@ jobs:
         run: node --no-warnings tekshiruv/baza.js
       - name: Butunlay o'chirish — kirish, Telegram bog'lanishi va botdagi ro'yxat qolmaydi; qoldiqlarni tozalash (tekshiruv/qoldiq.js)
         run: node --no-warnings tekshiruv/qoldiq.js
-      - name: Asosiy saytga avtomatik chiqish yo'q — qulflar joyida (tekshiruv/chiqarish.js)
+      - name: Asosiy saytga faqat tekshiruvdan o'tgan main chiqadi — qulflar joyida (tekshiruv/chiqarish.js)
         run: node tekshiruv/chiqarish.js
       - name: Katta fayllar — dars bo'laklari yig'indisi mos, hajm chegarada, 61 dars joyida, alohida fayllar bilan bir xil (tekshiruv/arxivlar.js)
         run: node tekshiruv/arxivlar.js
@@ -105,7 +106,7 @@ jobs:
   chiqar:
     name: chiqarish branchiga yozish
     needs: tekshir
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' # faqat qo'lda (Run workflow); main ga yuklash o'zi chiqarmaydi
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') # faqat main dan: yuklashda o'zi yoki qo'lda (Run workflow)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: asosiy
@@ -119,7 +120,7 @@ jobs:
           CHIQARISH_KALITI: ${{ secrets.CHIQARISH_KALITI }}
         run: |
           # faqat main dagi commit chiqariladi ("Run workflow" tugmasi boshqa branch bilan bosilsa ham)
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat qo'lda (Run workflow) chiqariladi."; exit 1; fi
+          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat main ga yuklash yoki Run workflow bilan chiqariladi."; exit 1; fi
           if [ "$GITHUB_REF" != refs/heads/main ]; then echo "Asosiy saytga faqat main chiqariladi (bu: $GITHUB_REF)."; exit 1; fi
           git fetch origin main chiqarish || true
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Bu commit main da yo'q — chiqarilmadi."; exit 1; }

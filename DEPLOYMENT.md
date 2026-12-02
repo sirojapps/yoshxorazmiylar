@@ -1,5 +1,7 @@
 # DEPLOYMENT — saytga chiqarish
 
+> **03.12.2026 dan (Siroj qarori):** hozircha asosiy saytga tugmasiz chiqadi — `main` ga yuklangan o'zgarish tekshiruvdan o'tsa, o'zi `chiqarish` ga yoziladi. Bolalar kira boshlaganda yana «avval sinov sayti, keyin Run workflow» tartibiga qaytiladi. Quyidagi «faqat qo'lda» degan joylar o'sha tartibni tasvirlaydi.
+
 Holat: 01.12.2026, amaldagi `.github/workflows/chiqarish.yml` va `install.sh` asosida.
 
 ## 1. Ikki sayt, ikki shox

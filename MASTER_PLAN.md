@@ -210,7 +210,9 @@ Asosiy fikr: bola ko‘radigan «dars testi» va tizim hisoblaydigan «majburiy 
 
 ## 9. Sinov sayti va asosiy saytni ajratish rejasi
 
-**Hozir (30.11 dan).** `main` ga yuklangan narsa tekshiruvdan o‘tadi va 5 daqiqada faqat sinov saytiga chiqadi. Asosiy sayt faqat `chiqarish` shoxidan yangilanadi; unga faqat Siroj «Run workflow» bosganda yoziladi. Sinov saytining bazasi alohida va niqoblangan. To‘liq tartib: `DEPLOYMENT.md`.
+**03.12 dan (Siroj qarori):** hozircha tugmasiz — tekshiruvdan o‘tgan `main` o‘zi asosiy saytga chiqadi; bolalar kira boshlaganda quyidagi qo‘lda tartibga qaytiladi.
+
+**30.11–02.12 tartibi.** `main` ga yuklangan narsa tekshiruvdan o‘tadi va 5 daqiqada faqat sinov saytiga chiqadi. Asosiy sayt faqat `chiqarish` shoxidan yangilanadi; unga faqat Siroj «Run workflow» bosganda yoziladi. Sinov saytining bazasi alohida va niqoblangan. To‘liq tartib: `DEPLOYMENT.md`.
 
 | Qadam | Nima | Kim | Saytga ta’siri |
 |---|---|---|---|
