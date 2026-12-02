@@ -338,8 +338,9 @@ const pat = () => BOY[(nN * 3) % BOY.length] + (qiz ? ' qizi' : ' o‘g‘li');
 // Bazadagi HAR jadval shu ro'yxatda bo'lishi shart. Yangi jadval qo'shilsa — unda shaxsiy ma'lumot bormi, o'ylab, shu yerga yoziladi
 // (tekshiruv/niqob.js buni avtomatik tekshiradi). Ro'yxatda yo'q jadval bo'lsa niqoblash to'xtaydi: haqiqiy ma'lumot sinov saytida ochiq qolmaydi.
 const JADVAL = {
+// assignments, assign_answers, kid_prog — eski kod qoldirgan jadvallar (hozirgi kod ishlatmaydi; 02.12.2026 haqiqiy bazada topildi): sinov nusxasida tozalanadi
   niqob: 'users schools classes students student_phones phone_hints royxat messages notes rnotes mcerts cert_log kj_xato obunalar obuna_sorov threads tk_izoh settings',
-  ochir: 'sessions tg_users push_subs tg_requests audit trash kirill_eski ishonchli pin_urinish',
+  ochir: 'sessions tg_users push_subs tg_requests audit trash kirill_eski ishonchli pin_urinish assignments assign_answers kid_prog',
   xavfsiz: 'probs_arxiv tests keys results approvals announcements reads exercises ex_answers certificates itests iresults visits msg_hidden migrations vkeys tbank tlinks wts media probs tk_ok cert_purged yol_prog kj_prog javoblar utests uholat dars_voqea xato_bog konspekt konspekt_tarix tarjima tarjima_tarix user_til'
 };
 const MAVJUD = new Set(Object.values(JADVAL).join(' ').split(' '));
@@ -416,7 +417,7 @@ try {
   if (has('kj_xato')) run("UPDATE kj_xato SET note='' WHERE note<>''");
   if (sc.has('ext_id')) run("UPDATE students SET ext_id='sinov-'||id WHERE ext_id<>''");
   // haqiqiy odamlarga xabar yuborish vositalari, kirish tokenlari, tarix, savat, eski (kirill) ismlar, ishonchli qurilmalar — butunlay olib tashlanadi
-  for (const t of ['sessions', 'tg_users', 'push_subs', 'tg_requests', 'audit', 'trash', 'kirill_eski', 'ishonchli', 'pin_urinish']) if (has(t)) run(`DELETE FROM ${t}`);
+  for (const t of ['sessions', 'tg_users', 'push_subs', 'tg_requests', 'audit', 'trash', 'kirill_eski', 'ishonchli', 'pin_urinish', 'assignments', 'assign_answers', 'kid_prog']) if (has(t)) run(`DELETE FROM ${t}`);
   // Telegram bot, rahbar imzosi va muhri rasmi, asosiy saytning maxfiy kalitlari (varaqa kodi, telefon bildirishnomasi) sinov saytiga o'tmaydi —
   // kerak bo'lsa sinov sayti o'zinikini yangidan yaratadi
   run("DELETE FROM settings WHERE key IN ('bot_token','bot_username','bot_error','imzo','muhr','varaq_sir','vapid_pub','vapid_prv','zaxira_tashqi')");
