@@ -39,6 +39,18 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const bayt = fs.readFileSync(F).toString('latin1') + (fs.existsSync(F + '-wal') ? fs.readFileSync(F + '-wal').toString('latin1') : '');
     const qolgan = (bayt.match(/MAXFIY_[A-Z]+/g) || []); ok(!qolgan.length && !bayt.includes('110003'), 'baza faylida haqiqiy ma’lumot qolmadi' + (qolgan.length ? ' — qoldi: ' + [...new Set(qolgan)].join(', ') : ''));
     { const d = new DatabaseSync(F); ok(d.prepare("SELECT value FROM settings WHERE key='niqob'").get()?.value === V, 'niqob versiyasi yozildi (' + V + ')'); ok(d.prepare("SELECT topic FROM threads WHERE id=901").get()?.topic === 'Sinov mavzusi', 'suhbat mavzusi almashtirildi'); d.close(); }
+    // 2b) sinov saytida CEO uchun o'zgarmas kod (install.sh: sinov_ceo_pin)
+    { const m2 = /cat > "\$W\/ceopin\.js" <<'JS'\n([\s\S]*?)\nJS\n/.exec(ins); if (!m2) throw new Error('ceopin.js install.sh ichida topilmadi');
+      const CJ = path.join(D, 'ceopin.js'), PF = path.join(D, 'ceo-kod.txt'); fs.writeFileSync(CJ, m2[1]);
+      const crypto = require('node:crypto'), KEY = Buffer.from(fs.readFileSync(path.join(T, 'data', 'pin-kalit'), 'utf8').trim(), 'hex'), EK = crypto.createHmac('sha256', KEY).update('pin-shifr').digest(), IK = crypto.createHmac('sha256', KEY).update('pin-iv').digest();
+      const pinH = v => { const t = String(v), iv = crypto.createHmac('sha256', IK).update(t).digest().subarray(0, 12); const c = crypto.createCipheriv('aes-256-gcm', EK, iv), x = Buffer.concat([c.update(t, 'utf8'), c.final()]); return 'h2$' + iv.toString('hex') + x.toString('hex') + c.getAuthTag().toString('hex'); };
+      const ceoPin = () => { const d = new DatabaseSync(F); const v = d.prepare("SELECT pin FROM users WHERE role='ceo' ORDER BY id LIMIT 1").get().pin; d.close(); return v; };
+      const qoy = k => { fs.writeFileSync(PF, k + '\n'); return spawnSync(process.execPath, ['--no-warnings', CJ, F, T, PF], { encoding: 'utf8' }); };
+      const eski = ceoPin();
+      for (const k of ['111111', '123456', '654321', '12345', 'abcdef']) qoy(k); ok(ceoPin() === eski, 'sinov CEO kodi: juda oddiy yoki noto‘g‘ri kod qabul qilinmaydi');
+      const r = qoy('482917'); ok(r.status === 0 && ceoPin() === pinH('482917') && ceoPin() !== eski, 'sinov CEO kodi: yozilgan kod sinov saytining o‘z kaliti bilan qo‘yildi');
+      qoy('482917'); ok(ceoPin() === pinH('482917'), 'sinov CEO kodi: qayta yuritilsa o‘zgarmaydi');
+      ok(spawnSync(process.execPath, ['--no-warnings', CJ, path.join(S, 'data', 'yx.db'), S, PF], { encoding: 'utf8' }).status === 2, 'sinov CEO kodi: asosiy sayt bazasiga tegmaydi'); }
     // 3) ro'yxatda yo'q jadval
     fs.copyFileSync(TOZA, F); for (const x of ['-wal', '-shm']) fs.rmSync(F + x, { force: true });
     { const d = new DatabaseSync(F); d.exec("PRAGMA foreign_keys=OFF; CREATE TABLE yangi_jadval(ism TEXT)"); d.prepare("INSERT INTO students(id,class_id,name) VALUES(902,0,'MAXFIY_IKKI')").run(); d.close(); }

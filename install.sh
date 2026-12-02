@@ -436,6 +436,37 @@ JS
   rm -f "$W/niqob.js"; return $r; }
 
 
+# Sinov saytida CEO uchun O'ZGARMAS PIN (02.12.2026, Siroj): sinov bazasi har yangilanganda PIN almashib, eslab qolish qiyin edi.
+# CEO o'zi tanlagan 6 raqamli kodni serverdagi $SINOV_CEO_PIN fayliga bir marta yozadi (faqat root o'qiydi; kod omborga ham, chatga ham tushmaydi).
+# Shundan keyin har o'rnatishda sinov saytidagi CEO PIN'i shu kodga qo'yiladi. Juda oddiy kod (111111, 123456) qabul qilinmaydi. FAQAT sinov bazasiga tegadi.
+SINOV_CEO_PIN="/root/yx-sinov-ceo-pin.txt"
+sinov_ceo_pin(){ # $1 = sinov bazasi fayli (faqat $APPT ichida)
+  case "$1" in "$APPT"/*) ;; *) return 0;; esac
+  [ -f "$SINOV_CEO_PIN" ] && [ -f "$1" ] && [ -f "$APPT/data/pin-kalit" ] || return 0
+  chmod 600 "$SINOV_CEO_PIN" 2>/dev/null || true
+  cat > "$W/ceopin.js" <<'JS'
+// node ceopin.js <sinov bazasi> <sinov papkasi> <CEO kodi fayli>
+const { DatabaseSync } = require('node:sqlite'); const path = require('node:path'); const crypto = require('node:crypto'); const fs = require('node:fs');
+const [file, root, pf] = process.argv.slice(2);
+if (!file || !root || !path.resolve(file).startsWith(path.resolve(root) + path.sep) || !/test|sinov/i.test(path.resolve(root))) { console.error('ceopin: bu faqat sinov bazasi uchun'); process.exit(2); }
+const p = fs.readFileSync(pf, 'utf8').trim();
+const oddiy = x => /^(\d)\1+$/.test(x) || '0123456789012345'.includes(x) || '9876543210987654'.includes(x);
+if (!/^\d{6}$/.test(p)) { console.log('Sinov CEO kodi qabul qilinmadi: aynan 6 ta raqam bo‘lishi kerak.'); process.exit(0); }
+if (oddiy(p)) { console.log('Sinov CEO kodi qabul qilinmadi: juda oddiy (bir xil yoki ketma-ket raqamlar). Boshqasini yozing.'); process.exit(0); }
+const k = fs.readFileSync(path.join(root, 'data', 'pin-kalit'), 'utf8').trim(); if (!/^[0-9a-f]{64}$/.test(k)) { console.log('Sinov CEO kodi qo‘yilmadi: sinov saytining PIN kaliti topilmadi.'); process.exit(0); }
+const KEY = Buffer.from(k, 'hex'), EK = crypto.createHmac('sha256', KEY).update('pin-shifr').digest(), IK = crypto.createHmac('sha256', KEY).update('pin-iv').digest();
+const pinH = v => { const t = String(v), iv = crypto.createHmac('sha256', IK).update(t).digest().subarray(0, 12); const c = crypto.createCipheriv('aes-256-gcm', EK, iv), x = Buffer.concat([c.update(t, 'utf8'), c.final()]); return 'h2$' + iv.toString('hex') + x.toString('hex') + c.getAuthTag().toString('hex'); };
+const db = new DatabaseSync(file); db.exec('PRAGMA busy_timeout=10000');
+if (String(db.prepare("SELECT value FROM settings WHERE key='niqob'").get()?.value || '') === '') { console.log('Sinov CEO kodi qo‘yilmadi: baza hali niqoblanmagan.'); process.exit(0); }
+const ceo = db.prepare("SELECT id,pin FROM users WHERE role='ceo' ORDER BY id LIMIT 1").get(); if (!ceo) process.exit(0);
+const h = pinH(p); if (ceo.pin === h) process.exit(0);
+if (db.prepare('SELECT 1 x FROM users WHERE pin=? AND id<>?').get(h, ceo.id)) { console.log('Sinov CEO kodi qo‘yilmadi: bu kod sinov saytida boshqa odamda bor. Boshqasini yozing.'); process.exit(0); }
+db.prepare('UPDATE users SET pin=? WHERE id=?').run(h, ceo.id); db.close();
+console.log('Sinov sayti: CEO PIN kodi o‘zingiz yozgan kodga qo‘yildi (endi almashmaydi).');
+JS
+  node --no-warnings "$W/ceopin.js" "$1" "$APPT" "$SINOV_CEO_PIN" || true
+  rm -f "$W/ceopin.js"; }
+
 say "6/8 Sinov sayti (test.$DOMAIN)"
 sinov_sayti(){
 # `main` branchida test-server.js va test-index.html bo'lsa — alohida sinov sayti ishga tushadi.
@@ -475,6 +506,7 @@ if olish t test-server.js "$W/t/server.js" 2>/dev/null && olish t test-index.htm
       return 1
     fi
   fi
+  sinov_ceo_pin "$APPT/data/yx.db"
   chown -R yx-test:yx-test "$APPT"; chmod 750 "$APPT"; chmod 700 "$APPT/data" "$APPT/backups"
   if unit_yoz yx-test "[Unit]
 Description=Yosh Xorazmiylar (sinov)
