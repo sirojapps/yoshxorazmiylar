@@ -21,6 +21,9 @@ const S = { kalit: true, royxat: true, buz: '', soxta: '', log: [] };
   try {
     console.log('1. Yig‘ish');
     const REL = path.join(D, 'rel'); execFileSync(process.execPath, [path.join(ROOT, 'asbob', 'arxiv.js'), 'yig', REL], { stdio: 'pipe' });
+    // eski tartib (arxiv shoxning o'zida) sinovi uchun: ombordagi eski arxivlar 02.12 da olib tashlangan, shu tartibdagi arxivlar shu yerda yig'iladi
+    const ESKI = path.join(D, 'eski'), KA = path.join(ROOT, 'kontent', 'a'); fs.mkdirSync(ESKI); for (const n of fs.readdirSync(REL).filter(n => /^darslar.*\.tar\.gz$/.test(n))) fs.copyFileSync(path.join(REL, n), path.join(ESKI, n));
+    execFileSync('tar', ['-czf', path.join(ESKI, 'rasmlar.tar.gz'), '-C', KA, ...fs.readdirSync(KA).sort()]);
     const KF = fs.readFileSync(path.join(ROOT, 'kontent.kalit'), 'utf8'), kalit = KF.split('\n')[0], msha = (/^([0-9a-f]{64})  arxivlar\.txt$/m.exec(KF) || [])[1] || '', royxat = fs.readFileSync(path.join(REL, 'arxivlar.txt'), 'utf8').trim().split('\n').map(l => l.split('  '));
     ok(/^[0-9a-f]{64}$/.test(kalit) && fs.readFileSync(path.join(REL, 'kalit.txt'), 'utf8') === KF, 'kontent.kalit kontent/ mazmuniga mos');
     ok(msha && msha === sha(fs.readFileSync(path.join(REL, 'arxivlar.txt'))), 'arxivlar ro‘yxatining sha256 i commitdagi kontent.kalit da yozilgan (ro‘yxat commitga bog‘langan)');
@@ -38,7 +41,7 @@ const S = { kalit: true, royxat: true, buz: '', soxta: '', log: [] };
       const ber = f => { if (!fs.existsSync(f)) { r.writeHead(404); return r.end('yoq'); } let buf = fs.readFileSync(f); if (S.buz && u.endsWith(S.buz)) buf = Buffer.concat([buf.subarray(0, buf.length - 20), Buffer.alloc(20, 7)]); r.writeHead(200); r.end(buf); };
       if (tur === 'rel') { if (a === 'arxivlar-' + msha.slice(0, 16) + '.txt') { if (S.soxta === 'royxat') { r.writeHead(200); return r.end(sxRoyxat); } return S.royxat ? ber(path.join(REL, 'arxivlar.txt')) : (r.writeHead(404), r.end('yoq')); }
         if (a === sxH.slice(0, 16) + '.' + sxNom) return ber(path.join(SOXTA, sxNom)); const x = royxat.find(([h, n]) => a === h.slice(0, 16) + '.' + n); return x ? ber(path.join(REL, x[1])) : (r.writeHead(404), r.end('yoq')); }
-      if (tur === 'raw') { if (b === 'kontent.kalit') { if (a === 'main' && S.soxta === 'birqator') { r.writeHead(200); return r.end(kalit + '\n'); } return a === 'main' && S.kalit ? ber(path.join(ROOT, 'kontent.kalit')) : (r.writeHead(404), r.end('yoq')); } if (/^(darslar(-[0-9a-z-]+)?|rasmlar)\.tar\.gz$/.test(b)) return ber(path.join(ROOT, b)); }
+      if (tur === 'raw') { if (b === 'kontent.kalit') { if (a === 'main' && S.soxta === 'birqator') { r.writeHead(200); return r.end(kalit + '\n'); } return a === 'main' && S.kalit ? ber(path.join(ROOT, 'kontent.kalit')) : (r.writeHead(404), r.end('yoq')); } if (/^(darslar(-[0-9a-z-]+)?|rasmlar)\.tar\.gz$/.test(b)) return ber(path.join(ESKI, b)); }
       r.writeHead(404); r.end('yoq'); });
     await new Promise(r => srv.listen(0, '127.0.0.1', r)); const P = srv.address().port;
     const fns = ['royxat_sha', 'royxat_tasdiq', 'royxat_holat', 'olish', 'tar_toza', 'arxiv_tayyorla', 'put_darslar', 'put_rasmlar'].map(fn).join('\n').replaceAll('--retry 3 --retry-delay 5', '--retry 0');

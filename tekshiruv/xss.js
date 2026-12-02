@@ -3,7 +3,7 @@
 // matn oddiy yozuv bo'lib chiqishi, sahifada begona element (img/svg/iframe) yoki onerror/onload paydo bo'lmasligi kerak.
 //   node tekshiruv/xss.js        (playwright kerak)
 'use strict';
-const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
+const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'); const KT = require('./kontent');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-xss-')), PORT = 7500 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
 let xato = 0; const ok = (s, n) => { if (s) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -16,7 +16,7 @@ let P = null;
   if (!chromium) { console.log('playwright yo‘q — sinov o‘tkazib yuborildi'); process.exit(process.env.CI ? 1 : 0); }
   try {
     fs.mkdirSync(path.join(DIR, 'public', 'a'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js')); fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(DIR, 'public', 'index.html'));
-    execFileSync('tar', ['-xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(DIR, 'public', 'a'), 'k']);
+    KT.joyla('a', path.join(DIR, 'public', 'a'), f => f.startsWith('k/'));
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), PORT: String(PORT), NO_BOT: '1' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d); for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250);
     const PIN = fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim();

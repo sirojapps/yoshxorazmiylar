@@ -1,5 +1,5 @@
 // node tarix.js <asosiy server.js> <yangi server.js> <repo>: ASOSIY saytdagi kod bilan ma'lumot yaratiladi, keyin o'sha baza ustida YANGI kod ishga tushadi.
-const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'); const { DatabaseSync } = require('node:sqlite');
+const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'); const { DatabaseSync } = require('node:sqlite'); const KT = require('./kontent');
 const [ESKI, YANGI, ROOT] = process.argv.slice(2), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-tr-')), PORT = 6100 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT; const wait = ms => new Promise(r => setTimeout(r, ms));
 let xato = 0; const ok = (s, n) => { if (s) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const mk = () => { let ck = ''; return async (a, b) => { const r = await fetch(B + '/api/' + a, { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: ck }, body: JSON.stringify(b || {}) }); const sc = r.headers.get('set-cookie'); if (sc && /^yx=/.test(sc)) ck = sc.split(';')[0]; let j = null; try { j = await r.json(); } catch { } return { s: r.status, j: j || {} }; }; };
@@ -9,7 +9,7 @@ const JAD = ['schools', 'classes', 'students', 'users', 'student_phones', 'yol_p
 const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }), o = {}; for (const t of JAD) { try { const cols = d.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name); o[t] = { n: d.prepare(`SELECT count(*) n FROM ${t}`).get().n, cols, rows: d.prepare(`SELECT * FROM ${t} ORDER BY rowid`).all() }; } catch (e) { o[t] = null; } } d.close(); return o; };
 (async () => { let P; try {
   const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true }); fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-  execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
+  KT.joyla('a', path.join(PUB, 'a'), f => KT.qoliplar(f) || f === 'k/yol/mavzular.json');
   // Eski kod (01.12.2026 gacha) misollarni public/k dan qidirgan, yangisi o'rnatuvchi qo'yadigan public/a/k dan o'qiydi. Sinov eski kodda
   // server tekshirgan javoblar ham saqlanishini ko'rishi uchun eski kodga shu papka eski nomi bilan ham ko'rsatiladi.
   fs.symlinkSync(path.join('a', 'k'), path.join(PUB, 'k'));
@@ -30,6 +30,9 @@ const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')
   // (audit) eski kod sahifadan `mq-` kodli qatorni qabul qilardi: shunday soxta «test javobi» ham bazaga tushib qolgan bo'lishi mumkin
   const soxtaSeans = 'soxta' + crypto.randomBytes(4).toString('hex'), soxta = []; for (let i = 0; i < 10; i++) soxta.push({ c: 'mq-soxta' + i + '-1', d: '2A2', r: 't', q: 'soxta', a: '1', ok: 1, u: 1, lv: 0, se: soxtaSeans, t: Date.now(), s: kA });
   const soxtaN = (await ota('jv.yoz', { student_id: kA, rows: soxta })).j.n;
+  // eski kod saqlagan holat — keyingi tekshiruvlar shunga solishtiriladi (02.12.2026: asosiy saytdagi kod ham ballni server dalilidan hisoblaydi,
+  // shuning uchun sahifa yuborgan 4 321 ni qabul qilmasligi mumkin; muhimi — yangi kod eski kod saqlaganini kamaytirmasligi)
+  const Y0 = (await ota('yol.get', { student_id: kA })).j, B0 = Y0.sum.ball, s0 = k => (Y0.prog.st[k] || {});
   await toxta(P); const A = surat();
   console.log('2. O‘sha baza ustida yangi kod'); P = await ishga(YANGI); const Bz = surat();
   const farq = []; for (const t of JAD) { if (!A[t]) continue; if (!Bz[t]) { farq.push(t + ': jadval yo‘q'); continue; } if (Bz[t].n < A[t].n) farq.push(t + ': qator kamaydi'); const yo = A[t].cols.filter(c => !Bz[t].cols.includes(c)); if (yo.length) farq.push(t + ': ustun yo‘qoldi ' + yo);
@@ -38,13 +41,15 @@ const surat = () => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')
   ota = mk(); ok((await ota('login', { phone: '901000003', pin: pinO })).s === 200, 'ota-ona eski PIN bilan yangi kodda kiradi');
   ceo = mk(); ok((await ceo('login', { phone: '909999999', pin: pinF() })).s === 200, 'CEO eski PIN bilan kiradi');
   const y = (await ota('yol.get', { student_id: kA })).j;
-  ok(y.sum.ball >= 4321 && y.prog.st['2A1'].test === 1 && y.prog.st['2A1'].tb >= 9 && y.prog.st['2A2'].mashq === 1 && y.prog.st['eski-kod'].test === 1 && y.sum.days['2026-11-20'] === 12 && y.sum.best >= 9, 'eski ball (' + y.sum.ball + '), belgilar, kunlar va eng uzun ketma-ketlik saqlangan');
+  const st = k => (y.prog.st[k] || {}), teng = (k, b) => (st(k)[b] || 0) >= (s0(k)[b] || 0);
+  ok(y.sum.ball >= B0 && ['2A1', '2A2', '2B1', 'eski-kod'].every(k => ['dars', 'mashq', 'test', 'tb'].every(b => teng(k, b))) && y.sum.days['2026-11-20'] === Y0.sum.days['2026-11-20'] && y.sum.best >= Y0.sum.best, 'eski ball (' + y.sum.ball + ' / eski kodda ' + B0 + '), belgilar, kunlar va eng uzun ketma-ketlik saqlangan');
   const kj = (await ota('kj.get', { student_id: kA, grade: 2 })).j.prog; ok(kj && kj.P.a === 300 && kj.P.b === 120, 'eski medallar saqlangan');
-  const r2 = await ota('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } }); ok(r2.j.sum.ball >= 4321 && r2.j.st['2A1'].mashq === 1 && r2.j.st['eski-kod'].dars === 1, 'yangi kodda qayta saqlangach ham ball va belgilar kamaymadi');
-  const h = (await ota('holat.get', { student_id: kA })).j; ok(h.mukofot.ball >= 4321 && h.mukofot.kelajak_medal_bali['2'] === 420, 'mukofot hisobi eski ma’lumotni to‘liq ko‘radi (ball ' + h.mukofot.ball + ', medal 420)');
+  const r2 = await ota('yol.yoz', { student_id: kA, prog: { v: 1, st: {}, days: {} } }); ok(r2.j.sum.ball >= B0 && ['2A1', 'eski-kod'].every(k => ['dars', 'mashq'].every(b => ((r2.j.st[k] || {})[b] || 0) >= (s0(k)[b] || 0))), 'yangi kodda qayta saqlangach ham ball va belgilar kamaymadi');
+  const h = (await ota('holat.get', { student_id: kA })).j; ok(h.mukofot.ball >= B0 && h.mukofot.kelajak_medal_bali['2'] === 420, 'mukofot hisobi eski ma’lumotni to‘liq ko‘radi (ball ' + h.mukofot.ball + ', medal 420)');
   const p = (await ota('pasport.get', { student_id: kA })).j, nt = (await ota('natija.get', { student_id: kA })).j, d1 = nt.darslar.find(d => d.dars === '2A1');
   ok(p.konikmalar.length > 0 && d1 && d1.testlar === 1 && nt.kunlar.jami >= 1, 'eski javoblar (belgisiz) bilim pasporti va natijada o‘qiladi: ' + p.konikmalar.length + ' ko‘nikma, ' + (d1 ? d1.testlar : 0) + ' ta test');
-  const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const eski = d.prepare("SELECT count(*) n FROM javoblar WHERE konikma IS NOT NULL OR majburiy IS NOT NULL").get().n; d.close();
+  const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true }); const belgi = r => r.konikma != null || r.majburiy != null, eskiIdlar = new Set(A.javoblar.rows.filter(r => !belgi(r)).map(r => r.id));
+  const eski = d.prepare('SELECT id, konikma, majburiy FROM javoblar').all().filter(r => eskiIdlar.has(r.id) && belgi(r)).length; d.close();
   ok(eski === 0, 'eski javoblarga taxminiy ko‘nikma yoki «majburiy» belgisi yozib qo‘yilmagan');
   { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db'), { readOnly: true });
     const srv = d.prepare("SELECT count(*) n FROM javoblar WHERE manba='srv'").get().n, srvQ = d.prepare("SELECT count(*) n FROM javoblar WHERE manba='srv' AND (qolip IS NULL OR cid NOT LIKE 'mq-%')").get().n, sx = d.prepare("SELECT count(*) n, sum(manba IS NOT NULL) m FROM javoblar WHERE seans=?").get(soxtaSeans), mig = d.prepare("SELECT count(*) n FROM migrations WHERE id='2026-12-01-01-javob-manbasi'").get().n; d.close();

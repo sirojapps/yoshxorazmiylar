@@ -7,20 +7,19 @@
 // Biror narsa ATAYLAB olib tashlansa — funksiyalar.json dan ham o'chiriladi va sababi CHANGELOG.md ga yoziladi.
 // Faqat "bor-yo'qligi" tekshiriladi; to'g'ri ishlashini tekshiruv/huquq.js va boshqa sinovlar tekshiradi.
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), { execFileSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'); const KT = require('./kontent');
 const ROOT = path.join(__dirname, '..'), R = JSON.parse(fs.readFileSync(path.join(__dirname, 'funksiyalar.json'), 'utf8'));
 const oqi = f => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } };
 // server kodi: server.js va (modullarga ajratilgach) src/ ichidagi hamma .js fayllar
 const jsFayllar = d => fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap(e => e.isDirectory() ? jsFayllar(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []) : [];
 const SRV = oqi('server.js') + jsFayllar(path.join(ROOT, 'src')).map(f => fs.readFileSync(f, 'utf8')).join('\n');
 const IDX = oqi('index.html');
-const arxiv = f => { try { return execFileSync('tar', ['tzf', path.join(ROOT, f)], { maxBuffer: 64e6 }).toString().split('\n'); } catch { return []; } };
 const topildi = {
   amallar: new Set([...SRV.matchAll(/A\['([^']+)'\]\s*=/g)].map(m => m[1])),
   manzillar: new Set([...SRV.matchAll(/pathname === '([^']+)'/g)].map(m => m[1])),
   jadvallar: new Set([...SRV.matchAll(/CREATE TABLE IF NOT EXISTS ([a-z_]+)/g)].map(m => m[1])),
-  kabinetlar: new Set(arxiv('rasmlar.tar.gz')),
-  darslar: new Set(fs.readdirSync(ROOT).filter(f => /^darslar-.*\.tar\.gz$/.test(f)).flatMap(arxiv)),
+  kabinetlar: new Set(KT.royxat('a')),
+  darslar: new Set(KT.royxat('darslar')),
   ekranlar: new Set([...IDX.matchAll(/function (scr[A-Za-z0-9]+)/g)].map(m => m[1])),
 };
 const NOM = { amallar: 'server amali', manzillar: 'manzil', jadvallar: 'baza jadvali', kabinetlar: 'kabinet sahifasi', darslar: 'dars', ekranlar: 'bosh sahifa ekrani' };

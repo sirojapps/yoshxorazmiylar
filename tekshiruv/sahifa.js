@@ -5,7 +5,7 @@
 //  3) CEO «Zaxira nusxa»: tiklash oynasida parol maydoni bor; noto'g'ri parol bilan tiklanmaydi.
 //   node tekshiruv/sahifa.js        (playwright kerak)
 'use strict';
-const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'); const { DatabaseSync } = require('node:sqlite');
+const { spawn, execFileSync } = require('node:child_process'); const fs = require('node:fs'), path = require('node:path'), os = require('node:os'); const { DatabaseSync } = require('node:sqlite'); const KT = require('./kontent');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-sah-')), PORT = 6900 + Math.floor(Math.random() * 90), B = 'http://127.0.0.1:' + PORT;
 let xato = 0; const ok = (s, n) => { if (s) console.log('  ✓ ' + n); else { xato++; console.log('  XATO: ' + n); } };
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -17,8 +17,8 @@ let P = null;
   if (!chromium) { console.log('playwright yo‘q — sinov o‘tkazib yuborildi'); process.exit(process.env.CI ? 1 : 0); }
   try {
     fs.mkdirSync(path.join(DIR, 'public', 'a'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js')); fs.copyFileSync(path.join(ROOT, 'index.html'), path.join(DIR, 'public', 'index.html'));
-    execFileSync('tar', ['-xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(DIR, 'public', 'a'), 'k']);
-    fs.mkdirSync(path.join(DIR, 'public', 'darslar')); execFileSync('tar', ['-xzf', path.join(ROOT, 'darslar.tar.gz'), '-C', path.join(DIR, 'public', 'darslar')]); // faqat kichik asosiy arxiv (tayyor.json); dars fayllari bu sinovga kerak emas
+    KT.joyla('a', path.join(DIR, 'public', 'a'), f => f.startsWith('k/'));
+    KT.joyla('darslar', path.join(DIR, 'public', 'darslar'), f => !f.startsWith('x/') && !/^[0-9][0-9A-Za-z]*\.html$/.test(f)); // faqat umumiy fayllar (tayyor.json); dars sahifalari bu sinovga kerak emas
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), PORT: String(PORT), NO_BOT: '1' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d); for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250);
     const PIN = fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim();

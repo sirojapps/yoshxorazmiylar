@@ -11,7 +11,7 @@
 //    bog'langan dars) ham to'g'ri javobdan keyin dars to'xtamaydi; server javob bermasa dars o'z savollari bilan ishlaydi; sahifada xato yo'q.
 //   node tekshiruv/mq.js
 'use strict';
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process'); const KT = require('./kontent');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto'), vm = require('node:vm');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-mq-'));
@@ -36,13 +36,13 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
     const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'darslar'), { recursive: true }); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), 'k/tk/2A1-qoliplar.html', 'k/tk/2A7-qoliplar.html', 'k/tk/3m10-qoliplar.html']);
+    KT.joyla('a', path.join(PUB, 'a'), f => ['k/tk/2A1-qoliplar.html', 'k/tk/2A7-qoliplar.html', 'k/tk/3m10-qoliplar.html'].includes(f));
     // ataylab buzilgan qoliplar fayli: 3-darajada biri cheksiz aylanadi, biri ishlaydi
     fs.writeFileSync(path.join(PUB, 'a', 'k', 'tk', '9Z1-qoliplar.html'), '<style>.x{color:red}</style><script>const TPL=[];\n' +
       'TPL.push({tn:"Osiladi",lv:3,gen(){for(;;){}},make(g){return {q:"?",v:()=>"",o:["1","2","3","4"],r:0,fb:{},sol:""}}});\n' +
       'TPL.push({tn:"Ishlaydi",lv:3,gen(){return {a:2}},make(g){return {q:"1 + 1 = ?",v:()=>"<b>rasm</b>",o:["2","3","4","5"],r:0,fb:{1:"bitta ortiq",2:"ikkita ortiq",3:"uchta ortiq"},sol:[["Bittaga bitta qo‘shamiz",()=>"<i>1+1</i>"],["1 + 1 = 2",()=>"<b>2</b>"]]}}});\n' +
       'render();</script>');
-    try { execFileSync('tar', ['xzf', path.join(ROOT, 'darslar-2-1a.tar.gz'), '-C', path.join(PUB, 'darslar')]); execFileSync('tar', ['xzf', path.join(ROOT, 'darslar.tar.gz'), '-C', path.join(PUB, 'darslar')]); } catch { }
+    KT.joyla('darslar', path.join(PUB, 'darslar'));
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '400' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }

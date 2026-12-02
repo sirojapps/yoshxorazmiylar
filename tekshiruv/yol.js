@@ -5,7 +5,7 @@
 // 8) dars va mashq tugashi serverda yoziladi va dalil bilan tasdiqlanadi; 6) begona bola yopiq; 7) mavzular ro'yxati topilmasa eski tartib ishlaydi va ball kamaymaydi.
 //   node tekshiruv/yol.js
 'use strict';
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process'); const KT = require('./kontent');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-yol-'));
@@ -26,7 +26,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html', 'k/yol/mavzular.json']);
+    KT.joyla('a', path.join(PUB, 'a'), f => KT.qoliplar(f) || f === 'k/yol/mavzular.json');
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '9000', YX_MQ_KESH: '70' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }

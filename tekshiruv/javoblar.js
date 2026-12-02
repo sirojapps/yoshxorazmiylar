@@ -6,7 +6,7 @@
 //    to'g'ri/xato dars belgilaganiga mos; internet uzilganda navbatda turadi va ulanib yuboriladi; dars xatosiz ishlaydi.
 //   node tekshiruv/javoblar.js
 'use strict';
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process'); const KT = require('./kontent');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-jv-'));
@@ -23,7 +23,7 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
     fs.mkdirSync(path.join(DIR, 'public', 'darslar'), { recursive: true }); fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(DIR, 'public', 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
     // haqiqiy dars (brauzer sinovi uchun): arxivdan 2A1 va umumiy fayllar
-    try { execFileSync('tar', ['xzf', path.join(ROOT, 'darslar-2-1a.tar.gz'), '-C', path.join(DIR, 'public', 'darslar')]); execFileSync('tar', ['xzf', path.join(ROOT, 'darslar.tar.gz'), '-C', path.join(DIR, 'public', 'darslar')]); } catch { }
+    KT.joyla('darslar', path.join(DIR, 'public', 'darslar'));
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 60 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
@@ -66,7 +66,7 @@ const qator = (c, o = {}) => ({ c, d: '2A1', r: 'm', q: '34 + 5 = ?', a: '39', o
       const t = (await ceo('tk.get', {})).j, dm = t.darsMavzu || {}, top = {};
       for (const [g, gr] of Object.entries(t.topics || {})) for (const [, l] of gr) for (const [c] of l) top[c] = +g;
       let tayyor = []; try { tayyor = JSON.parse(fs.readFileSync(path.join(DIR, 'public', 'darslar', 'tayyor.json'), 'utf8')).map(r => r.id); } catch { }
-      const qol = new Set(execFileSync('tar', ['tzf', path.join(ROOT, 'rasmlar.tar.gz')], { maxBuffer: 1 << 28 }).toString().split('\n'));
+      const qol = new Set(KT.royxat('a'));
       const yomon = Object.entries(dm).filter(([k, v]) => top[v] !== +k[0] || k in top || !tayyor.includes(k) || !qol.has('k/tk/' + k + '-qoliplar.html')).map(([k, v]) => k + '→' + v);
       ok(Object.keys(dm).length >= 8 && dm['3m8'] === '3C3' && !yomon.length, Object.keys(dm).length + ' ta bog‘langan dars: mavzusi daraxtda, sinfi bir xil, darsi va misollar bazasi bor' + (yomon.length ? ' — XATO: ' + yomon.join(', ') : '')); }
     ok((await otaB('jv.xulosa', { student_id: kA })).s === 403, 'begona ota-ona ko‘ra olmaydi');

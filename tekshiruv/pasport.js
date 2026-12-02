@@ -7,7 +7,7 @@
 // 6) Shartli qolip faqat bola o'sha ko'nikmani egallaganidan keyin majburiy testga chiqadi. 7) Pasportni faqat ruxsati bor odam ko'radi.
 //   node tekshiruv/pasport.js
 'use strict';
-const { spawn, execFileSync } = require('node:child_process');
+const { spawn, execFileSync } = require('node:child_process'); const KT = require('./kontent');
 const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), crypto = require('node:crypto');
 const { DatabaseSync } = require('node:sqlite');
 const ROOT = path.join(__dirname, '..'), DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-kp-'));
@@ -28,7 +28,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     const PUB = path.join(DIR, 'public'); fs.mkdirSync(path.join(PUB, 'a', 'k', 'tk'), { recursive: true });
     fs.copyFileSync(path.join(ROOT, 'server.js'), path.join(DIR, 'server.js'));
     fs.writeFileSync(path.join(PUB, 'index.html'), '<!doctype html><title>YOSH XORAZMIYLAR</title>');
-    execFileSync('tar', ['xzf', path.join(ROOT, 'rasmlar.tar.gz'), '-C', path.join(PUB, 'a'), '--wildcards', 'k/tk/*-qoliplar.html']);
+    KT.joyla('a', path.join(PUB, 'a'), KT.qoliplar);
     P = spawn(process.execPath, ['--no-warnings', path.join(DIR, 'server.js')], { env: { ...process.env, DATA_DIR: path.join(DIR, 'data'), BACKUP_DIR: path.join(DIR, 'backups'), PORT: String(PORT), NO_BOT: '1', YX_TEST: '', YX_MQ_KUN: '9000', YX_MQ_KESH: '70' } });
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
@@ -170,7 +170,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
       const j = tk.o.findIndex((_, x) => x !== tk.c && tk.xk[x] === xt.get(tk.id)); return j >= 0 ? j : tk.o.findIndex((_, x) => x !== tk.c && !aniq(tk.xk[x])) >= 0 ? tk.o.findIndex((_, x) => x !== tk.c && !aniq(tk.xk[x])) : tk.c; });
     const Q3 = [...xt].slice(0, 3), xd = async () => (await otaE('pasport.get', { student_id: kE })).j.xato;
     const jq = baza("SELECT qolip_id,qolip_ver,xato_kalit,xato,togri FROM javoblar WHERE student_id=? AND manba='srv'", kE);
-    ok(jq.length > 0 && jq.every(r => /^Q-2A1-\d\d$/.test(r.qolip_id) && r.qolip_ver === 1 && (r.togri ? r.xato_kalit === null : /^(c\d+(=c\d+)*|p\d|z)$/.test(r.xato_kalit))), 'har javobga qolipning o‘zgarmas ID si va versiyasi, xato javobga barqaror kalit yoziladi');
+    ok(jq.length > 0 && jq.every(r => /^Q-2A1-\d\d$/.test(r.qolip_id) && r.qolip_ver === (r.qolip_id === 'Q-2A1-28' ? 2 : 1) && (r.togri ? r.xato_kalit === null : /^(c\d+(=c\d+)*|p\d|z)$/.test(r.xato_kalit))), 'har javobga qolipning o‘zgarmas ID si va versiyasi, xato javobga barqaror kalit yoziladi');
     let X = await xd();
     ok(Q3.length === 3 && X.turlar.length === 0 && X.javoblar.tasdiqlangan === 0, 'bog‘lanish yo‘q: hech qanday xato turi chiqmaydi');
     await ceo('xk.yukla', { rows: Q3.map(([k, v]) => ({ qolip_id: k, kalit: v, asosiy: 'X-E1', holat: 'taxminiy' })) });

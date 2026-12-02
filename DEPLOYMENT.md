@@ -52,7 +52,7 @@ Asosiy sayt (`chiqarish` dan): `server.js`, `index.html` va arxivlar. Sinov sayt
 
 Arxivlar ikki tartibda olinadi:
 - **Yangi tartib** (shoxda `kontent.kalit` bor va serverda 01.12 dan keyingi `install.sh` yuritilgan): arxivlar GitHub «Releases» dan, `arxivlar-<kalit>.txt` ro'yxatidagi sha256 bilan tekshirib olinadi. Qaysi arxiv olinishini o'sha shoxdagi `kontent.kalit` hal qiladi: asosiy sayt uchun faqat `chiqarish` dagi. Ro'yxat hali tayyor bo'lmasa yoki yig'indi mos kelmasa, hech narsa o'rnatilmaydi, 5 daqiqadan keyin yana urinadi.
-- **Eski tartib** (serverda eski `install.sh`): arxivlar shoxning o'zidan (`darslar.tar.gz` + bo'laklar, `rasmlar.tar.gz`). O'tish davrida ikkala tartib bir xil natija beradi (`tekshiruv/arxiv-ornatish.js`).
+- **Eski tartib** (serverda 01.12 dan oldingi `install.sh`): arxivlar shoxning o'zidan olinardi. 02.12.2026 dan omborda arxiv yo'q — bu tartib endi ishlamaydi; server yangi `install.sh` bilan (asosiy sayt 02.12 da yangilandi).
 
 Asosiy sayt faqat o'zining `server.js` fayli o'zgarganda qayta ishga tushadi (10 soniyacha).
 

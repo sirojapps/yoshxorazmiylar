@@ -6,13 +6,12 @@
 // Arxivlar SHU fayllardan avtomatik yig'iladi:
 //   node asbob/arxiv.js yig <papka>   — saytga chiqariladigan arxivlar va ularning ro'yxati (arxivlar.txt: sha256 + nom). GitHub buni har yuklashda
 //                                       o'zi bajaradi va arxivlarni ombor tarixiga EMAS, «Releases» ga qo'yadi (.github/workflows/arxiv.yml).
-//   node asbob/arxiv.js eski          — O'TISH DAVRI: ombordagi eski arxivlarni (rasmlar.tar.gz, darslar*.tar.gz) fayllarga moslab yangilaydi.
-//                                       Serverdagi yangilovchi yangi tartibga o'tguncha (install.sh qo'lda yuritilguncha) sayt shu arxivlardan oladi.
-//   node asbob/arxiv.js tekshir       — ombordagi eski arxivlar ichi kontent/ bilan aynan bir xilmi (CI shuni ishlatadi).
-//   node asbob/arxiv.js och           — bir martalik: arxivlardan kontent/ ni ochish (kontent/ bo'sh bo'lsa).
-// Qoida: tahrir faqat kontent/ da. Keyin `node asbob/arxiv.js eski` (o'tish davri tugaguncha) va natijani birga yuklash.
+//   node asbob/arxiv.js kalit         — kontent/ o'zgargach kontent.kalit ni yangilaydi (eski nomi: eski). Natijani o'zgargan fayllar bilan birga yuklang.
+//   node asbob/arxiv.js tekshir       — kontent.kalit kontent/ ga mosmi va omborda arxiv yo'qmi (CI shuni ishlatadi).
+// 02.12.2026: ombordagi eski arxivlar (rasmlar.tar.gz, darslar*.tar.gz) olib tashlandi — server arxivlarni faqat Releases dan oladi.
+// Qoida: tahrir faqat kontent/ da. Keyin `node asbob/arxiv.js kalit` va natijani birga yuklash.
 'use strict';
-const fs = require('node:fs'), path = require('node:path'), os = require('node:os'), zlib = require('node:zlib'), crypto = require('node:crypto'), { execFileSync } = require('node:child_process');
+const fs = require('node:fs'), path = require('node:path'), zlib = require('node:zlib'), crypto = require('node:crypto');
 const ILDIZ = path.join(__dirname, '..'), K = path.join(ILDIZ, 'kontent'), KD = path.join(K, 'darslar'), KA = path.join(K, 'a');
 const sha = b => crypto.createHash('sha256').update(b).digest('hex');
 const xatoBilan = m => { console.error('XATO: ' + m); process.exit(1); };
@@ -68,15 +67,6 @@ const KALIT_F = path.join(ILDIZ, 'kontent.kalit'), TARTIB = 'arxiv-v1'; // yig'i
 const kalit = () => { const h = crypto.createHash('sha256'); h.update(TARTIB + '\n');
   for (const [nom, dir] of [['a', KA], ['darslar', KD]]) for (const f of yur(dir)) h.update(sha(fs.readFileSync(path.join(dir, f))) + '  ' + nom + '/' + f + '\n');
   const qf = path.join(K, 'darslar-qoshimcha.json'); if (fs.existsSync(qf)) h.update(sha(fs.readFileSync(qf)) + '  darslar-qoshimcha.json\n'); return h.digest('hex'); };
-// ---- ombordagi (eski tartib) arxivni ochib, ichidagi har faylning sha256 ini olish
-const arxivIchi = fayl => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'yx-arxiv-')); try { execFileSync('tar', ['xzf', fayl, '-C', d]); return Object.fromEntries(yur(d).map(f => [f, sha(fs.readFileSync(path.join(d, f)))])); } finally { fs.rmSync(d, { recursive: true, force: true }); } };
-const kutilgan = (dir, nomlar) => Object.fromEntries(nomlar.map(f => [f, sha(fs.readFileSync(path.join(dir, f)))]));
-const farq = (bor, kerak) => { const a = []; for (const f of Object.keys(kerak)) if (bor[f] !== kerak[f]) a.push((f in bor ? 'o‘zgargan: ' : 'arxivda yo‘q: ') + f); for (const f of Object.keys(bor)) if (!(f in kerak)) a.push('ortiqcha: ' + f); return a; };
-const eskiReja = () => { // ombordagi arxiv nomi -> { dir, nomlar }   (darslar.tar.gz dagi qismlar.txt alohida tekshiriladi)
-  const r = darsReja(), R = { 'rasmlar.tar.gz': { dir: KA, nomlar: yur(KA) }, 'darslar.tar.gz': { dir: KD, nomlar: r.asos } };
-  for (const [q, f] of Object.entries(r.qism)) R[`darslar-${q}.tar.gz`] = { dir: KD, nomlar: f }; return R;
-};
-
 // ---- yangi tartib arxivlari va ularning ro'yxati (arxivlar.txt: har arxivning sha256 i va nomi)
 const hammaYig = () => { const a = yur(KA), A = { ...darsYig(), 'rasmlar.tar.gz': tarYoz(oqi(KA, a.filter(f => !TK(f)))), 'rasmlar-tk.tar.gz': tarYoz(oqi(KA, a.filter(TK))) };
   let royxat = ''; for (const nom of Object.keys(A).sort()) royxat += sha(A[nom]) + '  ' + nom + '\n'; return { A, royxat }; };
@@ -89,31 +79,13 @@ if (buyruq === 'yig') {
   const chiq = path.resolve(process.argv[3] || xatoBilan('papka ko‘rsatilmagan: node asbob/arxiv.js yig <papka>')); fs.mkdirSync(chiq, { recursive: true });
   const { A, royxat } = hammaYig();
   for (const nom of Object.keys(A).sort()) { fs.writeFileSync(path.join(chiq, nom), A[nom]); console.log((A[nom].length / 1048576).toFixed(1).padStart(6) + ' MB  ' + nom); }
-  const kl = kalitMatn(royxat); if (!fs.existsSync(KALIT_F) || fs.readFileSync(KALIT_F, 'utf8') !== kl) xatoBilan('kontent.kalit kontent/ ga yoki arxivlar ro‘yxatiga mos emas: `node asbob/arxiv.js eski` ni ishga tushiring');
+  const kl = kalitMatn(royxat); if (!fs.existsSync(KALIT_F) || fs.readFileSync(KALIT_F, 'utf8') !== kl) xatoBilan('kontent.kalit kontent/ ga yoki arxivlar ro‘yxatiga mos emas: `node asbob/arxiv.js kalit` ni ishga tushiring');
   fs.writeFileSync(path.join(chiq, 'arxivlar.txt'), royxat); fs.writeFileSync(path.join(chiq, 'kalit.txt'), kl); console.log(Object.keys(A).length + ' arxiv, ro‘yxat: arxivlar.txt (sha256 ' + sha(Buffer.from(royxat)).slice(0, 16) + '…), belgi: ' + kl.slice(0, 16));
-} else if (buyruq === 'tekshir' || buyruq === 'eski') {
-  const R = eskiReja(), ortiqcha = fs.readdirSync(ILDIZ).filter(f => /^(darslar(-[0-9a-z-]+)?|rasmlar)\.tar\.gz$/.test(f) && !R[f]); let n = 0, yozildi = [];
-  if (ortiqcha.length) xatoBilan('omborda rejada yo‘q arxiv: ' + ortiqcha.join(', '));
-  const qismNom = Object.keys(R).filter(f => /^darslar-/.test(f)).sort();
-  const yangila = (nom, buf) => { fs.writeFileSync(path.join(ILDIZ, nom), buf); yozildi.push(nom); };
-  for (const nom of qismNom.concat('rasmlar.tar.gz')) { // avval bo'laklar: asos arxivi ularning sha256 ini saqlaydi
-    const p = path.join(ILDIZ, nom), k = kutilgan(R[nom].dir, R[nom].nomlar), f = fs.existsSync(p) ? farq(arxivIchi(p), k) : ['arxiv yo‘q'];
-    if (!f.length) continue;
-    if (buyruq === 'eski') yangila(nom, tarYoz(oqi(R[nom].dir, R[nom].nomlar))); else { n++; console.error(nom + ': kontent/ bilan mos emas — ' + f.slice(0, 4).join('; ') + (f.length > 4 ? ' … jami ' + f.length : '')); }
-  }
-  { const nom = 'darslar.tar.gz', p = path.join(ILDIZ, nom), qismlar = qismNom.map(q => sha(fs.readFileSync(path.join(ILDIZ, q))) + '  ' + q + '\n').join('');
-    const k = { ...kutilgan(KD, R[nom].nomlar), 'qismlar.txt': sha(Buffer.from(qismlar)) }, f = fs.existsSync(p) ? farq(arxivIchi(p), k) : ['arxiv yo‘q'];
-    if (f.length) { if (buyruq === 'eski') yangila(nom, tarYoz(oqi(KD, R[nom].nomlar).concat({ nom: 'qismlar.txt', buf: Buffer.from(qismlar) }))); else { n++; console.error(nom + ': kontent/ bilan mos emas — ' + f.slice(0, 4).join('; ')); } } }
-  { const kl = kalitMatn(hammaYig().royxat), bor = fs.existsSync(KALIT_F) ? fs.readFileSync(KALIT_F, 'utf8') : '';
-    if (bor !== kl) { if (buyruq === 'eski') { fs.writeFileSync(KALIT_F, kl); yozildi.push('kontent.kalit'); } else { n++; console.error('kontent.kalit: kontent/ ga yoki arxivlar ro‘yxatiga mos emas'); } } }
-  if (buyruq === 'eski') console.log(yozildi.length ? 'yangilandi: ' + yozildi.join(', ') : 'ombordagi arxivlar kontent/ ga mos — hech narsa yozilmadi');
-  else if (n) { console.error('Tahrir kontent/ da qilinadi; keyin `node asbob/arxiv.js eski` va natijani birga yuklang.'); process.exit(1); }
-  else console.log(`ombordagi ${Object.keys(R).length} arxiv kontent/ bilan aynan bir xil (${yur(KA).length} + ${yur(KD).length} fayl)`);
-} else if (buyruq === 'och') {
-  if (fs.existsSync(K)) xatoBilan('kontent/ allaqachon bor');
-  fs.mkdirSync(KA, { recursive: true }); fs.mkdirSync(KD, { recursive: true });
-  execFileSync('tar', ['xzf', path.join(ILDIZ, 'rasmlar.tar.gz'), '-C', KA]);
-  for (const f of fs.readdirSync(ILDIZ).filter(f => /^darslar(-[0-9a-z-]+)?\.tar\.gz$/.test(f)).sort()) execFileSync('tar', ['xzf', path.join(ILDIZ, f), '-C', KD]);
-  fs.rmSync(path.join(KD, 'qismlar.txt'), { force: true });
-  console.log(`ochildi: kontent/a ${yur(KA).length} fayl, kontent/darslar ${yur(KD).length} fayl`);
-} else { console.log('node asbob/arxiv.js yig <papka> | eski | tekshir | och'); process.exit(1); }
+} else if (buyruq === 'kalit' || buyruq === 'eski' || buyruq === 'tekshir') { // 'eski' — eski nom, 'kalit' bilan bir xil
+  const eskiA = fs.readdirSync(ILDIZ).filter(f => /^(darslar(-[0-9a-z-]+)?|rasmlar(-tk)?)\.tar\.gz$/.test(f));
+  if (eskiA.length) xatoBilan('omborda arxiv turmasligi kerak (02.12.2026 dan arxivlar faqat Releases da): ' + eskiA.join(', ') + ' — o‘chiring, tahrir kontent/ da');
+  const kl = kalitMatn(hammaYig().royxat), bor = fs.existsSync(KALIT_F) ? fs.readFileSync(KALIT_F, 'utf8') : '';
+  if (bor === kl) console.log(`kontent.kalit kontent/ ga mos (${yur(KA).length} + ${yur(KD).length} fayl)`);
+  else if (buyruq === 'tekshir') xatoBilan('kontent.kalit kontent/ ga yoki arxivlar ro‘yxatiga mos emas: `node asbob/arxiv.js kalit` ni ishga tushirib, natijani birga yuklang');
+  else { fs.writeFileSync(KALIT_F, kl); console.log('yangilandi: kontent.kalit'); }
+} else { console.log('node asbob/arxiv.js yig <papka> | kalit | tekshir'); process.exit(1); }
