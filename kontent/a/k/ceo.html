@@ -939,9 +939,6 @@ function oqTabs(k){const s=ST()||{},n1=(s.rxNew||0)+(s.tgPending||0);
  return ''; // sahifa ichidagi uch tugma olib tashlandi: bu sahifalar endi menyuning o'zida (Siroj, 18.11.2026 — takror bo'lmasin)
  return `<div class="otb">${[['mk','Maktablar va sinflar',0],['rx','Ro‘yxatdan o‘tganlar',n1],['pin','PIN kodlar',0]].map(([v,l,n])=>`<button data-m="ot" data-v="${v}" aria-pressed="${k===v}">${l}${n?`<em>${n}</em>`:''}</button>`).join('')}</div>`}
 async function krYukla(){try{const [a,b]=await Promise.all([API('royxat.list',{}).catch(()=>({rows:[]})),API('tg.requests',{}).catch(()=>({rows:[]}))]);KR.rx=a.rows||[];KR.tg=b.rows||[]}catch(e){KR.rx=KR.rx||[];KR.tg=KR.tg||[]}}
-let pinNav=0;async function pinYukla(){const n=++pinNav;try{const r=await API('pins',{sah:1,kind:KR.pk,school_id:KR.pk==='jamoa'?0:KR.ps,holat:KR.ph,q:KR.q,lim:KR.lim});if(n!==pinNav)return;KR.pins=r.list||[];KR.pm=r.sah?r:null}catch(e){if(n!==pinNav)return;KR.pins=KR.pins||[];tst(e.message,true)}}
-function pinQayta(fok){const p=fok?(document.getElementById('pinq')||{}).selectionStart:0;return pinYukla().then(()=>{if(S.pg!=='pin')return;draw();if(fok){const n=document.getElementById('pinq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}})}
-async function pinBerilmagan(){if(!KR.pm)return pinRoyxat().no.filter(p=>p.phone||p.kind==='jamoa');const r=await API('pins',{sah:1,kind:KR.pk,school_id:KR.pk==='jamoa'?0:KR.ps,holat:'no',q:KR.q,lim:5000});return (r.list||[]).filter(p=>p.phone||p.kind==='jamoa')}
 
 // ---------- Ro'yxatdan o'tganlar
 function pageRx(){if(!KR.rx){krYukla().then(()=>{if(S.pg==='rx')draw()});return hd('Ro‘yxatdan o‘tganlar','')+oqTabs('rx')+`<div class="c">${yoq('Ma’lumotlar olinmoqda')}</div>`}
@@ -961,55 +958,139 @@ function pageRx(){if(!KR.rx){krYukla().then(()=>{if(S.pg==='rx')draw()});return 
  return hd('Ro‘yxatdan o‘tganlar','Telegram bot orqali yozilgan direktor, o‘qituvchi va ota-onalar')+oqTabs('rx')+h}
 
 // ---------- PIN kodlar
-const PKL={ota:'Ota-onalar',rahbar:'Sinf rahbarlari',direktor:'Direktorlar',jamoa:'Jamoa'};
 const smsMatn=(pin,kind)=>`Assalomu alaykum! "Yosh Xorazmiylar" saytiga kirish uchun PIN kodingiz: ${pin}\nSayt: yoshxorazmiylar.uz\n${kind==='ota'?'Farzandingiz natijalarini shu yerda ko‘rasiz.\n':''}Hurmat bilan, KARAKUL INTERNATIONAL SCHOOL jamoasi`;
-function pinRoyxat(){if(KR.pm)return {has:{length:KR.pm.bor},no:{length:KR.pm.yoq},view:KR.pins,jami:KR.pm.jami,givN:KR.pm.beriladi};const q=kNorm(KR.q);let l=KR.pins.filter(p=>p.kind===KR.pk&&(!KR.ps||p.school_id===KR.ps));if(q)l=l.filter(p=>kNorm(p.name+' '+(p.phone||'')+' '+(p.kids||[]).join(' ')).includes(q));
- const has=l.filter(p=>p.user&&p.user.pin),no=l.filter(p=>!(p.user&&p.user.pin)).sort((a,b)=>(!a.phone)-(!b.phone));const view=KR.ph==='no'?no:has;return {has,no,view,jami:view.length,givN:no.filter(p=>p.phone||p.kind==='jamoa').length}}
-function pagePin(){if(!KR.pins){pinYukla().then(()=>{if(S.pg==='pin')draw()});return hd('PIN kodlar','')+oqTabs('pin')+`<div class="c">${yoq('Ro‘yxat olinmoqda')}</div>`}
- const s=ST(),PR=pinRoyxat(),{has,no,view}=PR,giv={length:PR.givN};
- const cnt=k=>KR.pm?((KR.pm.son||{})[k]||{}).yoq||0:KR.pins.filter(p=>p.kind===k&&!(p.user&&p.user.pin)&&(p.phone||k==='jamoa')).length;
- const sel=KR.pk!=='jamoa'?`<select data-m="ps"><option value="0">Barcha maktablar</option>${s.schools.slice().sort((a,b)=>scNom(a).localeCompare(scNom(b),'uz',{numeric:true})).map(m=>`<option value="${m.id}" ${KR.ps===m.id?'selected':''}>${esc(scNom(m))}</option>`).join('')}</select>`:'';
- const sh=view.slice(0,KR.lim);
- const row=(p,i)=>{const u=p.user||{},pin=u.pin;return `<div class="pr"><u>${i+1}</u><div class="kpm"><b>${esc(p.name)}${u.onl?saytH(u):''}</b><small>${p.phone?tel(p.phone):'<span style="color:#b42318">Telefon raqami yozilmagan</span>'}${p.kind!=='jamoa'&&p.school_id&&XX().sc[p.school_id]?' · '+esc(scNom(XX().sc[p.school_id])):''}${!u.onl&&(pin||u.chiqdi)?' · '+saytH(u):''}</small></div>
-  ${pin?`<span class="pn">${esc(pin)}</span><button class="bt sm" data-m="pinMenu" data-k="${p.kind}" data-r="${esc(p.ref)}">Amallar</button>`:(p.phone||p.kind==='jamoa')?`<button class="bt pri sm" data-m="pinIssue" data-k="${p.kind}" data-r="${esc(p.ref)}">PIN berish</button>`:''}</div>`};
- return hd('PIN kodlar','Har kim saytga o‘z telefon raqami va PIN kodi bilan kiradi. Direktorga PIN’ni siz berasiz, sinf rahbarlariga direktor beradi, ota-onalarga Telegram bot beradi.')+oqTabs('pin')+
- `<div class="otb" style="margin-bottom:8px">${Object.keys(PKL).map(k=>{const n=cnt(k);return `<button data-m="pk" data-v="${k}" aria-pressed="${KR.pk===k}" style="font-size:14px;padding:8px 14px">${PKL[k]}${n?`<em style="background:#f2a51a">${n}</em>`:''}</button>`}).join('')}</div>
- <div class="pf"><span class="sg"><button data-m="ph" data-v="no" aria-pressed="${KR.ph==='no'}">Berilmagan (${no.length})</button><button data-m="ph" data-v="yes" aria-pressed="${KR.ph==='yes'}">Berilgan (${has.length})</button></span>${sel}<input id="pinq" value="${esc(KR.q)}" placeholder="Qidirish: ism yoki telefon" autocomplete="off"></div>
- ${KR.ph==='no'&&giv.length>1?`<div class="mkb"><button class="bt pri" data-m="pinBulk">Ro‘yxatdagi hammasiga PIN berish (${giv.length})</button></div>`:''}
- ${KR.pk==='jamoa'?`<div class="kc" style="margin-bottom:10px"><small>Jamoa a’zosi qo‘shilganda unga PIN o‘zi beriladi. A’zo qo‘shish va huquqlar "Jamoa" bo‘limida.</small></div>`:''}
- <div class="plist">${sh.map(row).join('')||`<div class="xe">${KR.ph==='no'?'Hammaga PIN berilgan':'Hali hech kimga PIN berilmagan'}</div>`}</div>
- ${PR.jami>sh.length?`<div class="mkb" style="justify-content:center;margin-top:10px"><button class="bt" data-m="pinMore">Yana ko‘rsatish (${PR.jami-sh.length} ta qoldi)</button></div>`:''}
- ${KR.pk!=='jamoa'?'<p class="knt" style="margin-top:10px">Direktor va sinf rahbari telefoni maktab yoki sinf sahifasida yoziladi. Ota-ona telefoni o‘quvchi sahifasida.</p>':''}`}
-function pinOyna(d,kind){oyna('PIN berildi',esc(d.name),`<div class="pinbig">${esc(d.pin)}</div><div class="smsb" id="smsT">${esc(smsMatn(d.pin,kind))}</div>
+// PIN KODLAR (03.12.2026, Siroj: "PIN'larni tez va oson topay"; "bizga muhimi o'quvchi"; "zamonaviy va oddiy").
+// Bitta jadval: maktab → direktor → sinf → sinf rahbari → o'quvchilar. Qator = o'quvchi + kirish raqami (ota-onasi telefoni) + PIN.
+// Ro'yxat, saralash va sonlar serverda: API pin.royxat. PIN berish/o'chirish faqat ⋮ ichida (PIN'ni odam botdan o'zi oladi).
+document.head.insertAdjacentHTML('beforeend',`<style>
+.pk{--pb:#1d4ed8;--pf:#0a9fa8;--pg:#f2a51a;--pl:#e6edf7}
+.pk-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.pk-st div{background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 1px 3px rgba(15,35,80,.06),0 6px 18px rgba(15,35,80,.05)}
+.pk-st b{display:block;font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}.pk-st small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.pk-st .s1 b{color:var(--pb)}.pk-st .s2 b{color:#c27c00}.pk-st .s3 b{color:var(--pf)}
+.pk-bar{background:#fff;border-radius:18px;padding:12px;box-shadow:0 1px 3px rgba(15,35,80,.06),0 6px 18px rgba(15,35,80,.05);display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.pk-q{display:flex;align-items:center;gap:10px;background:#f3f6fb;border-radius:12px;padding:0 14px;border:1.5px solid transparent}
+.pk-q:focus-within{border-color:var(--pb);background:#fff}
+.pk-q svg{width:19px;height:19px;flex:none;color:var(--pb)}.pk-q input{flex:1;min-width:0;border:0;outline:0;background:none;font:inherit;font-size:16px;padding:12px 0;color:var(--ink)}
+.pk-r{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pk-ch{display:flex;gap:6px;flex-wrap:wrap}
+.pk-ch button{border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:600;background:#f3f6fb;color:var(--ink);cursor:pointer;display:flex;gap:6px;align-items:center}
+.pk-ch button i{font-style:normal;font-size:12.5px;color:var(--mut);font-weight:600}
+.pk-ch button[aria-pressed=true]{background:var(--pb);color:#fff}.pk-ch button[aria-pressed=true] i{color:#cfe0ff}
+.pk-r select{font:inherit;font-size:14px;padding:8px 10px;border-radius:10px;border:1px solid var(--pl);background:#fff;color:var(--ink);min-width:0;max-width:100%}
+.pk-tg{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;margin-left:auto;user-select:none}
+.pk-tg input{appearance:none;width:36px;height:21px;border-radius:999px;background:#d3dbe8;position:relative;margin:0;cursor:pointer;transition:background .15s}
+.pk-tg input::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.pk-tg input:checked{background:var(--pf)}.pk-tg input:checked::after{left:18px}
+.pk-tb{background:#fff;border-radius:18px;box-shadow:0 1px 3px rgba(15,35,80,.06),0 6px 18px rgba(15,35,80,.05);overflow:hidden}
+.pk-h,.pk-w{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,.9fr) minmax(0,1.3fr) 136px 92px minmax(0,1fr) minmax(0,1fr) 34px;gap:12px;align-items:center;padding:0 16px}
+.pk-h{background:#f7f9fc;border-bottom:1px solid var(--pl)}
+.pk-h button{border:0;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:11px 0;text-align:left;cursor:pointer;display:flex;gap:4px;align-items:center;white-space:nowrap}
+.pk-h button[aria-pressed=true]{color:var(--pb)}.pk-h button s{text-decoration:none;font-size:11px}
+.pk-w{padding-top:9px;padding-bottom:9px;border-bottom:1px solid #eef2f8}.pk-w:last-child{border-bottom:0}
+.pk-w.np{opacity:.6}
+.pk-k{display:flex;gap:10px;align-items:center;min-width:0}
+.pk-a{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;position:relative}
+.pk-a.oquvchi{background:#e7efff;color:var(--pb)}.pk-a.rahbar{background:#dff6f5;color:#08797f}.pk-a.direktor{background:#fff1d6;color:#a86a00}.pk-a.jamoa{background:#efe9ff;color:#6d4ad8}
+.pk-a i{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:#19a84a;border:2px solid #fff}
+.pk-k b{display:block;font-size:15px;font-weight:600;overflow-wrap:anywhere}.pk-k small{display:block;font-size:12.5px;color:var(--mut)}
+.pk-m{font-size:14px;min-width:0}.pk-m small{display:block;font-size:12.5px;color:var(--mut)}
+.pk-t{font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}.pk-t+.pk-t{margin-top:6px}
+.pk-p{display:flex;flex-direction:column;gap:6px}
+.pk-n{border:0;font:inherit;font-weight:700;font-size:16px;letter-spacing:.06em;font-variant-numeric:tabular-nums;color:var(--ink);background:#f3f6fb;border-radius:9px;padding:5px 10px;cursor:pointer;width:max-content}
+.pk-n.y{background:none;color:#98a3b8;font-weight:500;font-size:13.5px;letter-spacing:0;padding:5px 0;cursor:default}
+.pk-d{font-size:13.5px;color:var(--mut)}.pk-d .on{color:#16803c;font-weight:600}
+.pk-x{border:0;background:none;width:34px;height:34px;border-radius:10px;cursor:pointer;color:var(--mut);font-size:20px;line-height:1;display:grid;place-items:center}
+.pk-g{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#f7f9fc;border-bottom:1px solid var(--pl);border-top:1px solid var(--pl)}
+.pk-g:first-child{border-top:0}
+.pk-g b{font-size:15.5px;font-weight:700}.pk-g span{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.pk-g::before{content:"";width:4px;height:20px;border-radius:2px;background:var(--pg)}
+.pk-c{display:flex;align-items:center;gap:10px;padding:8px 16px 8px 30px;border-bottom:1px solid #eef2f8;font-size:13.5px;font-weight:700;color:var(--pb)}
+.pk-c span{margin-left:auto;font-weight:500;color:var(--mut)}
+.pk-e{padding:28px 16px;text-align:center;color:var(--mut)}
+.pk-ms,.pk-m small.pk-ms{display:none}
+@media (hover:hover) and (pointer:fine){.pk-w:hover{background:#f8fbff}.pk-x:hover{background:#eef3fb;color:var(--ink)}.pk-n:hover{background:#e7efff;color:var(--pb)}.pk-ch button:not([aria-pressed=true]):hover{background:#e7efff}}
+@media(max-width:900px){
+ .pk-h{display:none}.pk-ms{display:block}.pk-m small.pk-ms{display:inline}
+ .pk-w{grid-template-columns:minmax(0,1fr) auto 34px;grid-template-areas:"k p x" "m p x" "t p x";row-gap:4px;column-gap:10px;padding:11px 12px}
+ .pk-w>.pk-k{grid-area:k}.pk-w>.pk-m{grid-area:m;padding-left:44px;font-size:13px;color:var(--mut)}.pk-w>.pk-p{grid-area:p;align-items:flex-end}.pk-w>.pk-x{grid-area:x}
+ .pk-w>.pk-r2{grid-area:t;padding-left:44px}.pk-w>.pk-r2 .pk-t{font-size:13px;color:var(--mut);margin-top:0}.pk-w>.pk-o,.pk-w>.pk-d2{display:none}
+ .pk-m small{display:inline}.pk-st b{font-size:22px}.pk-st div{padding:10px 12px}.pk-tg{margin-left:0}
+ .pk-g,.pk-c{padding-left:12px;padding-right:12px}
+}
+@media(max-width:520px){.pk-st{gap:6px}.pk-st small{font-size:12px}.pk-r select{flex:1 1 140px}}
+.pk-big{font-weight:800;font-size:40px;letter-spacing:.14em;text-align:center;color:var(--ink);background:#f3f6fb;border-radius:16px;padding:12px;font-variant-numeric:tabular-nums}
+</style>`);
+const PRL={oquvchi:'O‘quvchi',rahbar:'Sinf rahbari',direktor:'Direktor',jamoa:'Jamoa'},PRT={all:'Hammasi',oquvchi:'O‘quvchilar',rahbar:'Sinf rahbarlari',direktor:'Direktorlar',jamoa:'Jamoa'};
+const PSO=[['kim','Kim'],['rol','Rol'],['mk','Maktab, sinf'],[0,'Kirish raqami'],[0,'PIN'],['olgan','PIN olgan'],['kirgan','Saytga kirgan']];
+Object.assign(KR,{rol:'all',pc:0,ha:0,so:'tartib',dr:1,lim:200});
+const pSana=iso=>{if(!iso)return'';const d=TKT(iso),b=TKT(new Date().toISOString()),k=Math.round((new Date(b.toDateString())-new Date(d.toDateString()))/864e5),t=d.toTimeString().slice(0,5);return k===0?'bugun, '+t:k===1?'kecha, '+t:d.getDate()+'-'+OYL[d.getMonth()]+(d.getFullYear()!==b.getFullYear()?' '+d.getFullYear():'')};
+const pPin=p=>p&&p.length===6?p.slice(0,3)+' '+p.slice(3):p;
+let pinNav=0;async function pinYukla(){const n=++pinNav;try{const r=await API('pin.royxat',{rol:KR.rol,school_id:KR.ps,class_id:KR.pc,q:KR.q,hamma:KR.ha,sort:KR.so,dir:KR.dr,lim:KR.lim});if(n!==pinNav)return;KR.pins=r}catch(e){if(n!==pinNav)return;KR.pins=KR.pins||{list:[],soni:0,son:{},jami:{},gs:{},gc:{}};tst(e.message,true)}}
+function pinQayta(fok){const p=fok?(document.getElementById('pinq')||{}).selectionStart:0;return pinYukla().then(()=>{if(S.pg!=='pin')return;draw();if(fok){const n=document.getElementById('pinq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}})}
+function pagePin(){if(!KR.pins){pinYukla().then(()=>{if(S.pg==='pin')draw()});return hd('PIN kodlar','')+`<div class="c">${yoq('Ro‘yxat olinmoqda')}</div>`}
+ const R=KR.pins,s=ST(),x=XX(),son=R.son||{},J=R.jami||{},L=R.list||[];
+ const scs=s.schools.slice().sort((a,b)=>(a.num-b.num)||scNom(a).localeCompare(scNom(b),'uz',{numeric:true}));
+ const cls=KR.ps?s.classes.filter(c=>c.school_id===KR.ps).sort((a,b)=>(a.grade-b.grade)||a.name.localeCompare(b.name,'uz',{numeric:true})):[];
+ const guruh=KR.so==='tartib'&&KR.dr===1&&KR.rol!=='jamoa';
+ const kir=(k,ri,j)=>{const u=k.user;return u&&u.pin?`<button class="pk-n" data-m="pinCp" data-i="${ri}" data-j="${j}" title="Nusxa olish">${esc(pPin(u.pin))}</button>`:`<span class="pk-n y">${k.phone?'PIN olmagan':'—'}</span>`};
+ const row=(r,ri)=>{const on=r.onl,ism=esc(r.name),bh=esc((r.name||'?').trim().charAt(0).toUpperCase()),sc=x.sc[r.school_id],
+   joy=r.kind==='jamoa'?'Platforma jamoasi':[sc?esc(scNom(sc)):'',r.sinf?esc(r.sinf)+' sinf':''].filter(Boolean).join(' · '),
+   tels=r.kir.length?r.kir.map(k=>`<div class="pk-t">${k.phone?tel(k.phone):'<span style="color:#b42318">raqam yo‘q</span>'}</div>`).join(''):'<div class="pk-t" style="color:#b42318">raqam yo‘q</div>',
+   aka=r.aka&&r.aka.length?`<small>bitta PIN: ${r.aka.map(esc).join(', ')} bilan</small>`:'';
+  return `<div class="pk-w${r.bor?'':' np'}"><div class="pk-k"><span class="pk-a ${r.kind}">${bh}${on?'<i title="Hozir saytda"></i>':''}</span><div><b>${ism}</b>${aka}</div></div>
+  <div class="pk-m">${PRL[r.kind]}${joy?`<small class="pk-ms"> · ${joy}</small>`:''}</div><div class="pk-m pk-o">${joy}</div><div class="pk-r2">${tels}</div>
+  <div class="pk-p">${(r.kir.length?r.kir:[{}]).map((k,j)=>kir(k,ri,j)).join('')}</div><div class="pk-d pk-d2">${r.pin_at?pSana(r.pin_at):''}</div>
+  <div class="pk-d pk-d2">${on?'<span class="on">hozir saytda</span>':r.kirgan?pSana(r.kirgan):r.bor?'hali kirmagan':''}</div>
+  <button class="pk-x" data-m="pinMenu" data-i="${ri}" aria-label="Amallar">⋮</button></div>`};
+ let h='',sc0=-1,cl0=-1;
+ L.forEach((r,i)=>{if(guruh&&r.kind!=='jamoa'){if(r.school_id!==sc0){sc0=r.school_id;cl0=-1;const g=R.gs[r.school_id]||[0,0];h+=`<div class="pk-g"><b>${esc(scNom(x.sc[r.school_id]))||'Maktab'}</b><span>${g[0]} / ${g[1]} PIN olgan</span></div>`}
+   if(r.class_id&&r.class_id!==cl0){cl0=r.class_id;const g=R.gc[r.class_id]||[0,0];h+=`<div class="pk-c">${esc(r.sinf)} sinf<span>${g[0]} / ${g[1]} o‘quvchi</span></div>`}}
+  h+=row(r,i)});
+ const hdr=`<div class="pk-h">${PSO.map(([k,t])=>k?`<button data-m="pinSo" data-v="${k}" aria-pressed="${KR.so===k}">${t}${KR.so===k?`<s>${KR.dr===1?'▲':'▼'}</s>`:''}</button>`:`<span class="pk-h-t" style="font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">${t}</span>`).join('')}<span></span></div>`;
+ const sv=['tartib','kim','rol','mk','olgan','kirgan'];const svT={tartib:'Maktab, sinf',kim:'Ism (A–Z)',rol:'Rol',mk:'Maktab',olgan:'Yangi PIN olgan',kirgan:'Yaqinda kirgan'};
+ return `<div class="pk">`+hd('PIN kodlar','Kim, qaysi maktab va sinf, qaysi raqam bilan kiradi. PIN’ni bosing, nusxa olinadi.')+
+ `<div class="pk-st"><div class="s1"><b>${nf(J.bor||0)}</b><small>PIN olgan</small></div><div class="s2"><b>${nf(J.bugun||0)}</b><small>bugun olgan</small></div><div class="s3"><b>${nf(J.onl||0)}</b><small>hozir saytda</small></div></div>
+ <div class="pk-bar"><label class="pk-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pinq" value="${esc(KR.q)}" placeholder="Ism, telefon yoki sinf (masalan 2-B)" autocomplete="off"></label>
+ <div class="pk-ch">${Object.keys(PRT).map(k=>{const n=k==='all'?son.all:son[k];return `<button data-m="pinRol" data-v="${k}" aria-pressed="${KR.rol===k}">${PRT[k]}<i>${nf(n||0)}</i></button>`}).join('')}</div>
+ <div class="pk-r"><select data-m="ps"><option value="0">Barcha maktablar</option>${scs.map(m=>`<option value="${m.id}" ${KR.ps===m.id?'selected':''}>${esc(scNom(m))}</option>`).join('')}</select>
+ ${KR.ps?`<select data-m="pc"><option value="0">Barcha sinflar</option>${cls.map(c=>`<option value="${c.id}" ${KR.pc===c.id?'selected':''}>${esc(c.name)} sinf</option>`).join('')}</select>`:''}
+ <select data-m="pso" class="pk-ms">${sv.map(k=>`<option value="${k}" ${KR.so===k?'selected':''}>${svT[k]}</option>`).join('')}</select>
+ <label class="pk-tg"><input type="checkbox" data-m="pha" ${KR.ha?'checked':''}>PIN olmaganlar ham</label></div></div>
+ <div class="pk-tb">${hdr}${h||`<div class="pk-e">${KR.q?'Hech kim topilmadi':KR.ha?'Ro‘yxat bo‘sh':'Bu yerda hali hech kim PIN olmagan'}</div>`}</div>
+ ${R.soni>L.length?`<div class="mkb" style="justify-content:center;margin-top:10px"><button class="bt" data-m="pinMore">Yana ko‘rsatish (${nf(R.soni-L.length)} ta qoldi)</button></div>`:''}</div>`}
+function pinOyna(d,kind){oyna('PIN berildi',esc(d.name),`<div class="pk-big">${esc(pPin(d.pin))}</div><div class="smsb" id="smsT">${esc(smsMatn(d.pin,kind))}</div>
  <div class="kmf"><button class="bt" data-m="smsCp">Matndan nusxa</button>${d.phone?`<a class="bt pri" style="text-decoration:none" href="sms:+998${esc(d.phone)}?body=${encodeURIComponent(smsMatn(d.pin,kind))}">SMS yuborish</a>`:''}</div>`)}
-const pTop=(k,r)=>KR.pins.find(p=>p.kind===k&&String(p.ref)===String(r));
+const pRow=i=>((KR.pins||{}).list||[])[+i];
+const pinH={
+ pinRol:d=>{KR.rol=d.v;KR.lim=200;pinQayta()},
+ pinSo:d=>{if(KR.so===d.v)KR.dr=-KR.dr;else{KR.so=d.v;KR.dr=1}KR.lim=200;pinQayta()},
+ pinMore:(d,b)=>{KR.lim+=300;b.disabled=true;pinQayta()},
+ pinCp:async d=>{const k=pRow(d.i).kir[+d.j];try{await navigator.clipboard.writeText(k.user.pin);tst('PIN nusxa olindi: '+pPin(k.user.pin))}catch(er){tst('Nusxa olib bo‘lmadi',true)}},
+ pinMenu:d=>{const r=pRow(d.i);if(!r)return;const sc=XX().sc[r.school_id];
+  const bl=(r.kir.length?r.kir:[]).map((k,j)=>{const u=k.user||{};return `<div class="kc" style="box-shadow:none;background:#f7f9fc;margin-top:8px"><div class="kh"><div><b>${k.phone?tel(k.phone):'Raqam yozilmagan'}</b><small>${u.pin?'PIN olgan: '+kSana(u.pin_at)+' · '+(u.onl?'hozir saytda':u.last_login?'oxirgi kirgan: '+kSana(u.last_login):'hali kirmagan'):k.phone?'Hali PIN olmagan. Telegram botdan o‘zi oladi.':''}</small></div>${u.pin?`<span class="pn">${esc(pPin(u.pin))}</span>`:''}</div>
+   ${k.phone||r.kind==='jamoa'?`<div class="kb">${u.pin?`<button class="bt sm" data-m="pinNew" data-i="${d.i}" data-j="${j}">Yangi PIN berish</button><button class="bt sm dan" data-m="pinDel" data-i="${d.i}" data-j="${j}">PIN’ni o‘chirish</button>`:`<button class="bt sm" data-m="pinNew" data-i="${d.i}" data-j="${j}">PIN berish</button>`}</div>`:''}</div>`}).join('')||`<p class="knt">Telefon raqami yozilmagan. ${r.kind==='oquvchi'?'Raqamni o‘quvchi sahifasida yozing.':r.kind==='jamoa'?'':'Raqamni maktab yoki sinf sahifasida yozing.'}</p>`;
+  oyna(esc(r.name),[PRL[r.kind],sc?esc(scNom(sc)):'',r.sinf?esc(r.sinf)+' sinf':''].filter(Boolean).join(' · '),
+   (r.aka&&r.aka.length?`<p class="knt" style="margin:0">Bu raqamda yana: ${r.aka.map(esc).join(', ')}. Hammasi bitta PIN bilan kiradi.</p>`:'')+bl+
+   (r.kind==='oquvchi'?`<div class="kmf"><button class="bt" data-m="pinSt" data-v="${r.ref}">O‘quvchi sahifasi</button></div>`:''))},
+ pinNew:d=>{const r=pRow(d.i),k=r.kir[+d.j],u=k.user||{};oyna(u.pin?'Yangi PIN berilsinmi?':'PIN berilsinmi?',esc(r.name)+(k.phone?' · '+tel(k.phone):''),`<p style="margin:0">${u.pin?'Eski PIN ishlamay qoladi va u saytdan chiqib ketadi. ':''}Odatda PIN’ni Telegram botdan o‘zi oladi. Yangi PIN’ni unga o‘zingiz yetkazishingiz kerak bo‘ladi.</p>`+saqla('pinNewGo',u.pin?'Ha, yangi PIN':'Ha, PIN berish').replace('data-m="pinNewGo"',`data-m="pinNewGo" data-k="${esc(k.kind)}" data-r="${esc(k.ref)}" data-n="${esc(r.name)}"`))},
+ pinNewGo:async(d,b)=>{b.disabled=true;try{const r=await API('pin.issue',{kind:d.k,ref:d.r});yop();await pinYukla();draw();pinOyna(r,d.k)}catch(er){tst(er.message,true);b.disabled=false}},
+ pinDel:d=>{const r=pRow(d.i),k=r.kir[+d.j];oyna('PIN o‘chirilsinmi?',esc(r.name)+(k.phone?' · '+tel(k.phone):''),`<p style="margin:0">${r.aka&&r.aka.length?'Bu raqamdagi hamma farzand ('+[r.name,...r.aka].map(esc).join(', ')+') saytga kira olmay qoladi.':'Bu odam saytga kira olmay qoladi.'} Keyin botdan /pin bilan yangisini olishi mumkin.</p>`+saqla('pinDelGo','PIN’ni o‘chirish','dan').replace('data-m="pinDelGo"',`data-m="pinDelGo" data-id="${k.user.id}"`))},
+ pinDelGo:async(d,b)=>{b.disabled=true;try{await API('pin.revoke',{user_id:+d.id});yop();tst('PIN o‘chirildi');await pinYukla();draw()}catch(er){tst(er.message,true);b.disabled=false}},
+ pinSt:async d=>{yop();if(!MK.info)await mkYukla();nav('st:'+d.v)},
+ smsCp:async()=>{const t=(document.getElementById('smsT')||{}).textContent||'';try{await navigator.clipboard.writeText(t);tst('Nusxa olindi')}catch(er){tst('Nusxa olib bo‘lmadi. Matnni bosib turib nusxalang',true)}}
+};
 
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const d=b.dataset,a=d.m;
  if(a==='ot'){if(d.v==='rx'){KR.rx=null}if(d.v==='pin'){KR.pins=null}S.bk=[];nav(d.v,1);return}
  if(a==='krOp'){KR.op[d.v]=!KR.op[d.v];draw();return}
+ if(pinH[a]){await pinH[a](d,b);return}
  if(a==='rxYes'||a==='rxNo'){b.disabled=true;try{await API('royxat.act',{id:+d.id,rad:a==='rxNo'});tst(a==='rxNo'?'Rad etildi':'Tasdiqlandi, PIN Telegram’ga yuborildi');await PC().load();await krYukla();draw()}catch(er){tst(er.message,true);b.disabled=false}return}
  if(a==='trYes'||a==='trNo'){let sid=0;if(a==='trYes'){sid=+(document.getElementById('tr'+d.id)||{}).value;if(!sid){tst('Ro‘yxatdan bolani tanlang',true);return}}b.disabled=true;
   try{const r=await API('tg.approve',a==='trNo'?{id:+d.id,reject:true}:{id:+d.id,student_id:sid});tst(a==='trNo'?'Rad etildi':(r&&r.sent?'Tasdiqlandi, PIN Telegram’ga yuborildi':'Tasdiqlandi'));await PC().load();await krYukla();draw()}catch(er){tst(er.message,true);b.disabled=false}return}
- if(a==='pk'){KR.pk=d.v;KR.lim=80;if(KR.pm)KR.pins=null;draw();return}
- if(a==='ph'){KR.ph=d.v;KR.lim=80;if(KR.pm)KR.pins=null;draw();return}
- if(a==='pinMore'){KR.lim+=200;if(KR.pm){b.disabled=true;pinQayta()}else draw();return}
- if(a==='pinIssue'){b.disabled=true;try{const r=await API('pin.issue',{kind:d.k,ref:d.r});await pinYukla();draw();pinOyna(r,d.k)}catch(er){tst(er.message,true);b.disabled=false}return}
- if(a==='pinMenu'){const p=pTop(d.k,d.r);if(!p)return;const u=p.user;
-  oyna(esc(p.name),p.phone?tel(p.phone):'',`<p class="knt" style="text-align:center;margin:0 0 6px"><b>PIN berilgan: ${kSana(u.pin_at)}</b> · ${saytH(u)}</p><p class="knt" style="text-align:center;margin:0">Xavfsizlik uchun PIN raqami saytda saqlanmaydi va hech kimga ko‘rinmaydi. Unutgan bo‘lsa — yangi PIN bering (eskisi ishlamay qoladi) yoki Telegram botga /pin deb yozsin.</p>
-  <div class="kmf"><button class="bt" data-m="pinNew" data-k="${p.kind}" data-r="${esc(p.ref)}">Yangi PIN berish</button><button class="bt dan" data-m="pinDel" data-k="${p.kind}" data-r="${esc(p.ref)}">PIN’ni o‘chirish</button></div>`);return}
- if(a==='pinSms'){const p=pTop(d.k,d.r);if(p)pinOyna({pin:p.user.pin,name:p.name,phone:p.phone},p.kind);return}
- if(a==='pinNew'){const p=pTop(d.k,d.r);oyna('Yangi PIN berilsinmi?',esc(p.name),`<p style="margin:0">Eski PIN ishlamay qoladi va u saytdan chiqib ketadi. Yangi PIN’ni unga qayta yuborishingiz kerak bo‘ladi.</p>`+saqla('pinNewGo','Ha, yangi PIN berish').replace('data-m="pinNewGo"',`data-m="pinNewGo" data-k="${p.kind}" data-r="${esc(p.ref)}"`));return}
- if(a==='pinNewGo'){b.disabled=true;try{const r=await API('pin.issue',{kind:d.k,ref:d.r});yop();await pinYukla();draw();pinOyna(r,d.k)}catch(er){tst(er.message,true);b.disabled=false}return}
- if(a==='pinDel'){const p=pTop(d.k,d.r);oyna('PIN o‘chirilsinmi?',esc(p.name),`<p style="margin:0">Bu odam saytga kira olmay qoladi. Keyin kerak bo‘lsa, yangi PIN berasiz.</p>`+saqla('pinDelGo','PIN’ni o‘chirish','dan').replace('data-m="pinDelGo"',`data-m="pinDelGo" data-id="${p.user.id}"`));return}
- if(a==='pinDelGo'){b.disabled=true;try{await API('pin.revoke',{user_id:+d.id});yop();tst('PIN o‘chirildi');await pinYukla();draw()}catch(er){tst(er.message,true);b.disabled=false}return}
- if(a==='pinBulk'){const l={length:pinRoyxat().givN};oyna(l.length+' kishiga PIN berilsinmi?','Har biriga alohida 6 xonali PIN yaratiladi',`<p style="margin:0">${PKL[KR.pk]}${KR.ps&&XX().sc[KR.ps]?', '+esc(scNom(XX().sc[KR.ps])):''}</p>`+saqla('pinBulkGo','Ha, PIN berish'));return}
- if(a==='pinBulkGo'){const out=[];b.disabled=true;b.textContent='Berilmoqda…';let l=[];try{l=await pinBerilmagan()}catch(er){tst(er.message,true);b.disabled=false;return}
-  for(const p of l){try{out.push({...(await API('pin.issue',{kind:p.kind,ref:p.ref})),kind:p.kind})}catch(er){}}
-  yop();await pinYukla();draw();oyna(out.length+' ta PIN berildi','Har biriga SMS yuboring',`<div class="plist">${out.map((o,i)=>`<div class="pr"><u>${i+1}</u><div class="kpm"><b>${esc(o.name)}</b><small>${tel(o.phone)}</small></div><span class="pn">${esc(o.pin)}</span>${o.phone?`<a class="bt pri sm" style="text-decoration:none" href="sms:+998${o.phone}?body=${encodeURIComponent(smsMatn(o.pin,o.kind))}">SMS</a>`:''}</div>`).join('')}</div>`);return}
- if(a==='smsCp'){const t=(document.getElementById('smsT')||{}).textContent||'';try{await navigator.clipboard.writeText(t);tst('Nusxa olindi')}catch(er){tst('Nusxa olib bo‘lmadi. Matnni bosib turib nusxalang',true)}return}
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.m==='ps'){KR.ps=+t.value||0;KR.lim=80;if(KR.pm)KR.pins=null;draw()}});
-document.addEventListener('input',e=>{if(e.target.id==='pinq'){KR.q=e.target.value;if(KR.pm){clearTimeout(KR.qt);KR.qt=setTimeout(()=>pinQayta(1),300);return}const p=e.target.selectionStart;draw();const n=document.getElementById('pinq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+document.addEventListener('change',e=>{const t=e.target,m=t.dataset&&t.dataset.m;if(!m||S.pg!=='pin')return;if(m==='ps'){KR.ps=+t.value||0;KR.pc=0}else if(m==='pc')KR.pc=+t.value||0;else if(m==='pso'){KR.so=t.value;KR.dr=1}else if(m==='pha')KR.ha=t.checked?1:0;else return;KR.lim=200;pinQayta()});
+document.addEventListener('input',e=>{if(e.target.id==='pinq'){KR.q=e.target.value;KR.lim=200;clearTimeout(KR.qt);KR.qt=setTimeout(()=>pinQayta(1),250)}});
 
 // ================= IMTIHONLAR (avvalgi sahifadagi "Imtihon" bo'limi o'rniga) =================
 // Sahifalar: S.pg='im' (ro'yxat), 'ex:ID' (imtihon, 5 qadam), 'en:SINF:ID' (qo'lda kiritish). Ma'lumot: ST().tests/vinfo/keys/vkeys/approvals/bank, XX().res

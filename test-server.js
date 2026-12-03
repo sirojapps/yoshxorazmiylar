@@ -1817,6 +1817,64 @@ A['pins'] = (u, b) => {
   const off = Math.max(0, Math.floor(+b.off) || 0), lim = Math.max(1, Math.min(5000, Math.floor(+b.lim) || 80));
   return { sah: 1, list: view.slice(off, off + lim).map(korin), jami: view.length, bor: has.length, yoq: no.length, beriladi: no.filter(bersa).length, son };
 };
+// PIN KODLAR SAHIFASI (03.12.2026, Siroj): hamma rol BITTA ro'yxatda, tartib maktab → direktor → sinf → sinf rahbari → o'quvchilar.
+// Ota-ona o'rniga O'QUVCHI ko'rsatiladi ("bizga muhimi o'quvchi"): qator = o'quvchi, uning kirish raqami (ota-onasi telefoni) va o'sha raqamning PIN'i.
+// Bitta raqamda bir necha farzand bo'lsa, har biri o'z qatorida, "aka" maydonida qolganlari (PIN bitta). Sana, holat va saralash serverda.
+A['pin.royxat'] = (u, b) => {
+  need(can(u, 'pinlar'));
+  b = b || {};
+  const show = can(u, 'pin_korish'), DS = demoIds().school;
+  const uo = x => x ? { id: x.id, pin: x.pin ? (show && pinOchir(x.pin)) || '••••••' : '', pin_at: x.pin_at || '', last_login: x.last_login || '', ...saytda(x) } : null;
+  const T = pinTargets(), otaBy = new Map(); for (const t of T) if (t.kind === 'ota' && t.phone) otaBy.set(t.phone, t);
+  const cls = new Map(all('SELECT id,name,grade FROM classes').map(c => [c.id, c])), sch = new Map(all('SELECT id,num FROM schools').map(s => [s.id, s]));
+  const rows = [];
+  for (const t of T) {
+    if (t.kind === 'ota' || (DS && t.school_id === DS)) continue;
+    rows.push({ kind: t.kind, ref: t.ref, name: t.name, school_id: t.school_id || 0, class_id: t.class_id || 0, kir: [{ kind: t.kind, ref: t.ref, phone: t.phone || '', user: uo(t.user) }] });
+  }
+  const tels = new Map(); for (const r of all('SELECT student_id,phone FROM student_phones')) (tels.get(r.student_id) || tels.set(r.student_id, []).get(r.student_id)).push(r.phone);
+  const kidsBy = new Map();
+  const studs = all('SELECT s.id,s.name,s.phone,s.class_id,c.school_id FROM students s JOIN classes c ON c.id=s.class_id WHERE s.active=1');
+  for (const s of studs) { s.ph = [...new Set([phone9(s.phone), ...(tels.get(s.id) || [])].filter(Boolean))]; for (const p of s.ph) (kidsBy.get(p) || kidsBy.set(p, []).get(p)).push(s.name); }
+  for (const s of studs) {
+    if (DS && s.school_id === DS) continue;
+    const kir = s.ph.map(p => { const t = otaBy.get(p); return { kind: 'ota', ref: p, phone: p, user: uo(t && t.user) }; });
+    const aka = [...new Set(s.ph.flatMap(p => kidsBy.get(p) || []))].filter(n => n !== s.name);
+    rows.push({ kind: 'oquvchi', ref: s.id, name: s.name, school_id: s.school_id, class_id: s.class_id, kir, aka });
+  }
+  const bor = r => r.kir.some(k => k.user && k.user.pin), pAt = r => r.kir.reduce((m, k) => k.user && k.user.pin && k.user.pin_at > m ? k.user.pin_at : m, ''),
+    onl = r => r.kir.some(k => k.user && k.user.onl), kAt = r => r.kir.reduce((m, k) => k.user && k.user.last_login > m ? k.user.last_login : m, '');
+  for (const r of rows) { const c = cls.get(r.class_id); r.sinf = c ? c.name : ''; r.grade = c ? c.grade : 0; r.num = (sch.get(r.school_id) || {}).num || 0; r.bor = bor(r); r.pin_at = pAt(r); r.onl = onl(r); r.kirgan = kAt(r); }
+  // umumiy sonlar (sahifa tepasi): nechta odam PIN olgan, bugun nechta, hozir saytda
+  const bugun = new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10), tk = x => x ? new Date(new Date(x).getTime() + 5 * 3600e3).toISOString().slice(0, 10) : '';
+  const jami = { bor: rows.filter(r => r.bor).length, bugun: rows.filter(r => r.bor && tk(r.pin_at) === bugun).length, onl: rows.filter(r => r.onl).length };
+  // filtr
+  const nrm = x => String(x || '').toLowerCase().replace(/[‘’ʻʼ'`]/g, '').replace(/\s+/g, ' ').trim();
+  const toks = nrm(String(b.q || '').slice(0, 80)).split(' ').filter(Boolean), sid = +b.school_id || 0, cid = +b.class_id || 0, hamma = !!b.hamma;
+  const mos = r => toks.every(t => {
+    if (/^\d-?[a-z]$/i.test(t)) return nrm(r.sinf).replace('-', '') === t.replace('-', '');
+    const d = t.replace(/[\s+\-()]/g, '');
+    if (/^\d+$/.test(d)) return String(r.num) === d || (d.length >= 3 && r.kir.some(k => k.phone.includes(d.replace(/^998/, ''))));
+    return nrm(r.name + ' ' + (r.aka || []).join(' ')).includes(t);
+  });
+  const asos = rows.filter(r => (hamma || r.bor) && (!sid || r.school_id === sid) && (!cid || r.class_id === cid) && (!toks.length || mos(r)));
+  const son = { all: asos.length }; for (const r of asos) son[r.kind] = (son[r.kind] || 0) + 1;
+  const rol = ['oquvchi', 'rahbar', 'direktor', 'jamoa'].includes(b.rol) ? b.rol : 'all';
+  const l = rol === 'all' ? asos : asos.filter(r => r.kind === rol);
+  // saralash
+  const RO = { jamoa: 0, direktor: 1, rahbar: 2, oquvchi: 3 }, nm = (x, y) => x.name.localeCompare(y.name, 'uz');
+  const tartib = (x, y) => ((x.kind === 'jamoa') ? 0 : 1) - ((y.kind === 'jamoa') ? 0 : 1) || x.num - y.num || x.school_id - y.school_id || ((x.kind !== 'direktor') - (y.kind !== 'direktor'))
+    || x.grade - y.grade || x.sinf.localeCompare(y.sinf, 'uz', { numeric: true }) || RO[x.kind] - RO[y.kind] || nm(x, y);
+  const so = { tartib, kim: nm, rol: (x, y) => RO[x.kind] - RO[y.kind] || tartib(x, y), mk: (x, y) => x.num - y.num || tartib(x, y),
+    sn: (x, y) => (x.grade || 99) - (y.grade || 99) || x.sinf.localeCompare(y.sinf, 'uz', { numeric: true }) || tartib(x, y),
+    olgan: (x, y) => (y.pin_at || '').localeCompare(x.pin_at || '') || nm(x, y), kirgan: (x, y) => (y.onl - x.onl) || (y.kirgan || '').localeCompare(x.kirgan || '') || nm(x, y) };
+  const key = so[b.sort] ? b.sort : 'tartib', dir = b.dir === -1 ? -1 : 1;
+  l.sort((x, y) => dir * so[key](x, y));
+  // maktab va sinf bo'yicha sonlar (guruh sarlavhalari uchun): nechta odam, nechtasi PIN olgan
+  const gs = {}, gc = {}; for (const r of rows) { if (r.kind === 'jamoa') continue; const a = gs[r.school_id] ||= [0, 0]; a[1]++; if (r.bor) a[0]++; if (r.kind === 'oquvchi') { const c = gc[r.class_id] ||= [0, 0]; c[1]++; if (r.bor) c[0]++; } }
+  const off = Math.max(0, Math.floor(+b.off) || 0), lim = Math.max(1, Math.min(1000, Math.floor(+b.lim) || 200));
+  return { list: l.slice(off, off + lim).map(({ num, grade, ...r }) => r), soni: l.length, son, jami, gs, gc, sort: key, dir };
+};
 A['pin.issue'] = (u, b) => {
   need(u.role === 'ceo' || u.role === 'direktor', 'PIN‘ni CEO yoki direktor beradi');
   const t = pinTarget(b.kind, b.ref); if (!t) bad('Topilmadi');

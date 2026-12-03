@@ -1,7 +1,7 @@
 // SAHIFA SINOVI (01.12.2026) — brauzerda. Uch narsa:
 //  1) O'quv yo'li sahifasi: bola qadamni tugatganda server javobi kelguncha ekranda eski (serverdagi) holat turadi — mahalliy hisob
 //     vaqtincha ham ko'rinmaydi; javob kelgach ekrandagi holat AYNAN server yuborgan holat bo'ladi.
-//  2) CEO «PIN kodlar» sahifasi ro'yxatni serverdan sahifalab oladi (sah:1) va ro'yxat ko'rinadi.
+//  2) CEO «PIN kodlar» sahifasi ro'yxatni serverdan sahifalab oladi (pin.royxat, lim) va ro'yxat ko'rinadi.
 //  3) CEO «Zaxira nusxa»: tiklash oynasida parol maydoni bor; noto'g'ri parol bilan tiklanmaydi.
 //   node tekshiruv/sahifa.js        (playwright kerak)
 'use strict';
@@ -73,7 +73,7 @@ let P = null;
       const st = sorov.find(([a]) => a === 'state'); ok(!!st && st[1].bolak === 2, 'CEO sahifasi ma’lumotni bo‘laklab so‘raydi (state bolak:2)');
       ok(sorov.some(([a]) => a === 'bolak.st'), 'o‘quvchilar maktab-maktab olinadi (bolak.st)');
       ok(await bos('PIN kodlar'), '«PIN kodlar» sahifasi ochildi');
-      const ps = sorov.filter(([a]) => a === 'pins'); ok(ps.length > 0 && ps.every(([, b]) => b.sah === 1 && b.lim > 0), `PIN ro‘yxati serverdan sahifalab olinadi (${ps.length} so‘rov, hammasi sah:1)`);
+      const ps = sorov.filter(([a]) => a === 'pin.royxat'); ok(ps.length > 0 && ps.every(([, b]) => b.lim > 0 && b.lim <= 1000), `PIN ro‘yxati serverdan sahifalab olinadi (${ps.length} so‘rov, pin.royxat lim bilan)`);
       const m1 = await matn(); ok(/Ustoz Bir|Direktor Bir|Sinov Bola|90 123|901 23|901234|901000/.test(m1), 'PIN sahifasida ro‘yxat ko‘rinadi');
       if (process.env.SURAT) await pg.screenshot({ path: path.join(process.env.SURAT, 'ceo-pin.png') });
       let zx = false; for (const f of pg.frames()) { try { if (await f.evaluate(() => { const b = [...document.querySelectorAll('#pm button')].find(x => /Zaxira nusxa/.test(x.textContent)); if (b) b.click(); return !!b; })) zx = true; } catch { } } await wait(2500); // «Zaxira nusxa» profil menyusi ichida
