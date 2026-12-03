@@ -964,7 +964,7 @@ const smsMatn=(pin,kind)=>`Assalomu alaykum! "Yosh Xorazmiylar" saytiga kirish u
 // Ro'yxat, saralash va sonlar serverda: API pin.royxat. PIN berish/o'chirish faqat ⋮ ichida (PIN'ni odam botdan o'zi oladi).
 document.head.insertAdjacentHTML('beforeend',`<style>
 .pk{--pb:#1d4ed8;--pf:#0a9fa8;--pg:#f2a51a;--pl:#e6edf7}
-.pk-st{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+.pk-st{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 12px}
 .pk-st div{background:#fff;border-radius:16px;padding:12px 16px;box-shadow:0 1px 3px rgba(15,35,80,.06),0 6px 18px rgba(15,35,80,.05)}
 .pk-st b{display:block;font-size:26px;font-weight:800;line-height:1.1;letter-spacing:-.01em}.pk-st small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
 .pk-st .s1 b{color:var(--pb)}.pk-st .s2 b{color:#c27c00}.pk-st .s3 b{color:var(--pf)}
@@ -1050,7 +1050,7 @@ function pagePin(){if(!KR.pins){pinYukla().then(()=>{if(S.pg==='pin')draw()});re
  const hdr=`<div class="pk-h">${PSO.map(([k,t])=>k?`<button data-m="pinSo" data-v="${k}" aria-pressed="${KR.so===k}">${t}${KR.so===k?`<s>${KR.dr===1?'▲':'▼'}</s>`:''}</button>`:`<span class="pk-h-t" style="font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em">${t}</span>`).join('')}<span></span></div>`;
  const sv=['tartib','kim','rol','mk','olgan','kirgan'];const svT={tartib:'Maktab, sinf',kim:'Ism (A–Z)',rol:'Rol',mk:'Maktab',olgan:'Yangi PIN olgan',kirgan:'Yaqinda kirgan'};
  return `<div class="pk">`+hd('PIN kodlar','Kim, qaysi maktab va sinf, qaysi raqam bilan kiradi. PIN’ni bosing, nusxa olinadi.')+
- `<div class="pk-st"><div class="s1"><b>${nf(J.bor||0)}</b><small>PIN olgan</small></div><div class="s2"><b>${nf(J.bugun||0)}</b><small>bugun olgan</small></div><div class="s3"><b>${nf(J.onl||0)}</b><small>hozir saytda</small></div></div>
+ `<div class="pk-st"><div class="s1"><b>${nf(J.bor||0)}</b><small>PIN olgan</small></div><div class="s2"><b>${nf(J.bugun||0)}</b><small>bugun olgan</small></div></div>
  <div class="pk-bar"><label class="pk-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="pinq" value="${esc(KR.q)}" placeholder="Ism, telefon yoki sinf (masalan 2-B)" autocomplete="off"></label>
  <div class="pk-ch">${Object.keys(PRT).map(k=>{const n=k==='all'?son.all:son[k];return `<button data-m="pinRol" data-v="${k}" aria-pressed="${KR.rol===k}">${PRT[k]}<i>${nf(n||0)}</i></button>`}).join('')}</div>
  <div class="pk-r"><select data-m="ps"><option value="0">Barcha maktablar</option>${scs.map(m=>`<option value="${m.id}" ${KR.ps===m.id?'selected':''}>${esc(scNom(m))}</option>`).join('')}</select>
