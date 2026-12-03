@@ -313,14 +313,14 @@ A['pin.issue'] = (u, b) => {
 // PIN faqat telefon raqami bor odamga beriladi (kod auditi, 3-band): PIN o'sha raqam bilangina ochiladi.
 // PIN'i bor odamga bu yerda faqat YANGI PIN beriladi (renew), eskisi ishlamay qoladi; borini CEO "PIN'lar" ro'yxatida ko'radi.
 function ensurePin(t, by, renew) {
-  if (t.user && t.user.pin && !renew) return { bor: true, name: t.name, phone: t.phone, kind: t.kind };
+  if (t.user && t.user.pin && !renew) return { bor: true, name: t.name, phone: t.phone, kind: t.kind, kids: t.kids };
   const ph = phone9(t.phone) || phone9(t.user && t.user.phone);
   if (!ph) bad('Avval telefon raqamini yozing: PIN faqat raqami yozilgan odamga beriladi va o‘sha raqam bilangina ochiladi');
   const pin = newPin();
   if (t.user) { run('UPDATE users SET pin=?,pin_at=?,phone=?,name=? WHERE id=?', pinH(pin), now(), ph, t.name, t.user.id); run('DELETE FROM sessions WHERE user_id=?', t.user.id); }
   else run('INSERT INTO users(role,name,phone,pin,pin_at,school_id,class_id,created_at) VALUES(?,?,?,?,?,?,?,?)', t.kind, t.name, ph, pinH(pin), now(), t.school_id || null, t.class_id || null, now());
   log(by, t.user ? 'pin.yangilash' : 'pin.berish', { kind: t.kind, name: t.name, bot: by == null });
-  return { pin, name: t.name, phone: t.phone, kind: t.kind };
+  return { pin, name: t.name, phone: t.phone, kind: t.kind, kids: t.kids };
 }
 A['pin.revoke'] = (u, b) => {
   need(u.role === 'ceo' || u.role === 'direktor'); const t = one('SELECT * FROM users WHERE id=? AND role!=\'ceo\'', b.user_id); if (!t) bad('Topilmadi');

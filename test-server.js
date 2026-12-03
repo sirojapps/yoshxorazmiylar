@@ -1827,14 +1827,14 @@ A['pin.issue'] = (u, b) => {
 // PIN faqat telefon raqami bor odamga beriladi (kod auditi, 3-band): PIN o'sha raqam bilangina ochiladi.
 // PIN'i bor odamga bu yerda faqat YANGI PIN beriladi (renew), eskisi ishlamay qoladi; borini CEO "PIN'lar" ro'yxatida ko'radi.
 function ensurePin(t, by, renew) {
-  if (t.user && t.user.pin && !renew) return { bor: true, name: t.name, phone: t.phone, kind: t.kind };
+  if (t.user && t.user.pin && !renew) return { bor: true, name: t.name, phone: t.phone, kind: t.kind, kids: t.kids };
   const ph = phone9(t.phone) || phone9(t.user && t.user.phone);
   if (!ph) bad('Avval telefon raqamini yozing: PIN faqat raqami yozilgan odamga beriladi va o‘sha raqam bilangina ochiladi');
   const pin = newPin();
   if (t.user) { run('UPDATE users SET pin=?,pin_at=?,phone=?,name=? WHERE id=?', pinH(pin), now(), ph, t.name, t.user.id); run('DELETE FROM sessions WHERE user_id=?', t.user.id); }
   else run('INSERT INTO users(role,name,phone,pin,pin_at,school_id,class_id,created_at) VALUES(?,?,?,?,?,?,?,?)', t.kind, t.name, ph, pinH(pin), now(), t.school_id || null, t.class_id || null, now());
   log(by, t.user ? 'pin.yangilash' : 'pin.berish', { kind: t.kind, name: t.name, bot: by == null });
-  return { pin, name: t.name, phone: t.phone, kind: t.kind };
+  return { pin, name: t.name, phone: t.phone, kind: t.kind, kids: t.kids };
 }
 A['pin.revoke'] = (u, b) => {
   need(u.role === 'ceo' || u.role === 'direktor'); const t = one('SELECT * FROM users WHERE id=? AND role!=\'ceo\'', b.user_id); if (!t) bad('Topilmadi');
@@ -2388,12 +2388,17 @@ function grantByPhone(p, renew = false) {
   return got;
 }
 const ROLE_UZ = { ota: 'Ota-ona', rahbar: 'Sinf rahbari', direktor: 'Direktor', jamoa: 'Jamoa a‘zosi', tekshiruvchi: 'Tekshiruvchi' };
-function pinMessage(got) {
+// PIN xabari (03.12.2026, Siroj): ota-ona PIN'i yonida farzandlar ismi yoziladi — bitta raqamdagi hamma farzand uchun PIN bitta ekani ko'rinsin.
+// ask=true (/pin): PIN'i bor kabinetlar uchun darhol yangi PIN berilmaydi — avval "Yangi PIN olasizmi?" deb so'raladi (PIN_KB).
+const pinNom = g => g.kind === 'ota' && g.kids && g.kids.length ? `Ota-ona — ${g.kids.length > 1 ? 'farzandlaringiz' : 'farzandingiz'}: ${g.kids.join(', ')}` : `${ROLE_UZ[g.kind] || ''} — ${g.name}`;
+const pinBir = g => g.kind === 'ota' && g.kids && g.kids.length > 1 ? `\n(${g.kids.length} farzandingiz uchun bitta PIN)` : '';
+const PIN_KB = { reply_markup: { inline_keyboard: [[{ text: 'Ha, yangi PIN', callback_data: 'pn:1' }, { text: 'Yo‘q, eskisi qolsin', callback_data: 'pn:0' }]] } };
+function pinMessage(got, ask) {
   const yangi = got.filter(g => g.pin), bor = got.filter(g => !g.pin);
   let m = '';
-  if (yangi.length) m += 'Sizning PIN kodingiz:\n\n' + yangi.map(g => `${ROLE_UZ[g.kind] || ''} — ${g.name}\nPIN: ${g.pin}`).join('\n\n');
-  if (bor.length) m += (m ? '\n\n' : '') + 'Sizda PIN kod bor:\n' + bor.map(g => `${ROLE_UZ[g.kind] || ''} — ${g.name}`).join('\n') +
-    '\n\nPIN kodni unutgan bo‘lsangiz, /pin deb yozing — yangi PIN keladi (eskisi ishlamay qoladi).';
+  if (yangi.length) m += 'Sizning PIN kodingiz:\n\n' + yangi.map(g => `${pinNom(g)}\nPIN: ${g.pin}${pinBir(g)}`).join('\n\n');
+  if (bor.length) m += (m ? '\n\n' : '') + 'Sizda PIN kod bor:\n' + bor.map(pinNom).join('\n') +
+    (ask ? '\n\nYangi PIN olasizmi? Yangisi kelgach, eski PIN ishlamay qoladi.' : '\n\nPIN kodni unutgan bo‘lsangiz, /pin deb yozing — yangi PIN keladi (eskisi ishlamay qoladi).');
   return m + `\n\nSaytga kirish: ${siteUrl()}\nPIN kodni hech kimga bermang.`;
 }
 // ================= Natija varaqalari: imtihondan platformaga ko'prik (QR -> bot -> ota-ona PIN kodi)
@@ -2643,6 +2648,11 @@ async function onUpdate(up) {
     const chat = String(cb.message.chat.id); tg('answerCallbackQuery', { callback_query_id: cb.id });
     if (/^hh:[01]$/.test(String(cb.data))) { const on = String(cb.data) === 'hh:1'; if (on) run('DELETE FROM settings WHERE key=?', 'hh_off:' + chat); else setSet('hh_off:' + chat, now());
       return tgSend(chat, on ? 'Haftalik hisobot yoqildi. Har yakshanba kechqurun yuboraman.' : 'Haftalik hisobot o‘chirildi. Endi yakshanba kuni xabar kelmaydi. Xohlasangiz, qayta yoqishingiz mumkin.', HH_KB(on)); }
+    if (/^pn:[01]$/.test(String(cb.data))) { // /pin dan keyingi javob: yangi PIN kerakmi
+      const lk = one('SELECT phone FROM tg_users WHERE chat_id=?', chat); if (!lk || !lk.phone) return;
+      if (String(cb.data) === 'pn:0') return tgSend(chat, `Yaxshi, eski PIN kodingiz o‘z kuchida.\n\nSaytga kirish: ${siteUrl()}`);
+      const got = grantByPhone(lk.phone, true); return tgSend(chat, got.length ? pinMessage(got) : 'Bu raqamga ochilgan kabinet topilmadi.');
+    }
     const st = tgState.get(chat); if (!st) return;
     const [k, v] = String(cb.data).split(':');
     if (rxCallback(chat, st, k, v)) return;
@@ -2690,8 +2700,8 @@ async function onUpdate(up) {
   }
   const linked = one('SELECT phone FROM tg_users WHERE chat_id=?', chat);
   if (linked && (txt === '/pin' || txt.startsWith('/start'))) {
-    const got = grantByPhone(linked.phone, txt === '/pin');
-    if (got.length) return tgSend(chat, pinMessage(got), NO_KB);
+    const got = grantByPhone(linked.phone); // PIN'i yo'q kabinetga — yangi PIN; bori uchun /pin da avval so'raymiz
+    if (got.length) return tgSend(chat, pinMessage(got, txt === '/pin'), txt === '/pin' && got.some(g => !g.pin) ? PIN_KB : NO_KB);
   }
   return tgSend(chat, 'Assalomu alaykum! Ro‘yxatdan o‘tish uchun pastdagi tugma bilan telefon raqamingizni yuboring.', CONTACT_KB);
 }
