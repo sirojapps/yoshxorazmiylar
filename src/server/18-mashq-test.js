@@ -5,11 +5,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { DATA, KABINET, db } = require('./00-bosh');
-const { SANOQ, all, now } = require('./01-baza-sxema');
+const { SANOQ, all, now, runHk } = require('./01-baza-sxema');
 const { HttpErr, bad, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
 const { yolKids } = require('./16-oquv-yoli');
-const { getSet } = require('./09-ota-ona-sozlama');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { darsRuxsat } = require('./10-obuna');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const kxPasport = (...a) => require('./19-konikma-pasport-reja').kxPasport(...a);
 const kxTur = (...a) => require('./19-konikma-pasport-reja').kxTur(...a);
@@ -239,22 +240,47 @@ const ovKalitSina = async v => { // CEO kalitni saqlaganda: bitta qisqa so'z bil
   if (r.status === 401 || r.status === 403) bad('Kalit ishlamadi. ElevenLabs‘da kalitga “Text to Speech” ruxsati yoqilganini tekshiring va to‘liq nusxalang.');
   if (!r.ok) bad('ElevenLabs xato qaytardi (' + r.status + '). Hisobda kredit qolganini tekshiring.');
 };
-const ovozBelgi = q => { // mq.savol javobiga: ovoz xeshi (kalit bo'lmasa — null)
-  const t = ovozMatn(q); if (!t || !ovKalit()) return null; const h = ovXesh(t);
+// (18.12.2026, Siroj: «ElevenLabs — dars ishlab chiqarish vositasi; tasodifiy mashq avtomatik pullik audio yaratmasin»).
+// Endi ovoz IKKI yo'l bilan keladi: 1) diskdagi tayyor fayl (ovoz-kesh/<xesh>.mp3) — oldindan tayyorlangan yoki ilgari yasalgan; bepul, doim beriladi;
+// 2) yangi ovoz yasash — faqat CEO alohida yoqqanda (ov_yasash = 1) VA kunlik hamda oylik belgi chegarasi (ov_kun, ov_oy; 0 — yasalmaydi) ichida.
+// Sukut bo'yicha yasash O'CHIQ: kalit qo'yilgan bo'lsa ham hech qanday pullik so'rov ketmaydi. Sarf (belgilar soni) ov_sarf da sanaladi.
+const ovSon = k => Math.max(0, Math.floor(+getSet(k) || 0));
+const ovSarf = () => { let o = {}; try { o = JSON.parse(getSet('ov_sarf') || '{}') || {}; } catch { } const kun = now().slice(0, 10), oy = kun.slice(0, 7);
+  return { kun, oy, k: o.kun === kun ? +o.k || 0 : 0, o: o.oy === oy ? +o.o || 0 : 0, jami: +o.jami || 0, son: +o.son || 0 }; };
+const ovRuxsat = n => getSet('ov_yasash') === '1' && !!ovKalit() && (() => { const x = ovSarf(); return x.k + n <= ovSon('ov_kun') && x.o + n <= ovSon('ov_oy'); })();
+const ovYozSarf = n => { const x = ovSarf(); runHk('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', 'ov_sarf', JSON.stringify({ kun: x.kun, k: x.k + n, oy: x.oy, o: x.o + n, jami: x.jami + n, son: x.son + 1 })); };
+const ovBor = h => { try { return fs.statSync(path.join(OV_DIR, h + '.mp3')).size > 500; } catch { return false; } };
+const ovHolat = () => { let n = 0, b = 0; try { for (const f of fs.readdirSync(OV_DIR)) if (f.endsWith('.mp3')) { n++; b += fs.statSync(path.join(OV_DIR, f)).size; } } catch { }
+  return { yasash: getSet('ov_yasash') === '1', kalit: !!ovKalit(), chegara: { kun: ovSon('ov_kun'), oy: ovSon('ov_oy') }, sarf: ovSarf(), kesh: { fayl: n, mb: Math.round(b / 1048576 * 10) / 10 } }; };
+const ovozBelgi = q => { // mq.savol javobiga: ovoz xeshi — tayyor fayl bo'lsa yoki yasashga ruxsat bo'lsa; aks holda null (savol ovozsiz)
+  const t = ovozMatn(q); if (!t) return null; const h = ovXesh(t); if (ovBor(h)) return h; if (!ovRuxsat(t.length)) return null;
   OV_MATN.delete(h); OV_MATN.set(h, t); while (OV_MATN.size > 20000) OV_MATN.delete(OV_MATN.keys().next().value); return h;
 };
 A['mq.ovoz'] = async (u, b) => {
   const h = String(b.h || ''); if (!/^[0-9a-f]{32}$/.test(h)) bad('Ovoz topilmadi');
   const f = path.join(OV_DIR, h + '.mp3'); try { return { a: fs.readFileSync(f).toString('base64') }; } catch { }
   const t = OV_MATN.get(h), kalit = ovKalit(); if (!t || !kalit) throw new HttpErr(404, 'Ovoz topilmadi');
-  let p = OV_ISH.get(h); if (!p) { p = ovYasa(kalit, t, f).finally(() => OV_ISH.delete(h)); OV_ISH.set(h, p); }
+  let p = OV_ISH.get(h); if (!p) { if (!ovRuxsat(t.length)) throw new HttpErr(404, 'Ovoz topilmadi'); // yasash o'chiq yoki chegara tugagan: pullik so'rov yuborilmaydi
+    p = ovYasa(kalit, t, f).then(buf => { ovYozSarf(t.length); return buf; }).finally(() => OV_ISH.delete(h)); OV_ISH.set(h, p); }
   try { return { a: (await p).toString('base64') }; } catch (e) { console.error('Ustoz ovozi yasalmadi:', e.message); throw new HttpErr(503, 'Ovoz hozir yasalmadi'); }
 };
+A['ov.holat'] = u => { if (u.role !== 'ceo') throw new HttpErr(403, 'Faqat CEO'); return ovHolat(); };
 const yalang = (h, n) => str(String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), n);
+const mqRux = (u, dars) => { const g = darsRuxsat(u, dars); if (g !== true) throw new HttpErr(g === 401 ? 401 : 403, 'Bu dars siz uchun ochilmagan'); };
+// Test seansi: bola + seans -> { d: dars, q: [ [belgi, qolip, urug', javoblar tartibi, qoliplar versiyasi] … ] } (xotirada; 24 soat).
+const MQ_TS = new Map();
+const mqTs = (sid, seans, dars, faqatBor) => { const k = sid + '|' + seans; let e = MQ_TS.get(k);
+  if (e && e.d !== dars) e = null; if (e || faqatBor) return e;
+  const t = Date.now(); if (MQ_TS.size > 50000) for (const [kk, x] of MQ_TS) if (t - x.a > MQ_UMR || MQ_TS.size > 40000) MQ_TS.delete(kk);
+  e = { d: dars, a: t, q: [] }; MQ_TS.set(k, e); return e; };
+const mqTestJavob = (sid, seans, dars) => { // shu seansda nechta test savoliga javob berilgan (bazadan) va seans boshqa darsniki emasmi
+  const r = all("SELECT dars FROM javoblar WHERE student_id=? AND seans=? AND rejim='t' AND urinish=1 AND manba='srv'", sid, seans);
+  return { n: r.filter(x => x.dars === dars).length, boshqa: r.some(x => x.dars !== dars) }; };
 A['mq.savol'] = (u, b) => {
   const dars = String(b.dars || ''), rejim = b.rejim === 't' ? 't' : 'm', seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24);
   if (seans.length < 6) bad('Seans yo‘q');
   if (MQ_YOPIQ.has(dars)) throw new HttpErr(404, 'Bu darsga misollar bazasi ulanmagan');
+  mqRux(u, dars); // dars sahifasi yopiq bo'lsa, uning savoli ham berilmaydi (sahifa bilan bir xil qoida)
   let lv, xohish; // lv — darsdagi pog'ona (javoblar daftariga), xohish — bazadagi qolip darajalari
   if (rejim === 't') { const n = Math.floor(+b.n); if (!(n >= 0 && n < MQ_TEST.length)) bad('Savol raqami noto‘g‘ri'); lv = MQ_TEST_P[n]; xohish = [MQ_TEST[n]]; }
   else { lv = Math.max(1, Math.min(5, Math.floor(+b.daraja || 1))); xohish = MQ_DARAJA[lv]; }
@@ -267,7 +293,20 @@ A['mq.savol'] = (u, b) => {
   const kx = kxOl().d[dars] && kxOl().d[dars][3].length === Q.n ? kxOl().d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
   const eg = kx && bola && kx[3].includes('S') ? kxPasport(bola).H : null;
   const rux = i => !!kx && (kx[3][i] === 'H' || (kx[3][i] === 'S' && !!eg && eg.get(kx[2][i]) === 'egallagan'));
-  const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x));
+  // (18.12.2026) TEST SEANSINI SERVER BOSHQARADI: bolaga savollar faqat tartib bilan (0, 1, … 9) beriladi, keyingisi oldingisiga javob
+  // berilgach; 10 tadan ortiq savol yo'q; javob berilmagan savol qayta so'ralsa AYNAN o'sha savol qaytadi (savol «tanlab» bo'lmaydi).
+  // Javob berilgan savollar soni bazadan (javoblar) sanaladi — server qayta ishga tushsa ham tartib buzilmaydi.
+  let ts = null;
+  if (rejim === 't' && bola) {
+    const n = Math.floor(+b.n), ber = mqTestJavob(bola, seans, dars);
+    if (ber.boshqa) bad('Bu test seansi boshqa darsga tegishli');
+    if (ber.n >= MQ_TEST.length) bad('Bu test tugagan');
+    if (n !== ber.n) throw new HttpErr(409, 'Test savollari tartib bilan beriladi');
+    ts = mqTs(bola, seans, dars);
+    const e = ts.q[n];
+    if (e && e[4] === Q.mt) { try { const s = mqTuz(Q, e[1], e[2]); s.ord = e[3]; return mqBer(u, Q, dars, rejim, lv, e[1], e[2], s, seans, bola, kx, rux, tur, e[0], n); } catch (er) { console.error('Test savoli qayta tuzilmadi:', dars, e[1], er.message); } }
+  }
+  const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x).concat(ts ? ts.q.filter(Boolean).map(e => e[1]) : []));
   if (rejim === 't' && tur === 'majburiy') { const r = ishlar.filter(([, i]) => rux(i)); if (r.length) ishlar = r; } // majburiy test: faqat ruxsatli (hech biri ishlamasa — sug'urta: hammasidan)
   else if (rejim === 't' && tur === 'aralash') { const r = ishlar.filter(([l, i]) => rux(i) && xohish.includes(l) && !borT.has(i)); if (r.length) ishlar = r; } // aralash: avval ruxsatlisi, yetmasa darsning boshqa misoli
   // (01.12.2026) ZAIF KO'NIKMAGA MOS MASHQ: `konikma` berilsa — faqat SHU ko'nikmaning ruxsat etilgan misollari (shaxsiy reja shuni so'raydi).
@@ -280,7 +319,7 @@ A['mq.savol'] = (u, b) => {
     mos = ishlar.filter(([l]) => ora(l) === yaqin).map(([, i]) => i);
   }
   if (!mos.length) throw new HttpErr(404, 'Bu darsga misol topilmadi');
-  const bor = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x)); // shu seansda chiqqan qoliplar takrorlanmaydi (iloji boricha)
+  const bor = new Set([...borT]); // shu seansda chiqqan qoliplar takrorlanmaydi (iloji boricha); testda — server o'zi bilgan ro'yxat ham
   let tanlov = mos.filter(i => !bor.has(i)); if (!tanlov.length) tanlov = mos;
   let s = null, qi = -1, sd = 0;
   for (let urin = 0; urin < 3 && !s && tanlov.length; urin++) {
@@ -288,15 +327,21 @@ A['mq.savol'] = (u, b) => {
     sd = crypto.randomInt(2 ** 31); try { s = mqTuz(Q, qi, sd); } catch (e) { Q.yomon.set(qi, Date.now()); console.error('Qolip ishlamadi:', dars, qi, Q.tn[qi], e.message); tanlov = tanlov.filter(i => i !== qi); }
   }
   if (!s) throw new HttpErr(503, 'Savol tuzilmadi, qayta urinib ko‘ring');
+  const tn = ts ? Math.floor(+b.n) : null, ti = crypto.randomBytes(6).toString('hex');
+  if (ts) ts.q[tn] = [ti, qi, sd, s.ord, Q.mt];
+  return mqBer(u, Q, dars, rejim, lv, qi, sd, s, seans, bola, kx, rux, tur, ti, tn);
+};
+const mqBer = (u, Q, dars, rejim, lv, qi, sd, s, seans, bola, kx, rux, tur, ti, tn) => { // savolni shifrlangan belgi bilan beradi
   const o = s.ord.map(i => s.o[i]), c = s.ord.indexOf(s.r);
   const tok = mqYop({ u: u.id, s: bola, d: dars, m: rux(qi) && !(rejim === 't' && tur === 'mashq') ? 1 : 0, ki: kx ? kx[2][qi] : -1, r: rejim, l: lv, k: qi, n: Q.tn[qi].slice(0, 120), id: Q.qid[qi] ? Q.qid[qi][0] : null, vr: Q.qid[qi] ? Q.qid[qi][1] : null, xk: s.ord.map(i => s.xk[i]), c, ord: s.ord,
-    f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: crypto.randomBytes(6).toString('hex') });
+    f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: ti, ...(tn != null ? { tn } : {}) });
   let oh = null; try { oh = ovozBelgi(s.q); } catch (e) { }
   return { tok, k: qi, q: s.q, v: s.v, o, ...(oh ? { oh } : {}) };
 };
 A['mq.javob'] = (u, b) => {
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  mqRux(u, t.d);
   const i = Math.floor(+b.i); if (!(i >= 0 && i < t.o.length)) bad('Javob noto‘g‘ri');
   const ok = i === t.c;
   // nechanchi urinish: bola uchun daftardan (server biladi), ko'rib chiqayotgan kattalar uchun sahifa aytadi
@@ -306,6 +351,10 @@ A['mq.javob'] = (u, b) => {
     const oldin = rows.find(r => r.togri === 1) || (t.r === 't' && rows.length ? rows[0] : null);
     if (oldin) return oldin.togri === 1 ? { ok: true, r: t.c } : { ok: false, r: t.c }; // bir savolga ikki marta baho berilmaydi (testda faqat birinchi javob)
     ur = rows.length + 1;
+    if (t.r === 't') { // testda: faqat navbatdagi savolga va faqat shu savol uchun berilgan belgi bilan; 10 tadan ortiq javob yozilmaydi
+      const ber = mqTestJavob(t.s, t.se, t.d), e = mqTs(t.s, t.se, t.d, true);
+      if (ber.boshqa || ber.n >= MQ_TEST.length || (t.tn != null && (t.tn !== ber.n || (e && e.q[t.tn] && e.q[t.tn][0] !== t.i)))) bad('Bu test savoli endi qabul qilinmaydi'); // tn yo'q — yangilanishdan oldin berilgan belgi (24 soat ichida tugaydi)
+    }
     if (ur <= 9) {
       const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy,manba,qolip_id,qolip_ver,xato_kalit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0, 'srv', t.id || null, t.id ? t.vr : null, ok || !t.id || !Array.isArray(t.xk) ? null : t.xk[i] || null); // manba='srv' ni faqat shu yer yozadi
@@ -319,6 +368,7 @@ A['mq.javob'] = (u, b) => {
 A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan keyin (yoki to'g'ri topilgach), testda javob berilgach
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  mqRux(u, t.d);
   if (t.s) { // bola: yechim faqat javobdan keyin ochiladi (server daftarga qarab biladi)
     const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
     const mumkin = rows.some(r => r.togri === 1) || (t.r === 't' ? rows.length > 0 : rows.filter(r => r.togri === 0).length >= 2);
@@ -331,7 +381,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
 A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan berilgan test savollariga birinchi javoblar
   const sid = mqBola(u, b.student_id), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), dars = String(b.dars || '');
   if (!sid || seans.length < 6) return { r: null };
-  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
+  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id LIMIT ?", sid, seans, dars, MQ_TEST.length), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1); // 10 tadan ortig'i hech qachon sanalmaydi
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };

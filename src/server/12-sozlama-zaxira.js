@@ -16,7 +16,8 @@ const ovKalitSina = (...a) => require('./18-mashq-test').ovKalitSina(...a);
 // ---------------------------------------------------------------- settings (CEO)
 const SET_KEYS = ['bot_token', 'el_key', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
   'sch_name', 'sch_about', 'sch_address', 'sch_phone', 'sch_telegram', 'sch_instagram', 'sch_facebook', 'sch_youtube', 'sch_site',
-  'cert_top', 'cert_title', 'cert_ribbon', 'cert_award', 'cert_body', 'cert_wish', 'cert_tuman'];
+  'cert_top', 'cert_title', 'cert_ribbon', 'cert_award', 'cert_body', 'cert_wish', 'cert_tuman',
+  'ov_yasash', 'ov_kun', 'ov_oy']; // (18.12.2026) Ustoz ovozini yangidan yasash: yoqish (1/0) va kunlik, oylik belgi chegarasi (sukut: o'chiq, 0)
 // sertifikat matnlari: bo'sh qoldirilsa, shu asl matnlar ishlatiladi
 const CERT_DEF = {
   cert_top: 'KARAKUL INTERNATIONAL SCHOOL  ·  “YOSH XORAZMIYLAR” LOYIHASI',
@@ -310,6 +311,8 @@ A['settings.save'] = async (u, b) => {
   }
   if (b.key === 'el_key' && v) { v = v.trim(); await ovKalitSina(v); } // (02.12.2026) Ustoz ovozi: kalit ishlashini tekshiramiz
   if (b.key === 'ceo_phone') v = phone9(v);
+  if (b.key === 'ov_yasash') v = v === '1' ? '1' : '0';
+  if (b.key === 'ov_kun' || b.key === 'ov_oy') { v = String(Math.max(0, Math.min(1e8, Math.floor(+v) || 0))); }
   setSet(b.key, v);
   if (b.key === 'bot_token' && process.env.YX_TEST !== '1') tgLoop();
   log(u.id, 'sozlama', { key: b.key });

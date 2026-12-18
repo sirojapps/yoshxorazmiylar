@@ -1,6 +1,6 @@
 # DEPLOYMENT — saytga chiqarish
 
-> **03.12.2026 dan (Siroj qarori):** hozircha asosiy saytga tugmasiz chiqadi — `main` ga yuklangan o'zgarish tekshiruvdan o'tsa, o'zi `chiqarish` ga yoziladi. Bolalar kira boshlaganda yana «avval sinov sayti, keyin Run workflow» tartibiga qaytiladi. Quyidagi «faqat qo'lda» degan joylar o'sha tartibni tasvirlaydi.
+> **18.12.2026 dan (Siroj qarori):** `main` ga yuklash FAQAT sinov saytini yangilaydi. Asosiy saytga — faqat qo'lda: GitHub → Actions → «Asosiy saytga chiqarish» → Run workflow (main), so'ng «asosiy» muhitida Siroj «Approve» bosadi. Kalitsiz yoki tasdiqsiz hech narsa chiqmaydi. (03.12–18.12 oralig'ida «tugmasiz» tartib bo'lgan.)
 
 Holat: 01.12.2026, amaldagi `.github/workflows/chiqarish.yml` va `install.sh` asosida.
 

@@ -13,7 +13,7 @@ const { A } = require('./05-maktab-sinf-oquvchi');
 const { dmOchiq, mediaPut } = require('./06-misollar-bazasi');
 const { TK_ACTS } = require('./07-tekshiruvchi');
 const { getSet, kidsOfPhone, setSet, studentInfo } = require('./09-ota-ona-sozlama');
-const { obMajburiy, obunaBor } = require('./10-obuna');
+const { darsRuxsat } = require('./10-obuna');
 const { tgSend } = require('./11-telegram-bot');
 const { tzChats, zipEnc } = require('./12-sozlama-zaxira');
 const { verifyCert } = require('./13-sertifikat-xabar');
@@ -41,16 +41,6 @@ function noIndex(p) {
   return /^\/(api|t|ph|oq|darslar|a\/k)(\/|$)/.test(p) || /\.html?$/i.test(p);
 }
 
-function darsRuxsat(u, kod) {
-  if (!u) return 401;
-  if (isTeam(u) || u.role === 'direktor' || u.role === 'rahbar' || u.role === 'tekshiruvchi') return true;
-  if (u.role !== 'ota') return 403;
-  if (!dmOchiq().includes(kod)) return 'yopiq';
-  if (!obMajburiy()) return true;
-  const g = +String(kod)[0], kids = kidsOfPhone(phone9(u.phone)).filter(id => studentInfo(id)?.grade === g);
-  if (!kids.length) return 'sinf';
-  return kids.some(id => obunaBor(id)) ? true : 'obuna';
-}
 function darsYopiq(g) {
   const m = g === 401 ? ['Darsni ko‘rish uchun saytga kiring', 'Telefon raqamingiz va PIN kodingiz bilan kiring, keyin darsni kabinetingizdan oching.']
     : g === 'obuna' ? ['Bu dars obuna bilan ochiladi', 'Obunani ota-ona kabinetidagi «Obuna» bo‘limida yoqasiz.']

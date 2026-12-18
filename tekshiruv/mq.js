@@ -58,6 +58,18 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
     const se = () => crypto.randomBytes(6).toString('hex');
     const MT_OK = ['Barakalla, bu misolni to‘g‘ri yechdingiz.', 'Juda yaxshi, javobingiz to‘g‘ri chiqdi.', 'Ofarin, siz buni to‘g‘ri topdingiz.']; // darsning maqtov gaplari (hamma darsda bir xil)
 
+    console.log('0) Yopiq dars: sahifa bilan bir xil qoida (18.12.2026)');
+    { const r = await otaA('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se(), student_id: kA });
+      ok(r.s === 403, 'ota-onaga yopiq darsning mashqi server orqali ham berilmaydi (403): ' + r.s);
+      ok((await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 0, seans: se(), student_id: kA })).s === 403, 'yopiq darsning testi ham berilmaydi');
+      ok((await rah('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() })).s === 200, 'ustoz yopiq darsni ham ko‘rib chiqa oladi (sahifadagi qoida bilan bir xil)');
+      await ceo('dm.set', { id: '2A1', och: 1 }); const r2 = await otaA('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se(), student_id: kA });
+      ok(r2.s === 200, 'dars ochilgach ota-ona savol oladi');
+      await ceo('dm.set', { id: '2A1', och: 0 });
+      ok((await otaA('mq.javob', { tok: r2.j.tok, i: 0 })).s === 403 && (await otaA('mq.yechim', { tok: r2.j.tok })).s === 403, 'dars yopilsa, oldin olingan belgi bilan ham javob va yechim berilmaydi');
+      ok((await otaA('jv.yoz', { student_id: kA, rows: [{ d: '2A1', c: 'yopiq-sinov-1', r: 'm', q: 'x', a: '1', ok: 1, u: 1 }] })).j.n === 0, 'yopiq darsga javoblar daftari yozilmaydi');
+      await ceo('dm.set', { id: '2A1', och: 1 }); }
+
     console.log('1) Savol berish');
     ok((await mk()('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() })).s === 401, 'kirmagan odam savol ola olmaydi');
     { const r = await ceo('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() });
@@ -67,6 +79,21 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
       ok((await otaA('mq.ovoz', { h: 'a'.repeat(32) })).s === 404 && (await otaA('mq.ovoz', { h: '../x' })).s === 400, 'mq.ovoz: server o‘zi tuzmagan matnga ovoz yasalmaydi (404/400)');
       const t = och(r.j.tok), ochiq = JSON.stringify(r.j); ok(t.f.filter(Boolean).length === 3 && t.f.every(x => !x || !ochiq.includes(x)) && t.z.length > 5 && !ochiq.includes(t.z), 'izohlar va yechim faqat shifrlangan belgida (ochiq javobda yo‘q)');
       ok(t.f[t.c] === '' && t.f.filter((x, i) => i !== t.c).every(x => x.length > 0), 'xato izohlari faqat xato variantlarga bog‘langan, to‘g‘ri javobda izoh yo‘q'); }
+    { // (18.12.2026) USTOZ OVOZI: pullik yasash sukut bo'yicha o'chiq; tayyor fayl bepul qayta ishlatiladi; chegara ichida yasaladi
+      const sozla = (k, v) => { const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); try { d.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(k, v); } finally { d.close(); } };
+      const ohli = async () => { for (let k = 0; k < 6; k++) { const r = await ceo('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() }); if (r.j.oh) return r.j.oh; } return null; };
+      sozla('el_key', 'sk_sinov_soxta_kalit');
+      ok(!(await ohli()), 'kalit bor, lekin yasash yoqilmagan: savol ovozsiz, pullik so‘rov yo‘q');
+      sozla('ov_yasash', '1'); sozla('ov_kun', '5'); sozla('ov_oy', '100000');
+      ok(!(await ohli()), 'yasash yoqilgan, lekin kunlik chegara (5 belgi) yetmaydi: ovozsiz');
+      sozla('ov_kun', '100000'); const h = await ohli(); ok(!!h, 'chegara ichida: savolga ovoz belgisi beriladi');
+      sozla('ov_yasash', '0'); fs.mkdirSync(path.join(DIR, 'data', 'ovoz-kesh'), { recursive: true }); fs.writeFileSync(path.join(DIR, 'data', 'ovoz-kesh', h + '.mp3'), Buffer.alloc(800, 7));
+      const k1 = await otaA('mq.ovoz', { h }); ok(k1.s === 200 && Buffer.from(k1.j.a || '', 'base64').length === 800, 'tayyor ovoz fayli yasash o‘chiq bo‘lsa ham bepul beriladi (qayta ishlatiladi)');
+      const h2 = await (async () => { sozla('ov_yasash', '1'); const x = await ohli(); sozla('ov_yasash', '0'); return x; })();
+      ok(h2 && h2 !== h && (await otaA('mq.ovoz', { h: h2 })).s === 404, 'yasash o‘chiq: yangi ovoz so‘ralsa 404, ElevenLabs‘ga so‘rov ketmaydi');
+      const H = (await ceo('ov.holat', {})).j; ok(H.yasash === false && H.kalit === true && H.sarf.jami === 0 && H.kesh.fayl === 1, 'CEO ovoz holatini ko‘radi: yasash, chegara, sarf (0), keshdagi fayllar');
+      ok((await otaA('ov.holat', {})).s === 403 && (await rah('ov.holat', {})).s === 403, 'ovoz holati faqat CEO ga');
+      sozla('el_key', ''); sozla('ov_kun', '0'); sozla('ov_oy', '0'); }
     { let yaxshi = true; for (let lv = 1; lv <= 5; lv++) for (let n = 0; n < 12; n++) { const r = await ceo('mq.savol', { dars: '2A1', rejim: 'm', daraja: lv, seans: se() }); const want = { 1: [2], 2: [2], 3: [2, 3], 4: [3, 4], 5: [4, 5] }[lv]; if (r.s !== 200 || !want.includes(LV[r.j.k]) || och(r.j.tok).l !== lv) yaxshi = false; }
       ok(yaxshi && LV.length === 40, 'mashq pog‘onasi -> qolip darajasi: 3→2–3, 4→3–4, 5→4–5 (60 savol)'); }
     { let yaxshi = true; const T = [2, 2, 2, 3, 3, 3, 4, 4, 5, 5], TP = [1, 2, 2, 3, 3, 4, 4, 5, 5, 5]; for (let k = 0; k < 3; k++) for (let n = 0; n < 10; n++) { const r = await ceo('mq.savol', { dars: '2A1', rejim: 't', n, seans: se() }); if (r.s !== 200 || LV[r.j.k] !== T[n] || och(r.j.tok).l !== TP[n]) yaxshi = false; }
@@ -119,13 +146,35 @@ const darajalar = f => { const s = fs.readFileSync(f, 'utf8'), m = s.match(/\{tn
       ok((await rah('state', { v: v1 })).j.same === 1, 'savol va javob boshqalarning sahifasini qayta yuklatmaydi'); }
 
     console.log('4) Test bahosi serverda');
-    { const s = se(), toklar = []; for (let n = 0; n < 10; n++) { const r = await otaA('mq.savol', { dars: '2A1', rejim: 't', n, seans: s, student_id: kA }); toklar.push(r.j.tok); }
-      const javob = []; for (let n = 0; n < 10; n++) { const t = och(toklar[n]), togri = n < 7; javob.push((await otaA('mq.javob', { tok: toklar[n], i: togri ? t.c : (t.c + 1) % 4 })).j); }
+    { const s = se(), toklar = [], javob = [];
+      for (let n = 0; n < 10; n++) { const r = await otaA('mq.savol', { dars: '2A1', rejim: 't', n, seans: s, student_id: kA }); toklar.push(r.j.tok); const t = och(r.j.tok), togri = n < 7; javob.push((await otaA('mq.javob', { tok: r.j.tok, i: togri ? t.c : (t.c + 1) % 4 })).j); }
       ok(javob.every((x, n) => x.ok === (n < 7) && x.r !== undefined && x.fb === undefined && x.yechim === undefined), 'test: izoh berilmaydi, to‘g‘ri javob ko‘rsatiladi');
       const t9 = och(toklar[9]), qayta = (await otaA('mq.javob', { tok: toklar[9], i: t9.c })).j; ok(qayta.ok === false, 'testda xato javobni keyin to‘g‘rilab bo‘lmaydi');
       const n = (await otaA('mq.natija', { seans: s, dars: '2A1', student_id: kA })).j; ok(n.jami === 10 && n.togri === 7 && n.r.length === 10, 'test bahosini server hisobladi: 10 tadan 7');
       ok(bazaga("SELECT count(*) n FROM javoblar WHERE seans=? AND rejim='t'", s)[0].n === 10, 'har test savoliga bitta qator');
-      ok((await otaB('mq.natija', { seans: s, dars: '2A1', student_id: kA })).j.r === null, 'begona ota-ona natijani ko‘ra olmaydi'); }
+      ok((await otaB('mq.natija', { seans: s, dars: '2A1', student_id: kA })).j.r === null, 'begona ota-ona natijani ko‘ra olmaydi');
+      // REGRESSIYA (18.12.2026, mustaqil sinov: 10 savollik testga 11 javob qabul qilinib, 11/11 chiqqan)
+      const r11 = await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 9, seans: s, student_id: kA }), r10 = await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 0, seans: s, student_id: kA });
+      ok(r11.s === 400 && r10.s === 400, '10 ta javobdan keyin shu seansda yangi test savoli berilmaydi (' + r11.s + ', ' + r10.s + ')');
+      const eski = och(toklar[3]); eski.i = crypto.randomBytes(6).toString('hex'); eski.a = Date.now();
+      ok((await otaA('mq.javob', { tok: yop(eski), i: eski.c })).s === 400 && bazaga("SELECT count(*) n FROM javoblar WHERE seans=? AND rejim='t'", s)[0].n === 10, '11-javob (soxta belgi bilan ham) yozilmaydi: seansda 10 ta qator');
+      ok((await otaA('mq.natija', { seans: s, dars: '2A1', student_id: kA })).j.jami === 10, 'natija 10 tadan oshmaydi'); }
+    { const s = se(); // tartib va takror
+      ok((await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 1, seans: s, student_id: kA })).s === 409, 'test savoli tartibsiz so‘ralsa (0 dan oldin 1) — berilmaydi (409)');
+      const a = await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 0, seans: s, student_id: kA }), b2 = await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 0, seans: s, student_id: kA });
+      const ta = och(a.j.tok), tb = och(b2.j.tok);
+      ok(a.s === 200 && b2.s === 200 && ta.i === tb.i && a.j.q === b2.j.q && JSON.stringify(a.j.o) === JSON.stringify(b2.j.o) && ta.c === tb.c, 'javob berilmagan savol qayta so‘ralsa — aynan o‘sha savol (osonini tanlab bo‘lmaydi)');
+      ok((await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 1, seans: s, student_id: kA })).s === 409, 'oldingisiga javob berilmay keyingi savol berilmaydi');
+      const soxta = { ...ta, tn: 1, i: crypto.randomBytes(6).toString('hex') }; ok((await otaA('mq.javob', { tok: yop(soxta), i: ta.c })).s === 400, 'navbatdagi bo‘lmagan savol raqami bilan javob yozilmaydi');
+      const boshqa = { ...ta, i: crypto.randomBytes(6).toString('hex') }; ok((await otaA('mq.javob', { tok: yop(boshqa), i: ta.c })).s === 400, 'shu savol uchun berilmagan belgi bilan javob yozilmaydi');
+      await otaA('mq.javob', { tok: a.j.tok, i: ta.c }); const k1 = await otaA('mq.savol', { dars: '2A1', rejim: 't', n: 1, seans: s, student_id: kA });
+      ok(k1.s === 200 && och(k1.j.tok).k !== ta.k, 'javobdan keyin keyingi savol beriladi, qolip takrorlanmaydi'); }
+    { const sid = kA; // pasport va o'quv yo'li: 10 dan ortiq javobli eski seans natija sifatida sanalmaydi
+      const d = new DatabaseSync(path.join(DIR, 'data', 'yx.db')); const s = 'eski' + se(), ins = d.prepare("INSERT INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,seans,cid,at,manba) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)");
+      for (let k = 0; k < 11; k++) ins.run(sid, '2A1', 't', 'q', 'a', 1, 1, 3, s, 'mq-eski' + k + '-1', new Date().toISOString(), 'srv'); d.close();
+      const N = (await otaA('natija.get', { student_id: sid })).j, D = (N.darslar || []).find(x => x.dars === '2A1');
+      ok(D && D.eng_yaxshi === 7, 'bilim natijasi: 11 javobli seans hisobga olinmaydi (eng yaxshisi 7 qoladi): ' + (D && D.eng_yaxshi));
+      ok((await otaA('mq.natija', { seans: s, dars: '2A1', student_id: sid })).j.jami === 10, 'eski 11 javobli seansda ham natija 10 tadan oshmaydi'); }
 
     console.log('5) Chegara, uslub, ulanish');
     { const f = await kir('901000001', 'direktor', sA); let st = 200, n = 0; while (st === 200 && n < 450) { st = (await f('mq.savol', { dars: '2A1', rejim: 'm', daraja: 3, seans: se() })).s; if (st === 200) n++; }

@@ -86,7 +86,7 @@ const kxNatija = sid => {
   for (const x of T.values()) {
     const d = D.get(x.dars) || (D.set(x.dars, { dars: x.dars, nom: KX.d[x.dars] ? KX.d[x.dars][0] : '', tur: kxTur(x.dars), boshlangan: 0, testlar: 0, eng_yaxshi: null, majburiy: null, oxirgi: x.at }), D.get(x.dars));
     d.boshlangan++; if (x.at > d.oxirgi) d.oxirgi = x.at;
-    if (x.n < MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi
+    if (x.n !== MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi; 10 tadan ortiq javobli seans (18.12 gacha bo'lgan kamchilik) ham sanalmaydi
     d.testlar++; if (d.eng_yaxshi == null || x.ok > d.eng_yaxshi) { d.eng_yaxshi = x.ok; d.majburiy = { togri: x.mjok, jami: x.mj }; } d.oxirgi_natija = x.ok; // eng yaxshisi kamaymaydi (mukofot), oxirgisi o'zgarib turadi (bilim)
   }
   const kun = new Set(all('SELECT at FROM javoblar WHERE student_id=? ORDER BY id DESC LIMIT 20000', sid).map(r => new Date(Date.parse(r.at) + 5 * 3600e3).toISOString().slice(0, 10)));

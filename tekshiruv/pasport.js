@@ -33,6 +33,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
     const ceo = mk(); await ceo('login', { phone: '909999999', pin: fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim() });
+    for (const k of fs.readdirSync(path.join(ROOT, 'kontent', 'darslar')).map(f => (f.match(/^([0-9][0-9A-Za-z]{1,11})\.html$/) || [])[1]).filter(Boolean)) await ceo('dm.set', { id: k, och: 1 }); // (18.12.2026) ota-ona uchun darslar ochiq: mashq, test va daftar API sahifa bilan bir xil qoidada
     const sA = (await ceo('school.save', { num: 101, name: 'Alfa maktab', director_name: 'Aliyev Direktor', director_phone: '901000001' })).j.id;
     const cA = (await ceo('class.save', { school_id: sA, name: '2-A', teacher_name: 'Aliyeva Ustoz', teacher_phone: '901000002' })).j.id;
     const kA = (await ceo('student.save', { class_id: cA, name: 'Aliyev Bola', phone: '901000003' })).j.id;
@@ -57,8 +58,11 @@ const se = () => crypto.randomBytes(6).toString('hex');
       for (let n = 0; n < 10; n++) {
         const r = await f('mq.savol', { dars, rejim: 't', seans, n, bor, student_id: sid }); if (r.s !== 200) return { xato: r.s + ' ' + JSON.stringify(r.j), qs };
         const t = och(r.j.tok); bor.push(r.j.k); qs.push(t);
-        if (javob) { const i = javob(t, n); if (i != null) await f('mq.javob', { tok: r.j.tok, i }); }
+        // (18.12.2026) test seansini server boshqaradi: keyingi savol oldingisiga javob berilgach beriladi. javob=null — faqat savollarni ko'rish:
+        // xato javob beriladi (ko'nikma «egallangan» bo'lib qolmasin) va test oxirida shu seans yozuvlari sinov bazasidan o'chiriladi (boshqa hisoblarga ta'sir qilmasin).
+        const i = javob ? javob(t, n) : (t.c + 1) % t.o.length; if (i != null) await f('mq.javob', { tok: r.j.tok, i });
       }
+      if (!javob) baza('DELETE FROM javoblar WHERE student_id=? AND seans=?', sid, seans);
       return { qs, seans };
     };
     for (const d of darslar) {

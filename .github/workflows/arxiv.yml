@@ -3,7 +3,7 @@
 # yig'adi (asbob/arxiv.js) va GitHub «Releases» dagi `arxiv` nomli joyga qo'yadi. Server arxivni o'sha yerdan, yig'indisini tekshirib oladi.
 # Arxiv nomi — mazmunining sha256 yig'indisidan: bir xil arxiv ikki marta qo'yilmaydi, qo'yilgani o'zgartirilmaydi va o'chirilmaydi.
 # Ro'yxat (arxivlar.txt) ning sha256 i commitdagi kontent.kalit da yozilgan: server ro'yxatni shu qiymat bilan tekshiradi (commit → ro'yxat → arxiv).
-# Bu ish HECH QAYSI shoxga yozmaydi (git push yo'q): asosiy saytga chiqarish faqat «Asosiy saytga chiqarish» ishidagi qo'lda bosiladigan tugma bilan.
+# Bu ish HECH QAYSI shoxga yozmaydi (git push yo'q): asosiy saytga chiqarish faqat «Asosiy saytga chiqarish» ishidagi qo'lda bosiladigan tugma va Siroj tasdig'i bilan (18.12.2026).
 name: Arxivlarni yig'ish
 on:
   push:

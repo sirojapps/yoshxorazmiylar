@@ -4,6 +4,7 @@ const { db } = require('./00-bosh');
 const { all, now, one, run, tx } = require('./01-baza-sxema');
 const { bad, isTeam, need } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
+const { darsRuxsat } = require('./10-obuna');
 const { KX } = require('./19-konikma-pasport-reja');
 // KONSPEKTLAR UCHUN KONTENT MAYDONLARI (01.12.2026; Siroj qarori 30.11: tahrirlanadigan, ko'p tilli, PDF ga mos). FAQAT MEXANIZM: mazmunni Siroj jamoasi
 // tayyorlaydi, bu yerda hech qanday matn yo'q. Har dars uchun ikki tur: o'quvchi konspekti (varaqlar soni mavzuga qarab, varaq-1 … varaq-20) va
@@ -18,7 +19,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS konspekt(dars TEXT NOT NULL, tur TEXT NOT NU
 CREATE TABLE IF NOT EXISTS konspekt_tarix(id INTEGER PRIMARY KEY, dars TEXT, tur TEXT, til TEXT, bolim TEXT, matn TEXT, v INTEGER, kim INTEGER, at TEXT)`);
 const ksKalit = b => { const dars = String(b.dars || ''), tur = String(b.tur || ''), til = String(b.til || KS_ASOSIY).toLowerCase(); if (!KX.d[dars]) bad('Dars topilmadi'); if (!KS_BOLIM[tur]) bad('Konspekt turi noto‘g‘ri'); if (!KS_TIL.test(til)) bad('Til kodi noto‘g‘ri'); return { dars, tur, til }; };
 const ksKora = (u, tur) => isTeam(u) || (tur === 'oquvchi' ? !!u : u.role === 'rahbar' || u.role === 'direktor');
-A['konspekt.get'] = (u, b) => { const { dars, tur, til } = ksKalit(b); need(ksKora(u, tur)); const jamoa = isTeam(u);
+A['konspekt.get'] = (u, b) => { const { dars, tur, til } = ksKalit(b); need(ksKora(u, tur)); if (!isTeam(u)) need(darsRuxsat(u, dars) === true); /* (18.12) yopiq darsning konspekti ham yopiq */ const jamoa = isTeam(u);
   const oqi = t => all('SELECT bolim,matn,holat,v,at FROM konspekt WHERE dars=? AND tur=? AND til=?' + (jamoa ? '' : " AND holat='tasdiqlangan'"), dars, tur, t);
   let rows = oqi(til), asl = til; if (!rows.length && til !== KS_ASOSIY) { rows = oqi(KS_ASOSIY); asl = KS_ASOSIY; } // tarjima yo'q: asosiy til
   const tartib = KS_BOLIM[tur]; rows.sort((x, y) => tartib.indexOf(x.bolim) - tartib.indexOf(y.bolim));

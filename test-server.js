@@ -2140,7 +2140,7 @@ const { all, log, now, one, run } = require('./01-baza-sxema');
 const { bad, can, ceoRow, isTeam, need, phone9, str } = require('./02-yordamchi');
 const { sardorIds } = require('./03-imtihon-bali');
 const { A, canKey, inList, nameKey } = require('./05-maktab-sinf-oquvchi');
-const { PB_LOCKED, PB_SRC, PB_TOPIC, probRow } = require('./06-misollar-bazasi');
+const { PB_LOCKED, PB_SRC, PB_TOPIC, dmOchiq, probRow } = require('./06-misollar-bazasi');
 const { MAVZU, ceoId, getSet, itestsFor, kidsOfPhone, parentsOf, rahbarExtras, setSet, siteUrl, studentInfo, text, today } = require('./09-ota-ona-sozlama');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
@@ -2322,7 +2322,19 @@ function extras(u, out) {
 }
 
 
-module.exports = { extras, faolObunaSet, obMajburiy, obunaBor };
+// DARSGA KIRISH HUQUQI — YAGONA QOIDA (18.12.2026). Dars sahifasi, uning mashqi, testi, yechimi, konspekti va javoblar daftari shu bitta
+// funksiya bilan tekshiriladi: sahifa yopiq bo'lsa, uning savollari ham server orqali berilmaydi. true — ochiq; 401/403/'yopiq'/'obuna'/'sinf' — yopiq.
+function darsRuxsat(u, kod) {
+  if (!u) return 401;
+  if (isTeam(u) || u.role === 'direktor' || u.role === 'rahbar' || u.role === 'tekshiruvchi') return true;
+  if (u.role !== 'ota') return 403;
+  if (!dmOchiq().includes(kod)) return 'yopiq';
+  if (!obMajburiy()) return true;
+  const g = +String(kod)[0], kids = kidsOfPhone(phone9(u.phone)).filter(id => studentInfo(id)?.grade === g);
+  if (!kids.length) return 'sinf';
+  return kids.some(id => obunaBor(id)) ? true : 'obuna';
+}
+module.exports = { darsRuxsat, extras, faolObunaSet };
 };
 __yx.f["11-telegram-bot"] = function (module, exports, require, __dirname, __filename) {
 'use strict';
@@ -2912,7 +2924,8 @@ const ovKalitSina = (...a) => require('./18-mashq-test').ovKalitSina(...a);
 // ---------------------------------------------------------------- settings (CEO)
 const SET_KEYS = ['bot_token', 'el_key', 'logo', 'imzo', 'muhr', 'signer', 'signer_role', 'tabrik_ota', 'tabrik_rahbar', 'tabrik_direktor', 'ceo_phone', 'site_url',
   'sch_name', 'sch_about', 'sch_address', 'sch_phone', 'sch_telegram', 'sch_instagram', 'sch_facebook', 'sch_youtube', 'sch_site',
-  'cert_top', 'cert_title', 'cert_ribbon', 'cert_award', 'cert_body', 'cert_wish', 'cert_tuman'];
+  'cert_top', 'cert_title', 'cert_ribbon', 'cert_award', 'cert_body', 'cert_wish', 'cert_tuman',
+  'ov_yasash', 'ov_kun', 'ov_oy']; // (18.12.2026) Ustoz ovozini yangidan yasash: yoqish (1/0) va kunlik, oylik belgi chegarasi (sukut: o'chiq, 0)
 // sertifikat matnlari: bo'sh qoldirilsa, shu asl matnlar ishlatiladi
 const CERT_DEF = {
   cert_top: 'KARAKUL INTERNATIONAL SCHOOL  ·  “YOSH XORAZMIYLAR” LOYIHASI',
@@ -3206,6 +3219,8 @@ A['settings.save'] = async (u, b) => {
   }
   if (b.key === 'el_key' && v) { v = v.trim(); await ovKalitSina(v); } // (02.12.2026) Ustoz ovozi: kalit ishlashini tekshiramiz
   if (b.key === 'ceo_phone') v = phone9(v);
+  if (b.key === 'ov_yasash') v = v === '1' ? '1' : '0';
+  if (b.key === 'ov_kun' || b.key === 'ov_oy') { v = String(Math.max(0, Math.min(1e8, Math.floor(+v) || 0))); }
   setSet(b.key, v);
   if (b.key === 'bot_token' && process.env.YX_TEST !== '1') tgLoop();
   log(u.id, 'sozlama', { key: b.key });
@@ -3958,7 +3973,10 @@ const { bad, isTeam, need, phone9, str } = require('./02-yordamchi');
 const { A, inList } = require('./05-maktab-sinf-oquvchi');
 const { darsMavzu } = require('./06-misollar-bazasi');
 const { kidsOfPhone } = require('./09-ota-ona-sozlama');
+const { darsRuxsat } = require('./10-obuna');
 const { yolKids } = require('./16-oquv-yoli');
+// Keyinroq yuklanadigan modul: chaqirilgan paytda olinadi
+const mqBor = (...a) => require('./18-mashq-test').mqBor(...a);
 // ---------------- JAVOBLAR DAFTARI (29.11.2026, AUDIT.md Y1; MASTER_PLAN 5-bosqich, 1-bo'lak).
 // Shu paytgacha server bolaning faqat YAKUNIY holatini (yol_prog — bitta JSON) bilardi: qaysi savolga nima javob bergani hech qayerda
 // saqlanmasdi. Endi dars ichidagi HAR javob alohida qator bo'lib yoziladi: bola, dars, rejim, savol, javob, to'g'riligi, nechanchi urinish,
@@ -3995,9 +4013,11 @@ const DV_TARMOQ = 5000;
 const dvIns = db.prepare('INSERT OR IGNORE INTO dars_voqea(student_id,dars,tur,seans,davom_ms,n,ok,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
 const dvDalil = sid => { // dars -> { dars: {son, tasdiq, at}, mashq: {son, tasdiq, at, eng_yaxshi} } — faqat hisob
   const D = new Map(), g = d => D.get(d) || (D.set(d, { dars: d, ochilgan: 0, korilgan: { son: 0, tasdiq: 0, at: null }, mashq: { son: 0, tasdiq: 0, at: null } }), D.get(d));
-  const M = all("SELECT dars,daraja,togri,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
+  const M = all("SELECT dars,daraja,togri,urinish,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
   // faqat SERVER tekshirgan javoblar sanaladi (manba='srv'): sahifa yuborgan mashq javobi dalil emas
-  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  // (18.12.2026) Pog'onalarni chetlab o'tib bo'lmaydi: serverdan 3, 4 va 5-pog'ona savollari kelgan bo'lishi va 5-pog'onada birinchi urinishda to'g'ri javob bo'lishi shart
+  // (dars har pog'onada kamida 3 savol beradi, 3-pog'onadan har ikkinchisi serverdan — oddiy o'tgan bola uchun shart doim bajariladi).
+  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, b5 = false; const lv = new Set(); for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; lv.add(m.daraja); if (m.togri === 1 && m.daraja >= 5 && m.urinish === 1) b5 = true; } return n >= DV_MASHQ_N && b5 && lv.has(3) && lv.has(4); };
   const bosh = new Map(), sanalgan = new Set(); // dars|seans -> seans boshi (server soati); bitta seans bir marta tasdiqlanadi
   for (const r of all('SELECT dars,tur,seans,davom_ms,at FROM dars_voqea WHERE student_id=? ORDER BY id', sid)) {
     const x = g(r.dars);
@@ -4015,9 +4035,13 @@ A['jv.yoz'] = (u, b) => {
   if (one('SELECT count(*) n FROM javoblar WHERE student_id=? AND at>=?', k.id, t0).n + rows.length > JV_KUN) bad('Bugun juda ko‘p javob yozildi');
   let n = 0; const t = now(), ins = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const son = (v, a, z) => Math.max(a, Math.min(z, Math.floor(+v || 0)));
+  const ruxKesh = new Map();
   tx(() => { for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
+    const dars = String(r.d || ''), cid = String(r.c || '');
+    if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
+    if (!ruxKesh.has(dars)) ruxKesh.set(dars, darsRuxsat(u, dars) === true); if (!ruxKesh.get(dars)) continue; // (18.12) yopiq darsga yozilmaydi
+    if (r.r === 't' && mqBor(dars)) continue; // (18.12) misollar bazasi ulangan darsda testni faqat server yozadi: sahifa yuborgan test javobi qabul qilinmaydi
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
     if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);
@@ -4071,11 +4095,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const { DATA, KABINET, db } = require('./00-bosh');
-const { SANOQ, all, now } = require('./01-baza-sxema');
+const { SANOQ, all, now, runHk } = require('./01-baza-sxema');
 const { HttpErr, bad, str } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
 const { yolKids } = require('./16-oquv-yoli');
-const { getSet } = require('./09-ota-ona-sozlama');
+const { getSet, setSet } = require('./09-ota-ona-sozlama');
+const { darsRuxsat } = require('./10-obuna');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const kxPasport = (...a) => require('./19-konikma-pasport-reja').kxPasport(...a);
 const kxTur = (...a) => require('./19-konikma-pasport-reja').kxTur(...a);
@@ -4305,22 +4330,47 @@ const ovKalitSina = async v => { // CEO kalitni saqlaganda: bitta qisqa so'z bil
   if (r.status === 401 || r.status === 403) bad('Kalit ishlamadi. ElevenLabs‘da kalitga “Text to Speech” ruxsati yoqilganini tekshiring va to‘liq nusxalang.');
   if (!r.ok) bad('ElevenLabs xato qaytardi (' + r.status + '). Hisobda kredit qolganini tekshiring.');
 };
-const ovozBelgi = q => { // mq.savol javobiga: ovoz xeshi (kalit bo'lmasa — null)
-  const t = ovozMatn(q); if (!t || !ovKalit()) return null; const h = ovXesh(t);
+// (18.12.2026, Siroj: «ElevenLabs — dars ishlab chiqarish vositasi; tasodifiy mashq avtomatik pullik audio yaratmasin»).
+// Endi ovoz IKKI yo'l bilan keladi: 1) diskdagi tayyor fayl (ovoz-kesh/<xesh>.mp3) — oldindan tayyorlangan yoki ilgari yasalgan; bepul, doim beriladi;
+// 2) yangi ovoz yasash — faqat CEO alohida yoqqanda (ov_yasash = 1) VA kunlik hamda oylik belgi chegarasi (ov_kun, ov_oy; 0 — yasalmaydi) ichida.
+// Sukut bo'yicha yasash O'CHIQ: kalit qo'yilgan bo'lsa ham hech qanday pullik so'rov ketmaydi. Sarf (belgilar soni) ov_sarf da sanaladi.
+const ovSon = k => Math.max(0, Math.floor(+getSet(k) || 0));
+const ovSarf = () => { let o = {}; try { o = JSON.parse(getSet('ov_sarf') || '{}') || {}; } catch { } const kun = now().slice(0, 10), oy = kun.slice(0, 7);
+  return { kun, oy, k: o.kun === kun ? +o.k || 0 : 0, o: o.oy === oy ? +o.o || 0 : 0, jami: +o.jami || 0, son: +o.son || 0 }; };
+const ovRuxsat = n => getSet('ov_yasash') === '1' && !!ovKalit() && (() => { const x = ovSarf(); return x.k + n <= ovSon('ov_kun') && x.o + n <= ovSon('ov_oy'); })();
+const ovYozSarf = n => { const x = ovSarf(); runHk('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value', 'ov_sarf', JSON.stringify({ kun: x.kun, k: x.k + n, oy: x.oy, o: x.o + n, jami: x.jami + n, son: x.son + 1 })); };
+const ovBor = h => { try { return fs.statSync(path.join(OV_DIR, h + '.mp3')).size > 500; } catch { return false; } };
+const ovHolat = () => { let n = 0, b = 0; try { for (const f of fs.readdirSync(OV_DIR)) if (f.endsWith('.mp3')) { n++; b += fs.statSync(path.join(OV_DIR, f)).size; } } catch { }
+  return { yasash: getSet('ov_yasash') === '1', kalit: !!ovKalit(), chegara: { kun: ovSon('ov_kun'), oy: ovSon('ov_oy') }, sarf: ovSarf(), kesh: { fayl: n, mb: Math.round(b / 1048576 * 10) / 10 } }; };
+const ovozBelgi = q => { // mq.savol javobiga: ovoz xeshi — tayyor fayl bo'lsa yoki yasashga ruxsat bo'lsa; aks holda null (savol ovozsiz)
+  const t = ovozMatn(q); if (!t) return null; const h = ovXesh(t); if (ovBor(h)) return h; if (!ovRuxsat(t.length)) return null;
   OV_MATN.delete(h); OV_MATN.set(h, t); while (OV_MATN.size > 20000) OV_MATN.delete(OV_MATN.keys().next().value); return h;
 };
 A['mq.ovoz'] = async (u, b) => {
   const h = String(b.h || ''); if (!/^[0-9a-f]{32}$/.test(h)) bad('Ovoz topilmadi');
   const f = path.join(OV_DIR, h + '.mp3'); try { return { a: fs.readFileSync(f).toString('base64') }; } catch { }
   const t = OV_MATN.get(h), kalit = ovKalit(); if (!t || !kalit) throw new HttpErr(404, 'Ovoz topilmadi');
-  let p = OV_ISH.get(h); if (!p) { p = ovYasa(kalit, t, f).finally(() => OV_ISH.delete(h)); OV_ISH.set(h, p); }
+  let p = OV_ISH.get(h); if (!p) { if (!ovRuxsat(t.length)) throw new HttpErr(404, 'Ovoz topilmadi'); // yasash o'chiq yoki chegara tugagan: pullik so'rov yuborilmaydi
+    p = ovYasa(kalit, t, f).then(buf => { ovYozSarf(t.length); return buf; }).finally(() => OV_ISH.delete(h)); OV_ISH.set(h, p); }
   try { return { a: (await p).toString('base64') }; } catch (e) { console.error('Ustoz ovozi yasalmadi:', e.message); throw new HttpErr(503, 'Ovoz hozir yasalmadi'); }
 };
+A['ov.holat'] = u => { if (u.role !== 'ceo') throw new HttpErr(403, 'Faqat CEO'); return ovHolat(); };
 const yalang = (h, n) => str(String(h || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), n);
+const mqRux = (u, dars) => { const g = darsRuxsat(u, dars); if (g !== true) throw new HttpErr(g === 401 ? 401 : 403, 'Bu dars siz uchun ochilmagan'); };
+// Test seansi: bola + seans -> { d: dars, q: [ [belgi, qolip, urug', javoblar tartibi, qoliplar versiyasi] … ] } (xotirada; 24 soat).
+const MQ_TS = new Map();
+const mqTs = (sid, seans, dars, faqatBor) => { const k = sid + '|' + seans; let e = MQ_TS.get(k);
+  if (e && e.d !== dars) e = null; if (e || faqatBor) return e;
+  const t = Date.now(); if (MQ_TS.size > 50000) for (const [kk, x] of MQ_TS) if (t - x.a > MQ_UMR || MQ_TS.size > 40000) MQ_TS.delete(kk);
+  e = { d: dars, a: t, q: [] }; MQ_TS.set(k, e); return e; };
+const mqTestJavob = (sid, seans, dars) => { // shu seansda nechta test savoliga javob berilgan (bazadan) va seans boshqa darsniki emasmi
+  const r = all("SELECT dars FROM javoblar WHERE student_id=? AND seans=? AND rejim='t' AND urinish=1 AND manba='srv'", sid, seans);
+  return { n: r.filter(x => x.dars === dars).length, boshqa: r.some(x => x.dars !== dars) }; };
 A['mq.savol'] = (u, b) => {
   const dars = String(b.dars || ''), rejim = b.rejim === 't' ? 't' : 'm', seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24);
   if (seans.length < 6) bad('Seans yo‘q');
   if (MQ_YOPIQ.has(dars)) throw new HttpErr(404, 'Bu darsga misollar bazasi ulanmagan');
+  mqRux(u, dars); // dars sahifasi yopiq bo'lsa, uning savoli ham berilmaydi (sahifa bilan bir xil qoida)
   let lv, xohish; // lv — darsdagi pog'ona (javoblar daftariga), xohish — bazadagi qolip darajalari
   if (rejim === 't') { const n = Math.floor(+b.n); if (!(n >= 0 && n < MQ_TEST.length)) bad('Savol raqami noto‘g‘ri'); lv = MQ_TEST_P[n]; xohish = [MQ_TEST[n]]; }
   else { lv = Math.max(1, Math.min(5, Math.floor(+b.daraja || 1))); xohish = MQ_DARAJA[lv]; }
@@ -4333,7 +4383,20 @@ A['mq.savol'] = (u, b) => {
   const kx = kxOl().d[dars] && kxOl().d[dars][3].length === Q.n ? kxOl().d[dars] : null, bola = mqBola(u, b.student_id), tur = kx ? kxTur(dars) : 'mashq';
   const eg = kx && bola && kx[3].includes('S') ? kxPasport(bola).H : null;
   const rux = i => !!kx && (kx[3][i] === 'H' || (kx[3][i] === 'S' && !!eg && eg.get(kx[2][i]) === 'egallagan'));
-  const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x));
+  // (18.12.2026) TEST SEANSINI SERVER BOSHQARADI: bolaga savollar faqat tartib bilan (0, 1, … 9) beriladi, keyingisi oldingisiga javob
+  // berilgach; 10 tadan ortiq savol yo'q; javob berilmagan savol qayta so'ralsa AYNAN o'sha savol qaytadi (savol «tanlab» bo'lmaydi).
+  // Javob berilgan savollar soni bazadan (javoblar) sanaladi — server qayta ishga tushsa ham tartib buzilmaydi.
+  let ts = null;
+  if (rejim === 't' && bola) {
+    const n = Math.floor(+b.n), ber = mqTestJavob(bola, seans, dars);
+    if (ber.boshqa) bad('Bu test seansi boshqa darsga tegishli');
+    if (ber.n >= MQ_TEST.length) bad('Bu test tugagan');
+    if (n !== ber.n) throw new HttpErr(409, 'Test savollari tartib bilan beriladi');
+    ts = mqTs(bola, seans, dars);
+    const e = ts.q[n];
+    if (e && e[4] === Q.mt) { try { const s = mqTuz(Q, e[1], e[2]); s.ord = e[3]; return mqBer(u, Q, dars, rejim, lv, e[1], e[2], s, seans, bola, kx, rux, tur, e[0], n); } catch (er) { console.error('Test savoli qayta tuzilmadi:', dars, e[1], er.message); } }
+  }
+  const borT = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x).concat(ts ? ts.q.filter(Boolean).map(e => e[1]) : []));
   if (rejim === 't' && tur === 'majburiy') { const r = ishlar.filter(([, i]) => rux(i)); if (r.length) ishlar = r; } // majburiy test: faqat ruxsatli (hech biri ishlamasa — sug'urta: hammasidan)
   else if (rejim === 't' && tur === 'aralash') { const r = ishlar.filter(([l, i]) => rux(i) && xohish.includes(l) && !borT.has(i)); if (r.length) ishlar = r; } // aralash: avval ruxsatlisi, yetmasa darsning boshqa misoli
   // (01.12.2026) ZAIF KO'NIKMAGA MOS MASHQ: `konikma` berilsa — faqat SHU ko'nikmaning ruxsat etilgan misollari (shaxsiy reja shuni so'raydi).
@@ -4346,7 +4409,7 @@ A['mq.savol'] = (u, b) => {
     mos = ishlar.filter(([l]) => ora(l) === yaqin).map(([, i]) => i);
   }
   if (!mos.length) throw new HttpErr(404, 'Bu darsga misol topilmadi');
-  const bor = new Set((Array.isArray(b.bor) ? b.bor : []).slice(0, 200).map(x => +x)); // shu seansda chiqqan qoliplar takrorlanmaydi (iloji boricha)
+  const bor = new Set([...borT]); // shu seansda chiqqan qoliplar takrorlanmaydi (iloji boricha); testda — server o'zi bilgan ro'yxat ham
   let tanlov = mos.filter(i => !bor.has(i)); if (!tanlov.length) tanlov = mos;
   let s = null, qi = -1, sd = 0;
   for (let urin = 0; urin < 3 && !s && tanlov.length; urin++) {
@@ -4354,15 +4417,21 @@ A['mq.savol'] = (u, b) => {
     sd = crypto.randomInt(2 ** 31); try { s = mqTuz(Q, qi, sd); } catch (e) { Q.yomon.set(qi, Date.now()); console.error('Qolip ishlamadi:', dars, qi, Q.tn[qi], e.message); tanlov = tanlov.filter(i => i !== qi); }
   }
   if (!s) throw new HttpErr(503, 'Savol tuzilmadi, qayta urinib ko‘ring');
+  const tn = ts ? Math.floor(+b.n) : null, ti = crypto.randomBytes(6).toString('hex');
+  if (ts) ts.q[tn] = [ti, qi, sd, s.ord, Q.mt];
+  return mqBer(u, Q, dars, rejim, lv, qi, sd, s, seans, bola, kx, rux, tur, ti, tn);
+};
+const mqBer = (u, Q, dars, rejim, lv, qi, sd, s, seans, bola, kx, rux, tur, ti, tn) => { // savolni shifrlangan belgi bilan beradi
   const o = s.ord.map(i => s.o[i]), c = s.ord.indexOf(s.r);
   const tok = mqYop({ u: u.id, s: bola, d: dars, m: rux(qi) && !(rejim === 't' && tur === 'mashq') ? 1 : 0, ki: kx ? kx[2][qi] : -1, r: rejim, l: lv, k: qi, n: Q.tn[qi].slice(0, 120), id: Q.qid[qi] ? Q.qid[qi][0] : null, vr: Q.qid[qi] ? Q.qid[qi][1] : null, xk: s.ord.map(i => s.xk[i]), c, ord: s.ord,
-    f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: crypto.randomBytes(6).toString('hex') });
+    f: s.ord.map(i => i === s.r ? '' : String(s.fb[i] ?? '').slice(0, 1500)), z: String(s.z).slice(0, 3000), sd, mt: Q.mt, q: yalang(s.q, 300), o: o.map(x => yalang(x, 120)), se: seans, a: Date.now(), i: ti, ...(tn != null ? { tn } : {}) });
   let oh = null; try { oh = ovozBelgi(s.q); } catch (e) { }
   return { tok, k: qi, q: s.q, v: s.v, o, ...(oh ? { oh } : {}) };
 };
 A['mq.javob'] = (u, b) => {
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  mqRux(u, t.d);
   const i = Math.floor(+b.i); if (!(i >= 0 && i < t.o.length)) bad('Javob noto‘g‘ri');
   const ok = i === t.c;
   // nechanchi urinish: bola uchun daftardan (server biladi), ko'rib chiqayotgan kattalar uchun sahifa aytadi
@@ -4372,6 +4441,10 @@ A['mq.javob'] = (u, b) => {
     const oldin = rows.find(r => r.togri === 1) || (t.r === 't' && rows.length ? rows[0] : null);
     if (oldin) return oldin.togri === 1 ? { ok: true, r: t.c } : { ok: false, r: t.c }; // bir savolga ikki marta baho berilmaydi (testda faqat birinchi javob)
     ur = rows.length + 1;
+    if (t.r === 't') { // testda: faqat navbatdagi savolga va faqat shu savol uchun berilgan belgi bilan; 10 tadan ortiq javob yozilmaydi
+      const ber = mqTestJavob(t.s, t.se, t.d), e = mqTs(t.s, t.se, t.d, true);
+      if (ber.boshqa || ber.n >= MQ_TEST.length || (t.tn != null && (t.tn !== ber.n || (e && e.q[t.tn] && e.q[t.tn][0] !== t.i)))) bad('Bu test savoli endi qabul qilinmaydi'); // tn yo'q — yangilanishdan oldin berilgan belgi (24 soat ichida tugaydi)
+    }
     if (ur <= 9) {
       const x = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,at,qolip,xato,konikma,majburiy,manba,qolip_id,qolip_ver,xato_kalit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
         .run(t.s, t.d, t.r, t.q, t.o[i], ok ? 1 : 0, ur, t.l, Math.max(0, Math.min(36e5, Date.now() - t.a)), t.se, 'mq-' + t.i + '-' + ur, now(), t.n, ok ? null : t.ord[i], t.ki >= 0 && kxOl().s[t.ki] ? kxOl().s[t.ki][0] : null, t.m ? 1 : 0, 'srv', t.id || null, t.id ? t.vr : null, ok || !t.id || !Array.isArray(t.xk) ? null : t.xk[i] || null); // manba='srv' ni faqat shu yer yozadi
@@ -4385,6 +4458,7 @@ A['mq.javob'] = (u, b) => {
 A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan keyin (yoki to'g'ri topilgach), testda javob berilgach
   const t = mqOch(b.tok); if (!t || t.u !== u.id) bad('Savol topilmadi, yangisini oling');
   if (!(Date.now() - t.a < MQ_UMR)) bad('Savol eskirgan, yangisini oling');
+  mqRux(u, t.d);
   if (t.s) { // bola: yechim faqat javobdan keyin ochiladi (server daftarga qarab biladi)
     const cids = Array.from({ length: 9 }, (_, k) => 'mq-' + t.i + '-' + (k + 1)), rows = all(`SELECT togri FROM javoblar WHERE student_id=? AND manba='srv' AND cid IN (${cids.map(() => '?').join(',')})`, t.s, ...cids);
     const mumkin = rows.some(r => r.togri === 1) || (t.r === 't' ? rows.length > 0 : rows.filter(r => r.togri === 0).length >= 2);
@@ -4397,7 +4471,7 @@ A['mq.yechim'] = (u, b) => { // "Ustoz yechadi" — mashqda ikkinchi xatodan key
 A['mq.natija'] = (u, b) => { // test bahosi serverda: shu seansdagi serverdan berilgan test savollariga birinchi javoblar
   const sid = mqBola(u, b.student_id), seans = String(b.seans || '').replace(/[^0-9a-z]/g, '').slice(0, 24), dars = String(b.dars || '');
   if (!sid || seans.length < 6) return { r: null };
-  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id", sid, seans, dars), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1);
+  const q = all("SELECT togri,majburiy FROM javoblar WHERE student_id=? AND seans=? AND dars=? AND rejim='t' AND urinish=1 AND manba='srv' ORDER BY id LIMIT ?", sid, seans, dars, MQ_TEST.length), r = q.map(x => x.togri === 1), mj = q.filter(x => x.majburiy === 1); // 10 tadan ortig'i hech qachon sanalmaydi
   // bola 10 savolning natijasini avvalgidek ko'radi (r); majburiy baholashga faqat ruxsat etilgan misollar kiradi (majburiy). Mashq testida majburiy.jami = 0.
   return { r, togri: r.filter(Boolean).length, jami: r.length, tur: kxTur(dars), majburiy: { togri: mj.filter(x => x.togri === 1).length, jami: mj.length } };
 };
@@ -4493,7 +4567,7 @@ const kxNatija = sid => {
   for (const x of T.values()) {
     const d = D.get(x.dars) || (D.set(x.dars, { dars: x.dars, nom: KX.d[x.dars] ? KX.d[x.dars][0] : '', tur: kxTur(x.dars), boshlangan: 0, testlar: 0, eng_yaxshi: null, majburiy: null, oxirgi: x.at }), D.get(x.dars));
     d.boshlangan++; if (x.at > d.oxirgi) d.oxirgi = x.at;
-    if (x.n < MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi
+    if (x.n !== MQ_TEST.length) continue; // chala test natija sifatida sanalmaydi; 10 tadan ortiq javobli seans (18.12 gacha bo'lgan kamchilik) ham sanalmaydi
     d.testlar++; if (d.eng_yaxshi == null || x.ok > d.eng_yaxshi) { d.eng_yaxshi = x.ok; d.majburiy = { togri: x.mjok, jami: x.mj }; } d.oxirgi_natija = x.ok; // eng yaxshisi kamaymaydi (mukofot), oxirgisi o'zgarib turadi (bilim)
   }
   const kun = new Set(all('SELECT at FROM javoblar WHERE student_id=? ORDER BY id DESC LIMIT 20000', sid).map(r => new Date(Date.parse(r.at) + 5 * 3600e3).toISOString().slice(0, 10)));
@@ -4634,6 +4708,7 @@ const { db } = require('./00-bosh');
 const { all, now, one, run, tx } = require('./01-baza-sxema');
 const { bad, isTeam, need } = require('./02-yordamchi');
 const { A } = require('./05-maktab-sinf-oquvchi');
+const { darsRuxsat } = require('./10-obuna');
 const { KX } = require('./19-konikma-pasport-reja');
 // KONSPEKTLAR UCHUN KONTENT MAYDONLARI (01.12.2026; Siroj qarori 30.11: tahrirlanadigan, ko'p tilli, PDF ga mos). FAQAT MEXANIZM: mazmunni Siroj jamoasi
 // tayyorlaydi, bu yerda hech qanday matn yo'q. Har dars uchun ikki tur: o'quvchi konspekti (varaqlar soni mavzuga qarab, varaq-1 … varaq-20) va
@@ -4648,7 +4723,7 @@ db.exec(`CREATE TABLE IF NOT EXISTS konspekt(dars TEXT NOT NULL, tur TEXT NOT NU
 CREATE TABLE IF NOT EXISTS konspekt_tarix(id INTEGER PRIMARY KEY, dars TEXT, tur TEXT, til TEXT, bolim TEXT, matn TEXT, v INTEGER, kim INTEGER, at TEXT)`);
 const ksKalit = b => { const dars = String(b.dars || ''), tur = String(b.tur || ''), til = String(b.til || KS_ASOSIY).toLowerCase(); if (!KX.d[dars]) bad('Dars topilmadi'); if (!KS_BOLIM[tur]) bad('Konspekt turi noto‘g‘ri'); if (!KS_TIL.test(til)) bad('Til kodi noto‘g‘ri'); return { dars, tur, til }; };
 const ksKora = (u, tur) => isTeam(u) || (tur === 'oquvchi' ? !!u : u.role === 'rahbar' || u.role === 'direktor');
-A['konspekt.get'] = (u, b) => { const { dars, tur, til } = ksKalit(b); need(ksKora(u, tur)); const jamoa = isTeam(u);
+A['konspekt.get'] = (u, b) => { const { dars, tur, til } = ksKalit(b); need(ksKora(u, tur)); if (!isTeam(u)) need(darsRuxsat(u, dars) === true); /* (18.12) yopiq darsning konspekti ham yopiq */ const jamoa = isTeam(u);
   const oqi = t => all('SELECT bolim,matn,holat,v,at FROM konspekt WHERE dars=? AND tur=? AND til=?' + (jamoa ? '' : " AND holat='tasdiqlangan'"), dars, tur, t);
   let rows = oqi(til), asl = til; if (!rows.length && til !== KS_ASOSIY) { rows = oqi(KS_ASOSIY); asl = KS_ASOSIY; } // tarjima yo'q: asosiy til
   const tartib = KS_BOLIM[tur]; rows.sort((x, y) => tartib.indexOf(x.bolim) - tartib.indexOf(y.bolim));
@@ -5522,7 +5597,7 @@ const { A } = require('./05-maktab-sinf-oquvchi');
 const { dmOchiq, mediaPut } = require('./06-misollar-bazasi');
 const { TK_ACTS } = require('./07-tekshiruvchi');
 const { getSet, kidsOfPhone, setSet, studentInfo } = require('./09-ota-ona-sozlama');
-const { obMajburiy, obunaBor } = require('./10-obuna');
+const { darsRuxsat } = require('./10-obuna');
 const { tgSend } = require('./11-telegram-bot');
 const { tzChats, zipEnc } = require('./12-sozlama-zaxira');
 const { verifyCert } = require('./13-sertifikat-xabar');
@@ -5550,16 +5625,6 @@ function noIndex(p) {
   return /^\/(api|t|ph|oq|darslar|a\/k)(\/|$)/.test(p) || /\.html?$/i.test(p);
 }
 
-function darsRuxsat(u, kod) {
-  if (!u) return 401;
-  if (isTeam(u) || u.role === 'direktor' || u.role === 'rahbar' || u.role === 'tekshiruvchi') return true;
-  if (u.role !== 'ota') return 403;
-  if (!dmOchiq().includes(kod)) return 'yopiq';
-  if (!obMajburiy()) return true;
-  const g = +String(kod)[0], kids = kidsOfPhone(phone9(u.phone)).filter(id => studentInfo(id)?.grade === g);
-  if (!kids.length) return 'sinf';
-  return kids.some(id => obunaBor(id)) ? true : 'obuna';
-}
 function darsYopiq(g) {
   const m = g === 401 ? ['Darsni ko‘rish uchun saytga kiring', 'Telefon raqamingiz va PIN kodingiz bilan kiring, keyin darsni kabinetingizdan oching.']
     : g === 'obuna' ? ['Bu dars obuna bilan ochiladi', 'Obunani ota-ona kabinetidagi «Obuna» bo‘limida yoqasiz.']

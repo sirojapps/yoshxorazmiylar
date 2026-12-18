@@ -7,7 +7,10 @@ const { bad, isTeam, need, phone9, str } = require('./02-yordamchi');
 const { A, inList } = require('./05-maktab-sinf-oquvchi');
 const { darsMavzu } = require('./06-misollar-bazasi');
 const { kidsOfPhone } = require('./09-ota-ona-sozlama');
+const { darsRuxsat } = require('./10-obuna');
 const { yolKids } = require('./16-oquv-yoli');
+// Keyinroq yuklanadigan modul: chaqirilgan paytda olinadi
+const mqBor = (...a) => require('./18-mashq-test').mqBor(...a);
 // ---------------- JAVOBLAR DAFTARI (29.11.2026, AUDIT.md Y1; MASTER_PLAN 5-bosqich, 1-bo'lak).
 // Shu paytgacha server bolaning faqat YAKUNIY holatini (yol_prog — bitta JSON) bilardi: qaysi savolga nima javob bergani hech qayerda
 // saqlanmasdi. Endi dars ichidagi HAR javob alohida qator bo'lib yoziladi: bola, dars, rejim, savol, javob, to'g'riligi, nechanchi urinish,
@@ -44,9 +47,11 @@ const DV_TARMOQ = 5000;
 const dvIns = db.prepare('INSERT OR IGNORE INTO dars_voqea(student_id,dars,tur,seans,davom_ms,n,ok,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?)');
 const dvDalil = sid => { // dars -> { dars: {son, tasdiq, at}, mashq: {son, tasdiq, at, eng_yaxshi} } — faqat hisob
   const D = new Map(), g = d => D.get(d) || (D.set(d, { dars: d, ochilgan: 0, korilgan: { son: 0, tasdiq: 0, at: null }, mashq: { son: 0, tasdiq: 0, at: null } }), D.get(d));
-  const M = all("SELECT dars,daraja,togri,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
+  const M = all("SELECT dars,daraja,togri,urinish,at FROM javoblar WHERE student_id=? AND rejim='m' AND manba='srv' ORDER BY id", sid); // mashq javoblari: voqea bilan dars va vaqt bo'yicha solishtiriladi (seans kodi dars va misollar bazasida har xil)
   // faqat SERVER tekshirgan javoblar sanaladi (manba='srv'): sahifa yuborgan mashq javobi dalil emas
-  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, lv = 0; for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; if (m.togri === 1 && m.daraja > lv) lv = m.daraja; } return n >= DV_MASHQ_N && lv >= 5; };
+  // (18.12.2026) Pog'onalarni chetlab o'tib bo'lmaydi: serverdan 3, 4 va 5-pog'ona savollari kelgan bo'lishi va 5-pog'onada birinchi urinishda to'g'ri javob bo'lishi shart
+  // (dars har pog'onada kamida 3 savol beradi, 3-pog'onadan har ikkinchisi serverdan — oddiy o'tgan bola uchun shart doim bajariladi).
+  const mashqDalil = (dars, at) => { const t1 = Date.parse(at), t0 = t1 - DV_MASHQ_OYNA; let n = 0, b5 = false; const lv = new Set(); for (const m of M) { if (m.dars !== dars) continue; const t = Date.parse(m.at); if (t < t0 || t > t1) continue; n++; lv.add(m.daraja); if (m.togri === 1 && m.daraja >= 5 && m.urinish === 1) b5 = true; } return n >= DV_MASHQ_N && b5 && lv.has(3) && lv.has(4); };
   const bosh = new Map(), sanalgan = new Set(); // dars|seans -> seans boshi (server soati); bitta seans bir marta tasdiqlanadi
   for (const r of all('SELECT dars,tur,seans,davom_ms,at FROM dars_voqea WHERE student_id=? ORDER BY id', sid)) {
     const x = g(r.dars);
@@ -64,9 +69,13 @@ A['jv.yoz'] = (u, b) => {
   if (one('SELECT count(*) n FROM javoblar WHERE student_id=? AND at>=?', k.id, t0).n + rows.length > JV_KUN) bad('Bugun juda ko‘p javob yozildi');
   let n = 0; const t = now(), ins = db.prepare('INSERT OR IGNORE INTO javoblar(student_id,dars,rejim,savol,javob,togri,urinish,daraja,vaqt_ms,seans,cid,qurilma_at,at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)');
   const son = (v, a, z) => Math.max(a, Math.min(z, Math.floor(+v || 0)));
+  const ruxKesh = new Map();
   tx(() => { for (const r of rows) {
     if (!r || typeof r !== 'object') continue;
-    const dars = String(r.d || ''), cid = String(r.c || ''); if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
+    const dars = String(r.d || ''), cid = String(r.c || '');
+    if (!/^[0-9][0-9A-Za-z]{1,11}$/.test(dars) || !/^[0-9a-z-]{6,40}$/.test(cid) || /^mq-/.test(cid) || !(JV_REJ.has(r.r) || DV_TUR.has(r.r))) continue; // `mq-` — server tekshirgan javoblar kodi: sahifa bu nom bilan yoza olmaydi
+    if (!ruxKesh.has(dars)) ruxKesh.set(dars, darsRuxsat(u, dars) === true); if (!ruxKesh.get(dars)) continue; // (18.12) yopiq darsga yozilmaydi
+    if (r.r === 't' && mqBor(dars)) continue; // (18.12) misollar bazasi ulangan darsda testni faqat server yozadi: sahifa yuborgan test javobi qabul qilinmaydi
     const qt = Number.isFinite(+r.t) && +r.t > 15e11 && +r.t < Date.now() + 864e5 ? new Date(+r.t).toISOString() : null;
     if (DV_TUR.has(r.r)) { const x = dvIns.run(k.id, dars, r.r, String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), r.ms == null ? null : son(r.ms, 0, 36e5), son(r.vn, 0, 999), son(r.vk, 0, 999), cid, qt, t); const c = Number(x.changes) || 0; n += c; SANOQ.HK += c; SANOQ.WRITES += c; continue; }
     const x = ins.run(k.id, dars, r.r, str(r.q, 300), str(r.a, 120), r.ok ? 1 : 0, son(r.u, 1, 99), son(r.lv, 0, 9), r.ms == null ? null : son(r.ms, 0, 36e5), String(r.se || '').replace(/[^0-9a-z]/g, '').slice(0, 24), cid, qt, t);

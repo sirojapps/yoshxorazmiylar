@@ -5,7 +5,7 @@ const { all, log, now, one, run } = require('./01-baza-sxema');
 const { bad, can, ceoRow, isTeam, need, phone9, str } = require('./02-yordamchi');
 const { sardorIds } = require('./03-imtihon-bali');
 const { A, canKey, inList, nameKey } = require('./05-maktab-sinf-oquvchi');
-const { PB_LOCKED, PB_SRC, PB_TOPIC, probRow } = require('./06-misollar-bazasi');
+const { PB_LOCKED, PB_SRC, PB_TOPIC, dmOchiq, probRow } = require('./06-misollar-bazasi');
 const { MAVZU, ceoId, getSet, itestsFor, kidsOfPhone, parentsOf, rahbarExtras, setSet, siteUrl, studentInfo, text, today } = require('./09-ota-ona-sozlama');
 // Keyinroq yuklanadigan modullardagi funksiyalar: chaqirilgan paytda olinadi (yuklanish tartibi o'zgarmaydi)
 const mkNum = (...a) => require('./11-telegram-bot').mkNum(...a);
@@ -187,4 +187,16 @@ function extras(u, out) {
 }
 
 
-module.exports = { extras, faolObunaSet, obMajburiy, obunaBor };
+// DARSGA KIRISH HUQUQI — YAGONA QOIDA (18.12.2026). Dars sahifasi, uning mashqi, testi, yechimi, konspekti va javoblar daftari shu bitta
+// funksiya bilan tekshiriladi: sahifa yopiq bo'lsa, uning savollari ham server orqali berilmaydi. true — ochiq; 401/403/'yopiq'/'obuna'/'sinf' — yopiq.
+function darsRuxsat(u, kod) {
+  if (!u) return 401;
+  if (isTeam(u) || u.role === 'direktor' || u.role === 'rahbar' || u.role === 'tekshiruvchi') return true;
+  if (u.role !== 'ota') return 403;
+  if (!dmOchiq().includes(kod)) return 'yopiq';
+  if (!obMajburiy()) return true;
+  const g = +String(kod)[0], kids = kidsOfPhone(phone9(u.phone)).filter(id => studentInfo(id)?.grade === g);
+  if (!kids.length) return 'sinf';
+  return kids.some(id => obunaBor(id)) ? true : 'obuna';
+}
+module.exports = { darsRuxsat, extras, faolObunaSet };

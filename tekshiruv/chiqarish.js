@@ -1,7 +1,7 @@
-// ASOSIY SAYTGA CHIQISH QULFLARI. 03.12.2026 Siroj qarori: hozircha tugmasiz — tekshiruvdan o'tgan main o'zi chiqadi (bolalar kira boshlaganda yana qo'lda).
+// ASOSIY SAYTGA CHIQISH QULFLARI. 18.12.2026 Siroj qarori: main faqat sinov saytini yangilaydi; asosiy saytga — faqat qo'lda (Run workflow) va Siroj tasdig'i bilan.
 // Sinov shuni tekshiradi: chiqarish faqat main dan, faqat tekshiruvdan keyin, faqat oldinga, bitta ish orqali; boshqa hech bir yo'l yo'q.
 // Bu sinov hech narsani chiqarmaydi — faqat ombordagi sozlama fayllarini o'qiydi va qulflar joyidaligini tekshiradi:
-//  1) `chiqarish` branchiga yozadigan ish faqat main dan (yuklash yoki «Run workflow») va faqat tekshiruv o'tgach boshlanadi;
+//  1) `chiqarish` branchiga yozadigan ish faqat main dan, faqat qo'lda («Run workflow») va faqat tekshiruv o'tgach boshlanadi; main ga yuklash uni boshlamaydi;
 //  2) yozish huquqi faqat o'sha bitta ishda; boshqa hech bir avtomatik ish omborga yoza olmaydi;
 //  3) jadval bo'yicha (schedule) ishlaydigan birorta ish chiqarmaydi;
 //  4) serverdagi yangilovchi asosiy saytni FAQAT `chiqarish` dan, sinov saytini FAQAT `main` dan oladi; ikkalasi bir-biriga aralashmaydi.
@@ -37,10 +37,12 @@ ok(yozuvchi.length === 1 && yozuvchi[0].f === 'chiqarish.yml' && yozuvchi[0].nom
 }
 const S = izohsiz(fs.readFileSync(path.join(WF, 'chiqarish.yml'), 'utf8')), I = ishlar(S), C = I.chiqar || '', T = I.tekshir || '';
 ok(/\n\s+push:\s*\n\s+branches:\s*\[main\]/.test(bosh(S)) && /workflow_dispatch:/.test(bosh(S)) && !/schedule:/.test(bosh(S)), 'turtkilar: faqat main ga yuklash va qo‘lda boshlash; jadval yo‘q');
-ok(/^\s*if:\s*github\.ref == 'refs\/heads\/main' && \(github\.event_name == 'push' \|\| github\.event_name == 'workflow_dispatch'\)\s*$/m.test(C), 'chiqarish ishi faqat main dan: yuklashda o‘zi yoki qo‘lda (if sharti)');
+ok(/^\s*if:\s*github\.ref == 'refs\/heads\/main' && github\.event_name == 'workflow_dispatch'\s*$/m.test(C) && !/event_name == 'push'/.test(C), 'chiqarish ishi faqat main dan va faqat qo‘lda (Run workflow); main ga yuklash asosiy saytga chiqarmaydi (if sharti)');
 ok(/^\s*needs:\s*tekshir\s*$/m.test(C), 'chiqarishdan oldin tekshiruv o‘tishi shart (needs: tekshir)');
 ok(/^\s*environment:\s*asosiy\s*$/m.test(C), 'chiqarish «asosiy» muhitida (GitHub da qo‘shimcha tasdiq qo‘yish mumkin)');
-ok(/"\$GITHUB_EVENT_NAME" != push \] && \[ "\$GITHUB_EVENT_NAME" != workflow_dispatch[^\n]*exit 1/.test(C) && /"\$GITHUB_REF" != refs\/heads\/main[^\n]*exit 1/.test(C), 'buyruqning ichida ham ikkinchi qulf: boshqa turtki yoki main emas bo‘lsa to‘xtaydi');
+ok(/if \[ "\$GITHUB_EVENT_NAME" != workflow_dispatch \]; then[^\n]*exit 1/.test(C) && !/"\$GITHUB_EVENT_NAME" != push/.test(C) && /"\$GITHUB_REF" != refs\/heads\/main[^\n]*exit 1/.test(C), 'buyruqning ichida ham ikkinchi qulf: qo‘lda boshlanmagan yoki main emas bo‘lsa to‘xtaydi');
+ok(/if \[ -z "\$CHIQARISH_KALITI" \]; then[^\n]*exit 1/.test(C), 'kalitsiz chiqarish yo‘q: CHIQARISH_KALITI bo‘lmasa ish to‘xtaydi (ishning o‘z huquqi bilan yozilmaydi)');
+ok(/^\s{4}concurrency:\s*\n\s+group:\s*chiqarish/m.test(C) && !/^concurrency:/m.test(bosh(S)), 'navbat qulfi faqat chiqarish ishida: tasdiq kutilganda keyingi yuklashlar tekshiruvi to‘xtab qolmaydi');
 ok(/merge-base --is-ancestor "\$GITHUB_SHA" origin\/main/.test(C) && /merge-base --is-ancestor origin\/chiqarish "\$GITHUB_SHA"/.test(C), 'faqat main dagi commit, faqat oldinga (orqaga qaytarib yozilmaydi)');
 const push = [...C.matchAll(/git\s+push[^\n]*/g)].map(m => m[0]);
 ok(push.length === 1 && /git push "\$QAYERGA" "\$GITHUB_SHA:refs\/heads\/chiqarish"\s*$/.test(push[0]) && !/--force|-f\b|\+/.test(push[0]), 'bitta yozish buyrug‘i: tekshirilgan commit → chiqarish (majburlashsiz)');

@@ -31,6 +31,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
     let log = ''; P.stdout.on('data', d => log += d); P.stderr.on('data', d => log += d);
     for (let i = 0; i < 80 && !/http:\/\/127/.test(log); i++) await wait(250); if (!/http:\/\/127/.test(log)) { console.log(log); throw new Error('server ishga tushmadi'); }
     const ceo = mk(); await ceo('login', { phone: '909999999', pin: fs.readFileSync(path.join(DIR, 'data', 'ceo-pin.txt'), 'utf8').trim() });
+    for (const k of fs.readdirSync(path.join(ROOT, 'kontent', 'darslar')).map(f => (f.match(/^([0-9][0-9A-Za-z]{1,11})\.html$/) || [])[1]).filter(Boolean)) await ceo('dm.set', { id: k, och: 1 }); // (18.12.2026) ota-ona uchun darslar ochiq: mashq, test va daftar API sahifa bilan bir xil qoidada
     const sA = (await ceo('school.save', { num: 101, name: 'Alfa maktab', director_name: 'Aliyev Direktor', director_phone: '901000001' })).j.id;
     const cA = (await ceo('class.save', { school_id: sA, name: '2-A', teacher_name: 'Aliyeva Ustoz', teacher_phone: '901000002' })).j.id;
     const kA = (await ceo('student.save', { class_id: cA, name: 'Aliyev Bola', phone: '901000003' })).j.id;
@@ -159,7 +160,7 @@ const se = () => crypto.randomBytes(6).toString('hex');
       const y = await otaA('jv.yoz', { student_id: kA, rows: [1, 2, 3, 4, 5, 6].map(i => soxta(i)).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => soxta('t' + i, { r: 't', lv: 0 }))) });
       ok(y.s === 200 && y.j.n === 0 && baza('SELECT count(*) n FROM javoblar')[0].n === j0, 'SALBIY: sahifa `mq-` kodli (server javobiga o‘xshatilgan) qator yoza olmaydi — birortasi ham yozilmadi');
       const y2 = await otaA('jv.yoz', { student_id: kA, rows: [1, 2, 3, 4, 5, 6].map(i => ({ ...soxta(i), c: 'sox' + se() + i })).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => ({ ...soxta(i, { r: 't', lv: 0 }), c: 'sot' + se() + i }))) });
-      ok(y2.j.n === 16 && baza("SELECT count(*) n FROM javoblar WHERE manba='srv'")[0].n === srv0 && baza("SELECT count(*) n FROM javoblar WHERE seans=? AND (manba IS NOT NULL OR qolip IS NOT NULL OR majburiy IS NOT NULL OR konikma IS NOT NULL)", sx)[0].n === 0, 'SALBIY: sahifa yuborgan «manba», «qolip», «majburiy», «ko‘nikma» maydonlari yozilmaydi: manba belgisini faqat server qo‘yadi');
+      ok(y2.j.n === 6 && baza("SELECT count(*) n FROM javoblar WHERE manba='srv'")[0].n === srv0 && baza("SELECT count(*) n FROM javoblar WHERE seans=? AND (manba IS NOT NULL OR qolip IS NOT NULL OR majburiy IS NOT NULL OR konikma IS NOT NULL)", sx)[0].n === 0, 'SALBIY (18.12: bazali darsda sahifa yuborgan 10 ta test javobi umuman yozilmaydi, faqat 6 mashq): sahifa yuborgan «manba», «qolip», «majburiy», «ko‘nikma» maydonlari yozilmaydi: manba belgisini faqat server qo‘yadi');
       const tn = (await otaA('mq.natija', { student_id: kA, seans: sx, dars: '2A4' })).j;
       ok(tn.jami === 0 && tn.togri === 0 && tn.majburiy.jami === 0, 'SALBIY: sahifa yozgan 10 ta «to‘g‘ri test javobi» test bahosiga kirmaydi (mq.natija: 0 tadan 0)');
       await wait(1100); await otaA('jv.yoz', { student_id: kA, rows: [vq('y', 11, { vn: 6, vk: 6 })] });
