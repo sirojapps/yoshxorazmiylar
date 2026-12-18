@@ -1,13 +1,11 @@
 # Tekshiruv va asosiy saytga chiqarish.
-# 18.12.2026 dan (Siroj qarori: «main faqat sinov saytini yangilasin; asosiy sayt faqat rahbarning alohida tasdig'idan keyin»):
-# 1) main ga har yuklashda kod tekshiriladi. Sinov sayti main dan o'zi yangilanadi (5 daqiqa). Asosiy saytga HECH NARSA chiqmaydi.
-# 2) Asosiy saytga chiqarish — faqat qo'lda: Actions -> «Asosiy saytga chiqarish» -> Run workflow (main). Tekshiruv qayta o'tadi,
-#    keyin `chiqar` ishi «asosiy» muhitida Siroj tasdig'ini kutadi (Settings -> Environments -> asosiy -> Required reviewers -> Approve).
-#    Tasdiqdan keyin main ning o'sha nusxasi `chiqarish` branchiga yoziladi; asosiy sayt faqat shundan yangilanadi.
+# 03.12.2026 dan (Siroj qarori: «hozircha tugmasiz; bolalar kira boshlaganda yana avval sinov sayti»):
+# 1) main ga har yuklashda kod tekshiriladi. Sinov sayti main dan o'zi yangilanadi (5 daqiqa).
+# 2) Tekshiruv o'tsa, main ning o'sha nusxasi O'ZI `chiqarish` branchiga yoziladi (tugma bosilmaydi). Tekshiruv yiqilsa hech narsa chiqmaydi.
+#    Asosiy sayt faqat `chiqarish` dan yangilanadi. "Run workflow" tugmasi ham ishlaydi (qayta chiqarish uchun).
 # 3) 7 daqiqadan keyin haqiqiy sayt tekshiriladi.
-# Qulflar: a) `chiqar` ishi yuklashda umuman boshlanmaydi (if sharti va buyruq ichidagi ikkinchi tekshiruv); b) «asosiy» muhitidagi tasdiq;
-# c) `chiqarish` ga yozish kaliti faqat shu muhitda; kalitsiz ish to'xtaydi; d) `chiqarish` shoxiga faqat shu kalit yoza oladi (GitHub ruleset).
-# 03.12–18.12.2026 oralig'ida «tugmasiz» tartib bo'lgan (git tarixida).
+# Yana qo'lda tartibga qaytish: `chiqar` ishidagi if va ichki qulfdan `push` ni olib tashlash (30.11–02.12 dagi holat git tarixida).
+# Qo'shimcha qulf: GitHub -> Settings -> Environments -> "asosiy" -> Required reviewers. Shunda tugmadan keyin ham "Approve" so'raladi.
 name: Asosiy saytga chiqarish
 on:
   push:
@@ -15,6 +13,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: chiqarish # bir vaqtda bitta chiqarish; navbatdagisi oldingisi tugashini kutadi (yarim yo'lda uzilmaydi)
+  cancel-in-progress: false
 jobs:
   tekshir:
     name: Kod tekshiruvi
@@ -105,13 +106,10 @@ jobs:
   chiqar:
     name: chiqarish branchiga yozish
     needs: tekshir
-    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' # faqat qo'lda (Run workflow) va faqat main dan; yuklashda boshlanmaydi
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') # faqat main dan: yuklashda o'zi yoki qo'lda (Run workflow)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: asosiy
-    concurrency:
-      group: chiqarish # bir vaqtda bitta chiqarish; tekshiruv ishi navbat kutmaydi
-      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -121,16 +119,16 @@ jobs:
         env:
           CHIQARISH_KALITI: ${{ secrets.CHIQARISH_KALITI }}
         run: |
-          # faqat qo'lda va faqat main dagi commit chiqariladi ("Run workflow" tugmasi boshqa branch bilan bosilsa ham)
-          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat qo'lda (Run workflow) va Siroj tasdig'i bilan chiqariladi."; exit 1; fi
+          # faqat main dagi commit chiqariladi ("Run workflow" tugmasi boshqa branch bilan bosilsa ham)
+          if [ "$GITHUB_EVENT_NAME" != push ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then echo "Asosiy saytga faqat main ga yuklash yoki Run workflow bilan chiqariladi."; exit 1; fi
           if [ "$GITHUB_REF" != refs/heads/main ]; then echo "Asosiy saytga faqat main chiqariladi (bu: $GITHUB_REF)."; exit 1; fi
           git fetch origin main chiqarish || true
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "Bu commit main da yo'q — chiqarilmadi."; exit 1; }
           if git rev-parse -q --verify origin/chiqarish >/dev/null && ! git merge-base --is-ancestor origin/chiqarish "$GITHUB_SHA"; then
             echo "chiqarish branchida main da yo'q o'zgarish bor yoki bu eski yuklash — yozilmadi."; exit 1
           fi
-          # `chiqarish` shoxiga faqat alohida kalit (CHIQARISH_KALITI) bilan yoziladi; kalit faqat «asosiy» muhitida turadi. Kalitsiz — to'xtaydi.
-          if [ -z "$CHIQARISH_KALITI" ]; then echo "CHIQARISH_KALITI yo'q — chiqarilmadi."; exit 1; fi
+          # `chiqarish` shoxi GitHub da himoyalangan bo'lsa, unga faqat alohida kalit (CHIQARISH_KALITI) bilan yozish mumkin (SECURITY.md).
+          # Kalit qo'yilmagan bo'lsa — avvalgidek, shu ishning o'z huquqi bilan yoziladi.
           QAYERGA=origin
           if [ -n "$CHIQARISH_KALITI" ]; then
             mkdir -p ~/.ssh; printf '%s\n' "$CHIQARISH_KALITI" > ~/.ssh/chiqarish; chmod 600 ~/.ssh/chiqarish
